@@ -703,8 +703,7 @@
 
             <div id="authFeedback" class="feedback-banner" role="status" aria-live="polite"></div>
 
-            <form id="authForm" class="auth-form" method="post" action="/login" novalidate>
-                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+            <form id="authForm" class="auth-form" method="post" th:action="@{/login}" novalidate>
                 <div>
                     <label for="usernameInput" class="sr-only">Username</label>
                     <div class="pill-input">
