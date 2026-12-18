@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="_csrf" th:content="${_csrf.token}" />
+  <meta name="_csrf_header" th:content="${_csrf.headerName}" />
+  <title>Thống kê hiệu suất — RestaurantManagementSystem</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  --bg-main: #F4F5F7;
+  --bg-sidebar: #17212B;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F9FAFB;
+  --primary: #263D52;
+  --primary-hover: #1D3041;
+  --primary-soft: #EEF2F6;
+  --text-main: #202A35;
+  --text-muted: #788391;
+  --border: #E5E9EE;
+  --success: #23866B;
+  --success-soft: #E9F5F1;
+  --warning: #C18A43;
+  --warning-soft: #FBF4E9;
+  --error: #C65B5B;
+  --error-soft: #FBECEC;
+
+  --sidebar-width: 248px;
+  --header-height: 64px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --shadow-card: 0 1px 2px rgba(32, 42, 53, 0.04);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  font-family: 'Be Vietnam Pro', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-shell { display: flex; min-height: 100vh; }
+
+/* SIDEBAR */
+.sidebar {
+  width: var(--sidebar-width);
+  background-color: var(--bg-sidebar);
+  color: #D5DCE4;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  z-index: 40;
+  transition: transform 0.2s ease;
+}
+
+.sidebar-top {
+  padding: 20px 18px 15px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.brand-mark {
+  display: inline-block;
+  width: 22px;
+  height: 3px;
+  background-color: #6B9AC4;
+  margin-bottom: 8px;
+}
+
+.brand-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #FFFFFF;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.brand-sub {
+  font-size: 11.5px;
+  color: #8E9BAA;
+  margin-top: 3px;
+}
+
+.nav-section { padding: 14px 0; flex: 1; overflow-y: auto; }
+
+.nav-group-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: #788796;
+  padding: 10px 20px 6px;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-decoration: none;
+  border-left: 3px solid transparent;
+  padding: 10px 20px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #C3CCD6;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.nav-link:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+  color: #FFFFFF;
+}
+
+.nav-link.active {
+  background-color: rgba(255, 255, 255, 0.09);
+  color: #FFFFFF;
+  font-weight: 600;
+  border-left-color: #6B9AC4;
+}
+
+.nav-divider {
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.08);
+  margin: 10px 18px;
+}
+
+.sidebar-bottom {
+  padding: 14px 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+  color: #8E9BAA;
+}
+
+.sidebar-meta-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.sidebar-meta-row:last-child { margin-bottom: 0; }
+
+/* WORKSPACE */
+.main-workspace {
+  margin-left: var(--sidebar-width);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* HEADER */
+.topbar {
+  height: var(--header-height);
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+.topbar-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+
+.drawer-toggle {
+  display: none;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.topbar-page-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-main);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-right { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
+
+.header-info-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.3;
+}
+
+.header-info-label { font-size: 11px; color: var(--text-muted); }
+
+.header-info-value {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.header-divider { width: 1px; height: 28px; background-color: var(--border); }
+
+/* CONTENT */
+.page-content {
+  padding: 24px 28px 40px;
+  max-width: 1480px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.view-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.view-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-main);
+  letter-spacing: -0.015em;
+}
+
+.view-desc {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+.view-header-actions { display: flex; align-items: center; gap: 10px; }
+
+/* CARDS & GRIDS */
+.card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: 20px;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.card-title { font-size: 14.5px; font-weight: 600; color: var(--text-main); }
+.card-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 20px; }
+
+/* KPI */
+.kpi-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--primary);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: 17px 20px;
+}
+.kpi-card.accent-success { border-top-color: var(--success); }
+.kpi-card.accent-warning { border-top-color: var(--warning); }
+.kpi-card.accent-neutral { border-top-color: #9AA5B1; }
+
+.kpi-label { font-size: 12.5px; font-weight: 500; color: var(--text-muted); }
+.kpi-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin: 7px 0 4px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.kpi-sub { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+/* BADGES */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.status-idle { background-color: var(--primary-soft); color: var(--primary); }
+.status-running { background-color: var(--warning-soft); color: var(--warning); }
+.status-done { background-color: var(--success-soft); color: var(--success); }
+.status-error { background-color: var(--error-soft); color: var(--error); }
+
+/* PROGRESS */
+.progress-wrapper { margin-top: 8px; }
+.progress-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.progress-meta strong { color: var(--text-main); font-weight: 600; }
+
+.progress-track {
+  width: 100%;
+  height: 8px;
+  background-color: #EAEEF3;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.progress-bar {
+  height: 100%;
+  width: 0%;
+  background-color: var(--primary);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+.progress-bar.completed { background-color: var(--success); }
+
+.mini-progress-track {
+  width: 100%;
+  height: 4px;
+  background-color: #EAEEF3;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+.mini-progress-bar {
+  height: 100%;
+  width: 0%;
+  background-color: var(--primary);
+  transition: width 0.3s ease;
+}
+.mini-progress-bar.cooking { background-color: var(--warning); }
+.mini-progress-bar.done { background-color: var(--success); }
+
+/* CONTROLS */
+.control-panel {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.control-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.field-label { font-size: 12.5px; font-weight: 500; color: var(--text-main); }
+
+.input-control, .select-control {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+.input-control.num-sm { width: 76px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.input-control.search-sm { min-width: 220px; }
+.input-control:focus, .select-control:focus { border-color: var(--primary); }
+
+.btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--bg-surface);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) { background-color: var(--bg-subtle); border-color: #D0D7E0; }
+.btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btn-primary {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+}
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+.btn-secondary-accent {
+  background-color: var(--primary-soft);
+  border-color: #C9D5E3;
+  color: var(--primary);
+  font-weight: 600;
+}
+.btn-secondary-accent:hover:not(:disabled) { background-color: #E2E9F1; }
+
+/* TABLES */
+.table-responsive { width: 100%; overflow-x: auto; }
+.table-scroll { max-height: 440px; overflow-y: auto; }
+
+.data-table { width: 100%; border-collapse: collapse; text-align: left; }
+.data-table th {
+  background-color: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.data-table td {
+  padding: 11px 14px;
+  font-size: 13px;
+  color: var(--text-main);
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.data-table tbody tr { transition: background-color 0.15s ease; }
+.data-table tbody tr:hover { background-color: var(--bg-subtle); }
+.data-table tbody tr.row-highlight { background-color: #F4F8F6; }
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+.empty-state {
+  padding: 24px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-subtle);
+}
+
+/* CHEF CARDS */
+.chefs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+
+.chef-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  transition: border-color 0.15s ease;
+}
+.chef-card.is-cooking { border-color: #D9B47E; }
+.chef-card.is-done { border-color: #96CEBE; }
+
+.chef-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.chef-id-code { font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.03em; }
+.chef-display-name { font-size: 15px; font-weight: 600; color: var(--text-main); margin-top: 2px; }
+
+.chef-detail-list { display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; margin-top: 12px; }
+.chef-detail-item { display: flex; justify-content: space-between; gap: 12px; }
+.chef-detail-key { color: var(--text-muted); }
+.chef-detail-val { color: var(--text-main); font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+
+.chef-card-footer {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* QUEUE 3-ZONE */
+.queue-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.queue-column {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  min-height: 440px;
+}
+.queue-col-head {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: var(--bg-subtle);
+  border-top-left-radius: var(--radius-md);
+  border-top-right-radius: var(--radius-md);
+}
+.queue-col-title { font-size: 13.5px; font-weight: 600; color: var(--text-main); }
+.queue-col-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary);
+  background-color: var(--primary-soft);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-variant-numeric: tabular-nums;
+}
+.queue-col-body { padding: 14px; flex: 1; overflow-y: auto; max-height: 470px; }
+
+/* CHART & PAGINATION */
+.chart-canvas-wrap { position: relative; height: 250px; width: 100%; }
+
+.pagination-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 14px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.pagination-btns { display: flex; gap: 8px; }
+
+/* RESPONSIVE */
+@media (max-width: 1200px) {
+  .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .chefs-grid { grid-template-columns: repeat(2, 1fr); }
+  .queue-board { grid-template-columns: 1fr; }
+}
+@media (max-width: 960px) {
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .header-info-block.hide-tablet { display: none; }
+}
+@media (max-width: 780px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.mobile-open { transform: translateX(0); }
+  .main-workspace { margin-left: 0; }
+  .drawer-toggle { display: inline-flex; align-items: center; }
+  .chefs-grid, .grid-4 { grid-template-columns: 1fr; }
+  .topbar { padding: 0 16px; }
+  .page-content { padding: 18px 16px 32px; }
+}
+
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div>
+        <div class="sidebar-top">
+          <span class="brand-mark"></span>
+          <div class="brand-name">RestaurantManagementSystem</div>
+          <div class="brand-sub">Điều hành bếp đồng thời đa luồng</div>
+        </div>
+
+        <nav class="nav-section" aria-label="Điều hướng chính">
+          <div class="nav-group-label">GIÁM SÁT VÀ VẬN HÀNH</div>
+          <a href="index.html" class="nav-link">Tổng quan</a>
+          <a href="dishes.html" class="nav-link">Quản lý món ăn</a>
+          <a href="chefs.html" class="nav-link">Quản lý đầu bếp</a>
+          <a href="queue.html" class="nav-link">Hàng đợi xử lý</a>
+
+          <div class="nav-divider"></div>
+          <div class="nav-group-label">KIỂM TRA VÀ PHÂN TÍCH</div>
+          <a href="logs.html" class="nav-link">Nhật ký hoạt động</a>
+          <a href="analytics.html" class="nav-link active">Thống kê hiệu suất</a>
+          <a href="/user.html" class="nav-link">Giao diện khách hàng</a>
+          <a href="/admin/orders" class="nav-link">Quản lý đơn khách</a>
+        </nav>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="sidebar-meta-row">
+          <span>Đồng bộ hóa</span>
+          <span>ReentrantLock</span>
+        </div>
+        <div class="sidebar-meta-row">
+          <span>Hàng đợi chung</span>
+          <span>BlockingQueue</span>
+        </div>
+        <form method="post" th:action="@{/logout}" style="margin-top: 12px;">
+          <button type="submit" style="padding: 0; border: 0; background: none; color: #D5DCE4; cursor: pointer; font: inherit;">Đăng xuất</button>
+        </form>
+      </div>
+    </aside>
+
+    <div class="main-workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="drawer-toggle" id="drawerToggleBtn">Danh mục</button>
+          <div class="topbar-page-title">Thống kê hiệu suất</div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="header-info-block">
+            <span class="header-info-label">Trạng thái hệ thống</span>
+            <span class="header-info-value" id="headerSystemStatus">Hoạt động ổn định</span>
+          </div>
+
+          <div class="header-divider"></div>
+
+          <div class="header-info-block">
+            <span class="header-info-label">Phiên mô phỏng</span>
+            <span class="status-badge status-idle" id="headerSimBadge">Chưa bắt đầu</span>
+          </div>
+
+          <div class="header-divider hide-tablet"></div>
+
+          <div class="header-info-block hide-tablet">
+            <span class="header-info-label">Cấu hình đầu bếp</span>
+            <span class="header-info-value" id="headerChefConfig">3 đầu bếp (Mặc định)</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <div class="view-header">
+          <div>
+            <h1 class="view-title">Thống kê hiệu suất</h1>
+            <p class="view-desc">Tổng kết kết quả phiên mô phỏng được đồng bộ chính xác qua ReentrantLock từ backend và so sánh cấu hình 1, 3, 5 đầu bếp.</p>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="comparePresets()">So sánh 1, 3, 5 đầu bếp</button>
+        </div>
+
+        <div class="grid-4">
+          <div class="kpi-card">
+            <div class="kpi-label">Tổng số món ăn đã xử lý</div>
+            <div class="kpi-value" id="biProcessedDishes">0</div>
+            <div class="kpi-sub">Số món hoàn tất trong phiên</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Tổng số đầu bếp</div>
+            <div class="kpi-value" id="biTotalChefs">0</div>
+            <div class="kpi-sub">Số luồng đầu bếp tham gia</div>
+          </div>
+          <div class="kpi-card accent-success">
+            <div class="kpi-label">Tổng thời gian mô phỏng</div>
+            <div class="kpi-value" id="biTotalSimTime">0.0s</div>
+            <div class="kpi-sub">Thời gian thực tế hoàn tất phiên</div>
+          </div>
+          <div class="kpi-card accent-warning">
+            <div class="kpi-label">Thời gian nấu trung bình</div>
+            <div class="kpi-value" id="biAvgCookTime">0.0s</div>
+            <div class="kpi-sub">Trung bình mỗi món ăn</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 20px;">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Bảng thống kê hiệu suất từng đầu bếp</div>
+              <div class="card-subtitle">Số liệu tổng hợp an toàn thông qua ReentrantLock từ backend</div>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>STT</th>
+                  <th>Tên đầu bếp</th>
+                  <th>Số món hoàn thành</th>
+                  <th>Tổng thời gian nấu</th>
+                  <th>Thời gian trung bình</th>
+                </tr>
+              </thead>
+              <tbody id="analyticsChefTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid-3" style="margin-bottom: 0;">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">So sánh số món hoàn thành</div>
+                <div class="card-subtitle">Sản lượng món ăn giữa các đầu bếp</div>
+              </div>
+            </div>
+            <div class="chart-canvas-wrap">
+              <canvas id="biCountChart"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">So sánh tổng thời gian nấu</div>
+                <div class="card-subtitle">Tổng giây nấu tích lũy của từng đầu bếp</div>
+              </div>
+            </div>
+            <div class="chart-canvas-wrap">
+              <canvas id="biTimeChart"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Hiệu suất 1, 3 và 5 đầu bếp</div>
+                <div class="card-subtitle">Tổng thời gian hoàn tất phiên (giây)</div>
+              </div>
+            </div>
+            <div class="chart-canvas-wrap">
+              <canvas id="biBenchmarkChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const csrfHeaderName = document.querySelector('meta[name="_csrf_header"]').content;
+    const csrfToken = document.querySelector('meta[name="_csrf"]').content;
+
+    async function comparePresets() {
+      const response = await fetch("/api/compare", {
+        method: "POST",
+        headers: { [csrfHeaderName]: csrfToken }
+      });
+      if (response.ok) {
+        lastSig = "";
+        await pollStatus();
+      }
+    }
+
+    document.getElementById("drawerToggleBtn").addEventListener("click", () => {
+      document.getElementById("sidebar").classList.toggle("mobile-open");
+    });
+
+    function getSimulationStateInfo(data) {
+      if (data.isRunning) return { text: "Đang chạy", badgeClass: "status-running" };
+      if (data.isFinished) return { text: "Đã hoàn thành", badgeClass: "status-done" };
+      return { text: "Chưa bắt đầu", badgeClass: "status-idle" };
+    }
+
+    function updateSharedHeader(data) {
+      const simState = getSimulationStateInfo(data);
+      const busy = !!data.isRunning;
+      const chefCount = data.chefCount || 3;
+
+      const badge = document.getElementById("headerSimBadge");
+      badge.textContent = simState.text;
+      badge.className = `status-badge ${simState.badgeClass}`;
+
+      document.getElementById("headerSystemStatus").textContent = busy
+        ? "Đang xử lý đa luồng"
+        : "Hoạt động ổn định";
+
+      document.getElementById("headerChefConfig").textContent =
+        chefCount === 3 ? "3 đầu bếp (Mặc định)" : `${chefCount} đầu bếp`;
+    }
+
+    const PALETTE = { primary: "#263D52", success: "#23866B", muted: "#788391", border: "#E5E9EE" };
+    let lastSig = "";
+
+    function barOpts() {
+      return {
+        responsive: true, maintainAspectRatio: false, animation: { duration: 200 },
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: PALETTE.muted, font: { size: 11.5 } } },
+          y: { beginAtZero: true, grid: { color: PALETTE.border }, ticks: { color: PALETTE.muted, font: { size: 11.5 } } }
+        }
+      };
+    }
+
+    const biCountChart = new Chart(document.getElementById("biCountChart").getContext("2d"), {
+      type: "bar",
+      data: { labels: [], datasets: [{ label: "Số món hoàn thành", data: [], backgroundColor: PALETTE.primary, borderRadius: 4, barThickness: 24 }] },
+      options: barOpts()
+    });
+
+    const biTimeChart = new Chart(document.getElementById("biTimeChart").getContext("2d"), {
+      type: "bar",
+      data: { labels: [], datasets: [{ label: "Tổng thời gian nấu (s)", data: [], backgroundColor: PALETTE.success, borderRadius: 4, barThickness: 24 }] },
+      options: barOpts()
+    });
+
+    const biBenchmarkChart = new Chart(document.getElementById("biBenchmarkChart").getContext("2d"), {
+      type: "bar",
+      data: {
+        labels: ["1 đầu bếp", "3 đầu bếp", "5 đầu bếp"],
+        datasets: [{ label: "Thời gian phiên (s)", data: [0, 0, 0], backgroundColor: [PALETTE.muted, PALETTE.primary, PALETTE.success], borderRadius: 4, barThickness: 28 }]
+      },
+      options: barOpts()
+    });
+
+    async function pollStatus() {
+      try {
+        const res = await fetch("/api/status", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        updateSharedHeader(data);
+
+        document.getElementById("biTotalSimTime").textContent = `${data.elapsedSeconds || "0.0"}s`;
+
+        const sig = JSON.stringify({
+          f: data.isFinished,
+          s: (data.chefStats || []).map(x => `${x.chefName}:${x.dishesCooked}:${x.totalCookTimeSeconds}`).join("|"),
+          b: (data.benchmarkHistory || []).length
+        });
+        if (sig === lastSig) return;
+        lastSig = sig;
+
+        const dishes = Array.isArray(data.dishes) ? data.dishes : [];
+        const stats = Array.isArray(data.chefStats) ? data.chefStats : [];
+        const bench = Array.isArray(data.benchmarkHistory) ? data.benchmarkHistory : [];
+
+        const doneDishes = dishes.filter(d => d.status === "DONE");
+        const processedCount = doneDishes.length;
+        const totalChefs = stats.length || data.chefCount || 0;
+        const sumCook = stats.reduce((acc, s) => acc + (s.totalCookTimeSeconds || 0), 0);
+        const avgCook = processedCount > 0 ? (sumCook / processedCount).toFixed(1) : "0.0";
+
+        document.getElementById("biProcessedDishes").textContent = processedCount;
+        document.getElementById("biTotalChefs").textContent = totalChefs;
+        document.getElementById("biAvgCookTime").textContent = `${avgCook}s`;
+
+        const tbody = document.getElementById("analyticsChefTableBody");
+        if (!stats.length) {
+          tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">Chưa có dữ liệu thống kê đầu bếp.</td></tr>`;
+        } else {
+          tbody.innerHTML = stats.map((s, idx) => {
+            const avgChef = s.dishesCooked > 0 ? (s.totalCookTimeSeconds / s.dishesCooked).toFixed(1) : "0.0";
+            return `
+              <tr>
+                <td class="tabular">${idx + 1}</td>
+                <td><strong>${s.chefName}</strong></td>
+                <td class="tabular"><strong>${s.dishesCooked}</strong></td>
+                <td class="tabular">${s.totalCookTimeSeconds}s</td>
+                <td class="tabular">${avgChef}s</td>
+              </tr>`;
+          }).join("");
+        }
+
+        biCountChart.data.labels = stats.map(s => s.chefName);
+        biCountChart.data.datasets[0].data = stats.map(s => s.dishesCooked);
+        biCountChart.update();
+
+        biTimeChart.data.labels = stats.map(s => s.chefName);
+        biTimeChart.data.datasets[0].data = stats.map(s => s.totalCookTimeSeconds);
+        biTimeChart.update();
+
+        const benchVals = [0, 0, 0];
+        bench.forEach(entry => {
+          const mChef = entry.match(/Chế độ\s+(\d+)\s+đầu bếp/i);
+          const mSec = entry.match(/trong\s+([\d.]+)\s+giây/i);
+          if (mChef && mSec) {
+            const c = parseInt(mChef[1], 10);
+            const sec = parseFloat(mSec[1]);
+            if (c === 1) benchVals[0] = sec;
+            else if (c === 3) benchVals[1] = sec;
+            else if (c === 5) benchVals[2] = sec;
+          }
+        });
+        biBenchmarkChart.data.datasets[0].data = benchVals;
+        biBenchmarkChart.update();
+      } catch (e) {}
+    }
+
+    pollStatus();
+    setInterval(pollStatus, 500);
+  </script>
+</body>
+</html>
