@@ -1,0 +1,56 @@
+package com.example.restaurantmanagementsystem.controller;
+
+import com.example.restaurantmanagementsystem.service.KitchenService;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
+
+@RestController
+public class KitchenApiController {
+
+    private final KitchenService kitchenService;
+
+    public KitchenApiController(KitchenService kitchenService) {
+        this.kitchenService = kitchenService;
+    }
+
+    @GetMapping("/api/status")
+    public Map<String, Object> status() {
+        return kitchenService.getStatus();
+    }
+
+    @GetMapping("/api/customer/status")
+    public Map<String, Object> customerStatus() {
+        return kitchenService.getPublicKitchenSummary();
+    }
+
+    @PostMapping("/api/start")
+    public ResponseEntity<?> start(@RequestParam(defaultValue = "3") int chefs) {
+        try {
+            boolean started = kitchenService.startSimulation(chefs);
+            return started
+                    ? ResponseEntity.ok(kitchenService.getStatus())
+                    : ResponseEntity.status(409).body(Map.of("message", "Bếp đang chạy."));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/api/menu")
+    public ResponseEntity<?> generateMenu(@RequestParam(defaultValue = "15") int count) {
+        try {
+            return ResponseEntity.ok(kitchenService.generateMenu(count));
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/api/compare")
+    public Map<String, Object> compare() {
+        return Map.of("benchmarkHistory", kitchenService.compareChefCounts());
+    }
+}

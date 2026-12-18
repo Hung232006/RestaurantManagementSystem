@@ -184,8 +184,8 @@ public class KitchenService {
     }
 
     public synchronized boolean startSimulation(int requestedChefCount) {
-        if (requestedChefCount < 1 || requestedChefCount > 30) {
-            throw new IllegalArgumentException("Số đầu bếp phải nằm trong khoảng 1 đến 30.");
+        if (requestedChefCount < 1) {
+            throw new IllegalArgumentException("Số đầu bếp phải lớn hơn hoặc bằng 1.");
         }
         if (running) {
             return false;

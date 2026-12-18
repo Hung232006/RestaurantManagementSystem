@@ -16,7 +16,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
                     "/", "/user", "/user.html", "/login", "/register", "/error", "/favicon.ico",
-                    "/api/customer/**",
+                    "/api/customer/**", "/api/status", "/api/start", "/api/menu", "/api/compare",
                     "/css/**", "/js/**", "/images/**", "/webjars/**"
                 ).permitAll()
                 .anyRequest().authenticated()
