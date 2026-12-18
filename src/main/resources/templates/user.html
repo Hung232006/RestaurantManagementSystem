@@ -45,6 +45,12 @@
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
+        html {
+          overflow-x: hidden;
+          overflow-y: scroll;
+          scroll-behavior: smooth;
+        }
+
         body {
           font-family: var(--font-sans);
           background-color: var(--bg-main);
@@ -52,6 +58,8 @@
           font-size: 14px;
           line-height: 1.5;
           -webkit-font-smoothing: antialiased;
+          overflow-x: hidden;
+          overflow-y: visible;
         }
 
         .app-header {
@@ -368,6 +376,11 @@
         }
 
         .table-wrap { width: 100%; overflow-x: auto; }
+        #view-admin .table-wrap {
+          max-height: 520px;
+          overflow: auto;
+          overscroll-behavior: contain;
+        }
         table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
         thead th {
           background-color: var(--bg-main);
@@ -377,6 +390,9 @@
           padding: 10px 16px;
           border-bottom: 1px solid var(--border);
           white-space: nowrap;
+          position: sticky;
+          top: 0;
+          z-index: 2;
         }
 
         tbody td { padding: 12px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
@@ -393,6 +409,17 @@
         }
 
         .order-item-row:last-child { border-bottom: none; }
+
+        #customerOrdersContainer {
+          max-height: 280px;
+          overflow-y: auto;
+          overscroll-behavior: contain;
+          padding-right: 4px;
+        }
+
+        #customerOrderStatusPanel {
+          position: relative;
+        }
 
         .summary-total {
           display: flex;
@@ -433,6 +460,7 @@
           justify-content: center;
           padding: 16px;
           z-index: 60;
+          overflow: hidden;
         }
 
         .modal {
@@ -441,6 +469,9 @@
           border-radius: var(--radius-modal);
           width: 100%;
           max-width: 460px;
+          max-height: calc(100vh - 32px);
+          display: flex;
+          flex-direction: column;
           overflow: hidden;
         }
 
@@ -452,7 +483,16 @@
           justify-content: space-between;
         }
 
-        .modal-body { padding: 20px; }
+        .modal-body {
+          padding: 20px;
+          min-height: 0;
+          overflow-y: auto;
+          overflow-x: hidden;
+          overscroll-behavior: contain;
+          scrollbar-gutter: stable;
+          touch-action: pan-y;
+          -webkit-overflow-scrolling: touch;
+        }
 
         .modal-footer {
           padding: 14px 20px;
@@ -470,10 +510,28 @@
         }
 
         @media (max-width: 640px) {
-          .header-inner { padding: 0 12px; }
+          .header-inner { height: 56px; padding: 0 10px; gap: 6px; }
+          .brand { flex: 0 0 auto; }
+          .brand-mark { width: 32px; height: 32px; }
+          .nav-tabs { flex: 1; min-width: 0; justify-content: flex-end; gap: 0; }
+          .nav-tab {
+            min-width: 0;
+            padding: 0 7px;
+            gap: 5px;
+            font-size: 12px;
+            white-space: nowrap;
+          }
+          .nav-tab-label { display: inline; }
+          .nav-tab-dashboard { display: none; }
+          .tab-count { padding: 1px 5px; font-size: 11px; }
           .main-container { padding: 16px; }
           .stats-grid { grid-template-columns: 1fr; }
           .brand span { display: none; }
+        }
+
+        @media (max-width: 380px) {
+          .nav-tab { padding: 0 5px; }
+          .nav-tab-label-admin { display: none; }
         }
     </style>
 </head>
@@ -490,20 +548,20 @@
         <nav class="nav-tabs">
             <button class="nav-tab active" data-tab="customer" onclick="switchTab('customer')">
                 <i data-lucide="shopping-bag" style="width:16px;height:16px;"></i>
-                Khách hàng
+                <span class="nav-tab-label">Khách hàng</span>
                 <span class="tab-count" id="tabCartCount">0/5</span>
             </button>
             <button class="nav-tab" data-tab="admin" onclick="switchTab('admin')" th:if="${showAdmin}">
                 <i data-lucide="chef-hat" style="width:16px;height:16px;"></i>
-                Admin / Nhà bếp
+                <span class="nav-tab-label nav-tab-label-admin">Admin / Nhà bếp</span>
                 <span class="tab-count" id="tabQueueCount">0</span>
             </button>
             <a class="nav-tab" href="/admin/orders" style="text-decoration:none;" th:unless="${showAdmin}">
                 <i data-lucide="chef-hat" style="width:16px;height:16px;"></i>
-                Admin / Nhà bếp
+                <span class="nav-tab-label nav-tab-label-admin">Admin / Nhà bếp</span>
                 <span class="tab-count" id="tabQueueCount">0</span>
             </a>
-            <a class="nav-tab" href="/index.html" style="text-decoration:none;">Bảng điều khiển</a>
+            <a class="nav-tab nav-tab-dashboard" href="/index.html" style="text-decoration:none;">Bảng điều khiển</a>
             <form method="post" th:action="@{/logout}" style="display:flex;align-items:center;" th:if="${showAdmin}">
                 <button class="btn btn-secondary btn-sm" type="submit">Đăng xuất</button>
             </form>
@@ -546,7 +604,7 @@
                 </div>
 
                 <!-- CURRENT BATCH -->
-                <div class="panel">
+                <div class="panel" id="customerOrderStatusPanel">
                     <div class="panel-header">
                         <h2 class="panel-title">Lượt chọn hiện tại</h2>
                         <span class="badge badge-info" id="cartBatchStatus">Đang chọn món</span>
@@ -724,6 +782,22 @@
     let sharedKitchenCounts = { waiting: 0, cooking: 0, done: 0, total: 0 };
 
     const ORDER_STATE_KEY = 'restaurant-management-order-state-v1';
+    const PAID_ORDER_IDS_KEY = 'restaurant-management-paid-order-ids-v1';
+    const paidOrderIds = new Set(loadPaidOrderIds());
+
+    function loadPaidOrderIds() {
+      try {
+        const savedIds = JSON.parse(localStorage.getItem(PAID_ORDER_IDS_KEY) || '[]');
+        return Array.isArray(savedIds) ? savedIds.filter(id => typeof id === 'string') : [];
+      } catch (error) {
+        localStorage.removeItem(PAID_ORDER_IDS_KEY);
+        return [];
+      }
+    }
+
+    function getUnpaidOrders() {
+      return orders.filter(order => !paidOrderIds.has(order.id));
+    }
 
     function loadOrderState() {
       if (document.body.dataset.adminMode === 'true') return;
@@ -733,10 +807,23 @@
         if (saved.cart && typeof saved.cart === 'object') cart = saved.cart;
         if (typeof saved.batchLocked === 'boolean') batchLocked = saved.batchLocked;
         if (typeof saved.paidBanner === 'boolean') paidBanner = saved.paidBanner;
-        if (Array.isArray(saved.orders)) orders = saved.orders;
+        if (Array.isArray(saved.orders)) {
+          orders = saved.orders.filter(order => !paidOrderIds.has(order.id));
+        }
         if (Number.isInteger(saved.orderSeq) && saved.orderSeq > 0) orderSeq = saved.orderSeq;
         if (Array.isArray(saved.chefs) && saved.chefs.length === chefs.length) chefs = saved.chefs;
         if (Array.isArray(saved.logs)) logs = saved.logs;
+        if (Array.isArray(saved.orders)) {
+          if (orders.length === 0) {
+            batchLocked = false;
+          } else if (orders.some(order => order.status === 'cooking')) {
+            batchLocked = true;
+          } else if (orders.every(order => order.status === 'completed')) {
+            batchLocked = true;
+          } else {
+            batchLocked = false;
+          }
+        }
       } catch (error) {
         localStorage.removeItem(ORDER_STATE_KEY);
       }
@@ -752,7 +839,7 @@
     loadOrderState();
 
     const formatVND = (num) => num.toLocaleString('vi-VN') + ' ₫';
-    const calcOrdersTotal = () => orders.reduce((sum, o) => sum + (o.price * o.qty), 0);
+    const calcOrdersTotal = (orderList = orders) => orderList.reduce((sum, o) => sum + (o.price * o.qty), 0);
     const createOrderId = () => `ORD-${(crypto.randomUUID
       ? crypto.randomUUID()
       : [...crypto.getRandomValues(new Uint8Array(16))].map(value => value.toString(16).padStart(2, '0')).join('')).toUpperCase()}`;
@@ -831,7 +918,7 @@
         });
       });
       cart = {};
-      batchLocked = true;
+      batchLocked = false;
       addLog(`Khách hàng đã gửi ${entries.reduce((sum, [, qty]) => sum + Number(qty), 0)} món mới (Chuẩn bị nguyên liệu).`);
       renderAll();
     }
@@ -900,10 +987,11 @@
     }
 
     function openPaymentModal() {
-      const allCompleted = orders.length > 0 && orders.every(o => o.status === 'completed');
+      const customerOrders = getUnpaidOrders();
+      const allCompleted = customerOrders.length > 0 && customerOrders.every(o => o.status === 'completed');
       if (!allCompleted) return;
       const list = document.getElementById('invoiceItemsList');
-      list.innerHTML = orders.map(o => `
+      list.innerHTML = customerOrders.map(o => `
         <div class="order-item-row">
           <div>
             <div style="font-weight:500;">${o.name}</div>
@@ -912,8 +1000,13 @@
           <div style="font-weight:600;font-size:13px;">${formatVND(o.price * o.qty)}</div>
         </div>
       `).join('');
-      document.getElementById('invoiceTotalAmount').textContent = formatVND(calcOrdersTotal());
+      document.getElementById('invoiceTotalAmount').textContent = formatVND(calcOrdersTotal(customerOrders));
       document.getElementById('paymentModal').classList.remove('hidden');
+      const modalBody = document.querySelector('#paymentModal .modal-body');
+      if (modalBody) {
+        modalBody.scrollTop = 0;
+        modalBody.focus?.();
+      }
       lucide.createIcons();
     }
 
@@ -922,10 +1015,13 @@
     }
 
     function confirmPayment() {
-      const total = calcOrdersTotal();
-      const count = orders.reduce((sum, order) => sum + order.qty, 0);
+      const customerOrders = getUnpaidOrders();
+      if (customerOrders.length === 0 || customerOrders.some(order => order.status !== 'completed')) return;
+      const total = calcOrdersTotal(customerOrders);
+      const count = customerOrders.reduce((sum, order) => sum + order.qty, 0);
+      customerOrders.forEach(order => paidOrderIds.add(order.id));
+      localStorage.setItem(PAID_ORDER_IDS_KEY, JSON.stringify([...paidOrderIds]));
       addLog(`Khách hàng đã thanh toán thành công ${count} món — Tổng tiền: ${formatVND(total)}.`);
-      orders = [];
       cart = {};
       batchLocked = false;
       paidBanner = true;
@@ -990,6 +1086,7 @@
 
     function renderAll() {
       const selectedCount = Object.keys(cart).length;
+      const customerOrders = getUnpaidOrders();
       const totalBusySlots = document.body.dataset.adminMode === 'true'
         ? chefs.reduce((sum, c) => sum + c.tasks.length, 0)
         : sharedKitchenActiveCount;
@@ -1001,7 +1098,7 @@
       document.getElementById('selectionLimitBadge').textContent = `Đã chọn: ${selectedCount} / ${MAX_DISHES_PER_BATCH} món`;
       document.getElementById('customerCapacityBadge').textContent = `${totalBusySlots}/${totalCapacity} slot`;
 
-      const allCompleted = orders.length > 0 && orders.every(o => o.status === 'completed');
+      const allCompleted = customerOrders.length > 0 && customerOrders.every(o => o.status === 'completed');
       document.getElementById('btnNewBatch').disabled = !allCompleted;
 
       const alertBox = document.getElementById('customerAlertContainer');
@@ -1074,13 +1171,13 @@
         document.getElementById('btnSubmitOrder').disabled = batchLocked || sharedKitchenRunning;
       }
 
-      const totalOrderItems = orders.reduce((sum, order) => sum + order.qty, 0);
+      const totalOrderItems = customerOrders.reduce((sum, order) => sum + order.qty, 0);
       document.getElementById('activeOrderCountBadge').textContent = `${totalOrderItems} món`;
-      document.getElementById('ordersTotalAmount').textContent = formatVND(calcOrdersTotal());
+      document.getElementById('ordersTotalAmount').textContent = formatVND(calcOrdersTotal(customerOrders));
       const btnPay = document.getElementById('btnPayBill');
       const payHint = document.getElementById('payHintText');
       btnPay.disabled = !allCompleted;
-      if (orders.length === 0) {
+      if (customerOrders.length === 0) {
         payHint.textContent = 'Chưa có món ăn nào để thanh toán.';
       } else if (!allCompleted) {
         payHint.textContent = 'Nút thanh toán sẽ mở khi tất cả món đã hoàn thành.';
@@ -1088,10 +1185,10 @@
         payHint.textContent = 'Tất cả món đã phục vụ xong. Bạn có thể thanh toán ngay.';
       }
 
-      if (orders.length === 0) {
+      if (customerOrders.length === 0) {
         document.getElementById('customerOrdersContainer').innerHTML = `<div class="empty-state">Bạn chưa gửi đơn hàng nào.</div>`;
       } else {
-        document.getElementById('customerOrdersContainer').innerHTML = orders.map(o => `
+        document.getElementById('customerOrdersContainer').innerHTML = customerOrders.map(o => `
           <div class="order-item-row" style="flex-direction:column;align-items:stretch;gap:8px;">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
               <div>
