@@ -1,0 +1,84 @@
+package com.example.restaurantmanagementsystem.controller;
+
+import com.example.restaurantmanagementsystem.service.KitchenService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import java.util.Map;
+
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+class KitchenApiControllerTest {
+
+    private KitchenService kitchenService;
+    private MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        kitchenService = mock(KitchenService.class);
+        mockMvc = MockMvcBuilders
+            .standaloneSetup(new KitchenApiController(kitchenService))
+            .build();
+    }
+
+    @Test
+    void returnsKitchenStatus() throws Exception {
+        when(kitchenService.getStatus()).thenReturn(Map.of("state", "PREPARING", "chefCount", 3));
+
+        mockMvc.perform(get("/api/status"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.state").value("PREPARING"))
+            .andExpect(jsonPath("$.chefCount").value(3));
+    }
+
+    @Test
+    void startsSimulationWithDefaultChefCount() throws Exception {
+        when(kitchenService.startSimulation(3)).thenReturn(true);
+        when(kitchenService.getStatus()).thenReturn(Map.of("isRunning", true, "chefCount", 3));
+
+        mockMvc.perform(post("/api/start"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.isRunning").value(true))
+            .andExpect(jsonPath("$.chefCount").value(3));
+
+        verify(kitchenService).startSimulation(3);
+    }
+
+    @Test
+    void returnsBadRequestForInvalidChefCount() throws Exception {
+        doThrow(new IllegalArgumentException("Số đầu bếp phải lớn hơn hoặc bằng 1."))
+            .when(kitchenService).startSimulation(0);
+
+        mockMvc.perform(post("/api/start").param("chefs", "0"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").exists());
+    }
+
+    @Test
+    void returnsConflictWhenSimulationIsAlreadyRunning() throws Exception {
+        when(kitchenService.startSimulation(3)).thenReturn(false);
+
+        mockMvc.perform(post("/api/start"))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.message").value("Bếp đang chạy."));
+    }
+
+    @Test
+    void rejectsMenuOutsideSupportedRange() throws Exception {
+        doThrow(new IllegalArgumentException("Số món phải nằm trong khoảng 10 đến 20."))
+            .when(kitchenService).generateMenu(9);
+
+        mockMvc.perform(post("/api/menu").param("count", "9"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").exists());
+    }
+}
