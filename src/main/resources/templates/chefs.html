@@ -614,6 +614,10 @@ html, body {
           <span>Hàng đợi chung</span>
           <span>BlockingQueue</span>
         </div>
+        <form method="post" th:action="@{/logout}" style="margin-top: 12px;">
+          <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+          <button type="submit" style="padding: 0; border: 0; background: none; color: #D5DCE4; cursor: pointer; font: inherit;">Đăng xuất</button>
+        </form>
       </div>
     </aside>
 
