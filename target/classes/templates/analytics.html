@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="_csrf" th:content="${_csrf.token}" />
+  <meta name="_csrf_header" th:content="${_csrf.headerName}" />
   <title>Thống kê hiệu suất — RestaurantManagementSystem</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
@@ -603,6 +605,8 @@ html, body {
           <div class="nav-group-label">KIỂM TRA VÀ PHÂN TÍCH</div>
           <a href="logs.html" class="nav-link">Nhật ký hoạt động</a>
           <a href="analytics.html" class="nav-link active">Thống kê hiệu suất</a>
+          <a href="/user.html" class="nav-link">Giao diện khách hàng</a>
+          <a href="/admin/orders" class="nav-link">Quản lý đơn khách</a>
         </nav>
       </div>
 
@@ -656,6 +660,7 @@ html, body {
             <h1 class="view-title">Thống kê hiệu suất</h1>
             <p class="view-desc">Tổng kết kết quả phiên mô phỏng được đồng bộ chính xác qua ReentrantLock từ backend và so sánh cấu hình 1, 3, 5 đầu bếp.</p>
           </div>
+          <button type="button" class="btn btn-primary" onclick="comparePresets()">So sánh 1, 3, 5 đầu bếp</button>
         </div>
 
         <div class="grid-4">
@@ -747,6 +752,20 @@ html, body {
   </div>
 
   <script>
+    const csrfHeaderName = document.querySelector('meta[name="_csrf_header"]').content;
+    const csrfToken = document.querySelector('meta[name="_csrf"]').content;
+
+    async function comparePresets() {
+      const response = await fetch("/api/compare", {
+        method: "POST",
+        headers: { [csrfHeaderName]: csrfToken }
+      });
+      if (response.ok) {
+        lastSig = "";
+        await pollStatus();
+      }
+    }
+
     document.getElementById("drawerToggleBtn").addEventListener("click", () => {
       document.getElementById("sidebar").classList.toggle("mobile-open");
     });

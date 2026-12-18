@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="_csrf" th:content="${_csrf.token}" />
+    <meta name="_csrf_header" th:content="${_csrf.headerName}" />
+    <title>RestoOS Kitchen &amp; Ordering — Enterprise UI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+          --primary: #2563EB;
+          --primary-hover: #1D4ED8;
+          --bg-main: #F8FAFC;
+          --surface: #FFFFFF;
+          --text-primary: #0F172A;
+          --text-secondary: #64748B;
+          --border: #E2E8F0;
+
+          --success: #16A34A;
+          --success-bg: #F0FDF4;
+          --success-border: #BBF7D0;
+
+          --warning: #D97706;
+          --warning-bg: #FFFBEB;
+          --warning-border: #FDE68A;
+
+          --error: #DC2626;
+          --error-bg: #FEF2F2;
+          --error-border: #FECACA;
+
+          --info: #0284C7;
+          --info-bg: #F0F9FF;
+          --info-border: #BAE6FD;
+
+          --radius-card: 6px;
+          --radius-control: 4px;
+          --radius-badge: 4px;
+          --radius-modal: 8px;
+          --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+          font-family: var(--font-sans);
+          background-color: var(--bg-main);
+          color: var(--text-primary);
+          font-size: 14px;
+          line-height: 1.5;
+          -webkit-font-smoothing: antialiased;
+        }
+
+        .app-header {
+          background-color: var(--surface);
+          border-bottom: 1px solid var(--border);
+          position: sticky;
+          top: 0;
+          z-index: 40;
+        }
+
+        .header-inner {
+          max-width: 1360px;
+          margin: 0 auto;
+          padding: 0 24px;
+          height: 60px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+        }
+
+        .brand {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          font-size: 15px;
+          font-weight: 600;
+          color: var(--text-primary);
+        }
+
+        .brand-mark {
+          width: 28px;
+          height: 28px;
+          border-radius: var(--radius-control);
+          background-color: var(--primary);
+          color: #FFFFFF;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .nav-tabs { display: flex; height: 100%; gap: 4px; }
+
+        .nav-tab {
+          background: transparent;
+          border: none;
+          border-bottom: 2px solid transparent;
+          height: 100%;
+          padding: 0 16px;
+          font-family: inherit;
+          font-size: 14px;
+          font-weight: 500;
+          color: var(--text-secondary);
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .nav-tab:hover { color: var(--text-primary); }
+        .nav-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+        .tab-count {
+          font-size: 12px;
+          font-weight: 600;
+          padding: 1px 6px;
+          border-radius: var(--radius-badge);
+          background-color: var(--bg-main);
+          color: var(--text-secondary);
+          border: 1px solid var(--border);
+        }
+
+        .nav-tab.active .tab-count {
+          background-color: var(--info-bg);
+          color: var(--primary);
+          border-color: var(--info-border);
+        }
+
+        .main-container { max-width: 1360px; margin: 0 auto; padding: 24px; }
+
+        .page-header {
+          display: flex;
+          align-items: flex-end;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 16px;
+          margin-bottom: 24px;
+          padding-bottom: 16px;
+          border-bottom: 1px solid var(--border);
+        }
+
+        .page-title { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+        .page-subtitle { font-size: 14px; color: var(--text-secondary); margin-top: 4px; }
+
+        .btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          height: 36px;
+          padding: 0 14px;
+          border-radius: var(--radius-control);
+          font-family: inherit;
+          font-size: 14px;
+          font-weight: 500;
+          cursor: pointer;
+          border: 1px solid transparent;
+          white-space: nowrap;
+        }
+
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn-primary { background-color: var(--primary); color: #FFFFFF; }
+        .btn-primary:hover:not(:disabled) { background-color: var(--primary-hover); }
+        .btn-success { background-color: var(--success); color: #FFFFFF; }
+        .btn-success:hover:not(:disabled) { background-color: #15803D; }
+        .btn-secondary { background-color: var(--surface); color: var(--text-primary); border-color: var(--border); }
+        .btn-secondary:hover:not(:disabled) { background-color: var(--bg-main); }
+        .btn-danger { background-color: var(--surface); color: var(--error); border-color: var(--error-border); }
+        .btn-danger:hover:not(:disabled) { background-color: var(--error-bg); }
+        .btn-sm { height: 30px; padding: 0 10px; font-size: 13px; }
+
+        .badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 2px 8px;
+          border-radius: var(--radius-badge);
+          font-size: 12px;
+          font-weight: 500;
+          border: 1px solid transparent;
+          white-space: nowrap;
+        }
+
+        .badge-info { background-color: var(--info-bg); color: var(--info); border-color: var(--info-border); }
+        .badge-warning { background-color: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+        .badge-success { background-color: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+        .badge-neutral { background-color: var(--bg-main); color: var(--text-secondary); border-color: var(--border); }
+        .badge-error { background-color: var(--error-bg); color: var(--error); border-color: var(--error-border); }
+
+        .panel {
+          background-color: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: var(--radius-card);
+        }
+
+        .panel-header {
+          padding: 16px 20px;
+          border-bottom: 1px solid var(--border);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+        }
+
+        .panel-title { font-size: 16px; font-weight: 600; }
+        .panel-body { padding: 20px; }
+
+        .customer-grid {
+          display: grid;
+          grid-template-columns: 1fr 410px;
+          gap: 24px;
+          align-items: start;
+        }
+
+        .menu-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+          gap: 16px;
+        }
+
+        .dish-card {
+          background-color: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: var(--radius-card);
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+        }
+
+        .dish-card.selected { border-color: var(--primary); }
+
+        .dish-image {
+          width: 100%;
+          height: 136px;
+          object-fit: cover;
+          display: block;
+          background-color: var(--bg-main);
+          border-bottom: 1px solid var(--border);
+        }
+
+        .dish-content { padding: 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+        .dish-name { font-size: 15px; font-weight: 600; }
+        .dish-meta { font-size: 12px; color: var(--text-secondary); display: flex; align-items: center; gap: 4px; }
+        .dish-price { font-size: 14px; font-weight: 600; }
+
+        .dish-footer {
+          margin-top: auto;
+          padding-top: 10px;
+          border-top: 1px solid var(--border);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+        }
+
+        .qty-control {
+          display: inline-flex;
+          align-items: center;
+          border: 1px solid var(--border);
+          border-radius: var(--radius-control);
+          overflow: hidden;
+        }
+
+        .qty-btn {
+          width: 28px;
+          height: 28px;
+          border: none;
+          background-color: var(--surface);
+          color: var(--text-primary);
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .qty-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .qty-value {
+          width: 30px;
+          text-align: center;
+          font-size: 13px;
+          font-weight: 600;
+          border-left: 1px solid var(--border);
+          border-right: 1px solid var(--border);
+          height: 28px;
+          line-height: 28px;
+        }
+
+        .alert {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 12px 16px;
+          border-radius: var(--radius-card);
+          border: 1px solid var(--border);
+          font-size: 13px;
+          margin-bottom: 16px;
+        }
+
+        .alert-info { background-color: var(--info-bg); border-color: var(--info-border); color: var(--info); }
+        .alert-warning { background-color: var(--warning-bg); border-color: var(--warning-border); color: var(--warning); }
+        .alert-success { background-color: var(--success-bg); border-color: var(--success-border); color: var(--success); }
+
+        .stats-grid {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 16px;
+          margin-bottom: 24px;
+        }
+
+        .stat-card {
+          background-color: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: var(--radius-card);
+          padding: 16px 20px;
+        }
+
+        .stat-label { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+        .stat-value { font-size: 24px; font-weight: 600; margin-top: 4px; }
+
+        .chefs-grid {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 16px;
+          margin-bottom: 24px;
+        }
+
+        .chef-card {
+          background-color: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: var(--radius-card);
+          padding: 16px 20px;
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+
+        .chef-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .chef-name { font-size: 15px; font-weight: 600; }
+
+        .chef-task-item {
+          border: 1px solid var(--border);
+          border-radius: var(--radius-control);
+          padding: 8px 10px;
+          background-color: var(--bg-main);
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+
+        .progress-track {
+          width: 100%;
+          height: 6px;
+          background-color: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: 2px;
+          overflow: hidden;
+        }
+
+        .progress-fill {
+          height: 100%;
+          background-color: var(--primary);
+          width: 0%;
+          transition: width 0.2s linear;
+        }
+
+        .table-wrap { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+        thead th {
+          background-color: var(--bg-main);
+          color: var(--text-secondary);
+          font-size: 12px;
+          font-weight: 600;
+          padding: 10px 16px;
+          border-bottom: 1px solid var(--border);
+          white-space: nowrap;
+        }
+
+        tbody td { padding: 12px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        tbody tr:hover { background-color: var(--bg-main); }
+        tbody tr:last-child td { border-bottom: none; }
+
+        .order-item-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          padding: 12px 0;
+          border-bottom: 1px solid var(--border);
+        }
+
+        .order-item-row:last-child { border-bottom: none; }
+
+        .summary-total {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          font-size: 16px;
+          font-weight: 600;
+          padding-top: 12px;
+          border-top: 1px solid var(--border);
+          margin-top: 12px;
+          margin-bottom: 16px;
+        }
+
+        .log-box {
+          background-color: #0F172A;
+          color: #E2E8F0;
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          font-size: 12px;
+          line-height: 1.6;
+          padding: 14px 16px;
+          height: 200px;
+          overflow-y: auto;
+          border-radius: 0 0 var(--radius-card) var(--radius-card);
+        }
+
+        .log-line { padding: 2px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+        .log-time { color: #94A3B8; margin-right: 8px; }
+        .empty-state { padding: 20px 12px; text-align: center; color: var(--text-secondary); font-size: 13px; }
+        .hidden { display: none !important; }
+
+        /* MODAL */
+        .modal-backdrop {
+          position: fixed;
+          inset: 0;
+          background-color: rgba(15, 23, 42, 0.45);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 16px;
+          z-index: 60;
+        }
+
+        .modal {
+          background-color: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: var(--radius-modal);
+          width: 100%;
+          max-width: 460px;
+          overflow: hidden;
+        }
+
+        .modal-header {
+          padding: 16px 20px;
+          border-bottom: 1px solid var(--border);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+
+        .modal-body { padding: 20px; }
+
+        .modal-footer {
+          padding: 14px 20px;
+          border-top: 1px solid var(--border);
+          background-color: var(--bg-main);
+          display: flex;
+          justify-content: flex-end;
+          gap: 10px;
+        }
+
+        @media (max-width: 1024px) {
+          .customer-grid { grid-template-columns: 1fr; }
+          .stats-grid { grid-template-columns: repeat(2, 1fr); }
+          .chefs-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 640px) {
+          .header-inner { padding: 0 12px; }
+          .main-container { padding: 16px; }
+          .stats-grid { grid-template-columns: 1fr; }
+          .brand span { display: none; }
+        }
+    </style>
+</head>
+<body th:attr="data-admin-mode=${showAdmin}">
+<header class="app-header">
+    <div class="header-inner">
+        <div class="brand">
+            <div class="brand-mark">
+                <i data-lucide="utensils" style="width:16px;height:16px;"></i>
+            </div>
+            <span>RestoOS Kitchen &amp; Ordering</span>
+        </div>
+
+        <nav class="nav-tabs">
+            <button class="nav-tab active" data-tab="customer" onclick="switchTab('customer')">
+                <i data-lucide="shopping-bag" style="width:16px;height:16px;"></i>
+                Khách hàng
+                <span class="tab-count" id="tabCartCount">0/5</span>
+            </button>
+            <button class="nav-tab" data-tab="admin" onclick="switchTab('admin')" th:if="${showAdmin}">
+                <i data-lucide="chef-hat" style="width:16px;height:16px;"></i>
+                Admin / Nhà bếp
+                <span class="tab-count" id="tabQueueCount">0</span>
+            </button>
+            <a class="nav-tab" href="/admin/orders" style="text-decoration:none;" th:unless="${showAdmin}">
+                <i data-lucide="chef-hat" style="width:16px;height:16px;"></i>
+                Admin / Nhà bếp
+                <span class="tab-count" id="tabQueueCount">0</span>
+            </a>
+            <a class="nav-tab" href="/index.html" style="text-decoration:none;">Bảng điều khiển</a>
+            <form method="post" th:action="@{/logout}" style="display:flex;align-items:center;" th:if="${showAdmin}">
+                <button class="btn btn-secondary btn-sm" type="submit">Đăng xuất</button>
+            </form>
+        </nav>
+    </div>
+</header>
+
+<main class="main-container">
+    <!-- CUSTOMER VIEW -->
+    <section id="view-customer">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Thực đơn gọi món</h1>
+                <p class="page-subtitle">Tối đa 5 món khác nhau/lượt, tối đa 4 phần/món. Mỗi đầu bếp nấu song song tối đa 5 món (5 giây/món).</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+                <span class="badge badge-neutral" id="selectionLimitBadge">Đã chọn: 0 / 5 món</span>
+                <button class="btn btn-secondary btn-sm" id="btnNewBatch" onclick="startNewBatch()" disabled>
+                    <i data-lucide="rotate-ccw" style="width:14px;height:14px;"></i>
+                    Làm mới lượt tiếp theo
+                </button>
+            </div>
+        </div>
+
+        <div id="customerAlertContainer"></div>
+
+        <div class="customer-grid">
+            <div>
+                <div class="menu-grid" id="menuGrid"></div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:20px;">
+                <!-- LIVE KITCHEN PROGRESS -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2 class="panel-title">Tiến trình bếp trực tiếp</h2>
+                        <span class="badge badge-info" id="customerCapacityBadge">0/15 slot</span>
+                    </div>
+                    <div class="panel-body" style="display:flex;flex-direction:column;gap:12px;" id="customerChefsContainer"></div>
+                </div>
+
+                <!-- CURRENT BATCH -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2 class="panel-title">Lượt chọn hiện tại</h2>
+                        <span class="badge badge-info" id="cartBatchStatus">Đang chọn món</span>
+                    </div>
+                    <div class="panel-body">
+                        <div id="cartItemsContainer"></div>
+                        <div class="summary-total">
+                            <span>Tổng cộng</span>
+                            <span id="cartTotalAmount">0 ₫</span>
+                        </div>
+                        <button class="btn btn-primary" style="width:100%;" id="btnSubmitOrder" onclick="submitOrder()" disabled>
+                            <i data-lucide="send" style="width:16px;height:16px;"></i>
+                            Gửi đơn vào bếp
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ORDER STATUS & PAYMENT -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2 class="panel-title">Trạng thái đơn của bạn</h2>
+                        <span class="badge badge-neutral" id="activeOrderCountBadge">0 món</span>
+                    </div>
+                    <div class="panel-body">
+                        <div id="customerOrdersContainer"></div>
+                        <div class="summary-total">
+                            <span>Tổng tiền hóa đơn</span>
+                            <span id="ordersTotalAmount">0 ₫</span>
+                        </div>
+                        <button class="btn btn-success" style="width:100%;" id="btnPayBill" onclick="openPaymentModal()" disabled>
+                            <i data-lucide="credit-card" style="width:16px;height:16px;"></i>
+                            Thanh toán
+                        </button>
+                        <p id="payHintText" style="font-size:12px;color:var(--text-secondary);margin-top:8px;text-align:center;">
+                            Chưa có món ăn nào để thanh toán.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ADMIN VIEW -->
+    <section id="view-admin" class="hidden" th:if="${showAdmin}">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Điều phối nhà bếp (Admin)</h1>
+                <p class="page-subtitle">3 đầu bếp tự động chia tải (cân bằng tải), mỗi đầu bếp nhận tối đa 5 món đồng thời (tổng 15 món song song).</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-secondary" onclick="simulateRushOrders()">
+                    <i data-lucide="plus-circle" style="width:16px;height:16px;"></i>
+                    + Thêm 12 món giả lập
+                </button>
+                <button class="btn btn-primary" id="btnStartAll" onclick="startAllPending()" disabled>
+                    <i data-lucide="play" style="width:16px;height:16px;"></i>
+                    Bắt đầu nấu tất cả
+                </button>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Chờ chuẩn bị nguyên liệu</div>
+                <div class="stat-value" id="statPending">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Đang nấu</div>
+                <div class="stat-value" id="statCooking">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Hoàn thành</div>
+                <div class="stat-value" id="statCompleted">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Công suất bếp (slot trống)</div>
+                <div class="stat-value" id="statAvailableSlots">15 / 15</div>
+            </div>
+        </div>
+
+        <div class="chefs-grid" id="chefsGrid"></div>
+
+        <div class="panel" style="margin-bottom:24px;">
+            <div class="panel-header">
+                <h2 class="panel-title">Hàng đợi món ăn</h2>
+                <span class="badge badge-neutral" id="adminQueueTotal">0 dòng món</span>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Mã đơn</th>
+                        <th>Món ăn</th>
+                        <th>Số lượng</th>
+                        <th>Thời gian nấu</th>
+                        <th>Trạng thái</th>
+                        <th>Đầu bếp phụ trách</th>
+                        <th style="text-align:right;">Hành động</th>
+                    </tr>
+                    </thead>
+                    <tbody id="adminTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title">Nhật ký hệ thống (Kitchen Thread Log)</h2>
+                <button class="btn btn-secondary btn-sm" onclick="clearLogs()">Xóa nhật ký</button>
+            </div>
+            <div class="log-box" id="systemLog"></div>
+        </div>
+    </section>
+</main>
+
+<!-- PAYMENT MODAL -->
+<div id="paymentModal" class="modal-backdrop hidden">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 style="font-size:16px;font-weight:600;">Xác nhận thanh toán hóa đơn</h3>
+            <button class="btn btn-secondary btn-sm" onclick="closePaymentModal()">Đóng</button>
+        </div>
+        <div class="modal-body">
+            <div id="invoiceItemsList" style="margin-bottom:12px;"></div>
+            <div class="summary-total" style="margin-bottom:0;">
+                <span>Tổng tiền thanh toán</span>
+                <span id="invoiceTotalAmount" style="color:var(--primary);">0 ₫</span>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closePaymentModal()">Hủy</button>
+            <button class="btn btn-success" onclick="confirmPayment()">
+                <i data-lucide="check" style="width:16px;height:16px;"></i>
+                Xác nhận thanh toán
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const csrfHeaderName = document.querySelector('meta[name="_csrf_header"]').content;
+    const csrfToken = document.querySelector('meta[name="_csrf"]').content;
+    const MAX_DISHES_PER_BATCH = 5;
+    const MAX_QTY_PER_DISH = 4;
+    const COOK_TIME_SECONDS = 5;
+    const MAX_SLOTS_PER_CHEF = 5;
+
+    const MENU_ITEMS = [
+      { id: 1, name: "Phở Bò Tái Lăn", price: 55000, image: "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=600&q=80" },
+      { id: 2, name: "Bún Chả Hà Nội", price: 50000, image: "https://images.unsplash.com/photo-1529042410759-befb1204b468?auto=format&fit=crop&w=600&q=80" },
+      { id: 3, name: "Cơm Tấm Sườn Bì", price: 60000, image: "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=600&q=80" },
+      { id: 4, name: "Bánh Mì Thịt Nướng", price: 35000, image: "https://images.unsplash.com/photo-1600454309261-3dc9b7597637?auto=format&fit=crop&w=600&q=80" },
+      { id: 5, name: "Gỏi Cuốn Tôm Thịt", price: 40000, image: "https://images.unsplash.com/photo-1553621042-f6e147245754?auto=format&fit=crop&w=600&q=80" },
+      { id: 6, name: "Bún Bò Huế", price: 60000, image: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=600&q=80" },
+      { id: 7, name: "Mì Xào Hải Sản", price: 65000, image: "https://images.unsplash.com/photo-1612929633738-8fe44f7ec841?auto=format&fit=crop&w=600&q=80" },
+      { id: 8, name: "Cơm Chiên Dương Châu", price: 50000, image: "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=600&q=80" },
+      { id: 9, name: "Cà Ri Gà Nước Cốt Dừa", price: 70000, image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" },
+      { id: 10, name: "Sườn Xào Chua Ngọt", price: 75000, image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80" }
+    ];
+
+    let cart = {};
+    let batchLocked = false;
+    let paidBanner = false;
+    let orders = [];
+    let orderSeq = 1;
+    let chefs = [
+      { id: 1, name: "Đầu bếp 1", tasks: [] },
+      { id: 2, name: "Đầu bếp 2", tasks: [] },
+      { id: 3, name: "Đầu bếp 3", tasks: [] }
+    ];
+    let logs = [];
+    let sharedKitchenRunning = false;
+    let sharedKitchenChefCount = 3;
+    let sharedKitchenActiveCount = 0;
+    let sharedKitchenCounts = { waiting: 0, cooking: 0, done: 0, total: 0 };
+
+    const ORDER_STATE_KEY = 'restaurant-management-order-state-v1';
+
+    function loadOrderState() {
+      if (document.body.dataset.adminMode === 'true') return;
+      try {
+        const saved = JSON.parse(localStorage.getItem(ORDER_STATE_KEY) || 'null');
+        if (!saved || typeof saved !== 'object') return;
+        if (saved.cart && typeof saved.cart === 'object') cart = saved.cart;
+        if (typeof saved.batchLocked === 'boolean') batchLocked = saved.batchLocked;
+        if (typeof saved.paidBanner === 'boolean') paidBanner = saved.paidBanner;
+        if (Array.isArray(saved.orders)) orders = saved.orders;
+        if (Number.isInteger(saved.orderSeq) && saved.orderSeq > 0) orderSeq = saved.orderSeq;
+        if (Array.isArray(saved.chefs) && saved.chefs.length === chefs.length) chefs = saved.chefs;
+        if (Array.isArray(saved.logs)) logs = saved.logs;
+      } catch (error) {
+        localStorage.removeItem(ORDER_STATE_KEY);
+      }
+    }
+
+    function saveOrderState() {
+      if (document.body.dataset.adminMode === 'true') return;
+      localStorage.setItem(ORDER_STATE_KEY, JSON.stringify({
+        cart, batchLocked, paidBanner, orders, orderSeq, chefs, logs
+      }));
+    }
+
+    loadOrderState();
+
+    const formatVND = (num) => num.toLocaleString('vi-VN') + ' ₫';
+    const calcOrdersTotal = () => orders.reduce((sum, o) => sum + (o.price * o.qty), 0);
+    const createOrderId = () => `ORD-${(crypto.randomUUID
+      ? crypto.randomUUID()
+      : [...crypto.getRandomValues(new Uint8Array(16))].map(value => value.toString(16).padStart(2, '0')).join('')).toUpperCase()}`;
+
+    function addLog(message) {
+      const time = new Date().toLocaleTimeString('vi-VN', { hour12: false });
+      logs.unshift({ time, message });
+      if (logs.length > 100) logs.pop();
+      renderLogs();
+    }
+
+    function clearLogs() { logs = []; renderLogs(); }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
+      document.getElementById('view-customer').classList.toggle('hidden', tab !== 'customer');
+      const adminView = document.getElementById('view-admin');
+      if (adminView) adminView.classList.toggle('hidden', tab !== 'admin');
+    }
+
+    function updateCartQty(dishId, delta) {
+      if (batchLocked) return;
+      paidBanner = false;
+      const current = cart[dishId] || 0;
+      const next = current + delta;
+      if (next <= 0) delete cart[dishId];
+      else if (current === 0 && Object.keys(cart).length >= MAX_DISHES_PER_BATCH) return;
+      else if (next > MAX_QTY_PER_DISH) return;
+      else cart[dishId] = next;
+      renderAll();
+    }
+
+    async function submitOrder() {
+      const entries = Object.entries(cart);
+      if (entries.length === 0 || batchLocked) return;
+
+      const orderIds = entries.map(() => createOrderId());
+      const requestedItems = entries.map(([dishId, qty], index) => {
+        const dish = MENU_ITEMS.find(item => item.id === Number(dishId));
+        return {
+          orderId: orderIds[index],
+          name: dish.name,
+          quantity: Number(qty),
+          cookSeconds: COOK_TIME_SECONDS
+        };
+      });
+      try {
+        const response = await fetch('/api/customer/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
+          body: JSON.stringify(requestedItems)
+        });
+        if (!response.ok) {
+          const error = await response.json().catch(() => ({}));
+          alert(error.message || 'Không gửi được đơn vào bếp. Vui lòng thử lại.');
+          return;
+        }
+      } catch (error) {
+        alert('Không kết nối được với nhà bếp. Vui lòng thử lại.');
+        return;
+      }
+
+      paidBanner = false;
+      entries.forEach(([dishIdStr, qty], index) => {
+        const dish = MENU_ITEMS.find(d => d.id === Number(dishIdStr));
+        orders.push({
+          id: orderIds[index],
+          dishId: dish.id,
+          name: dish.name,
+          qty: Number(qty),
+          price: dish.price,
+          status: 'preparing',
+          chefId: null,
+          remaining: COOK_TIME_SECONDS,
+          progress: 0
+        });
+      });
+      cart = {};
+      batchLocked = true;
+      addLog(`Khách hàng đã gửi ${entries.reduce((sum, [, qty]) => sum + Number(qty), 0)} món mới (Chuẩn bị nguyên liệu).`);
+      renderAll();
+    }
+
+    async function simulateRushOrders() {
+      const rushOrders = [];
+      for (let i = 0; i < 12; i++) {
+        const dish = MENU_ITEMS[Math.floor(Math.random() * MENU_ITEMS.length)];
+        rushOrders.push({
+          orderId: createOrderId(),
+          name: dish.name,
+          quantity: Math.floor(Math.random() * 2) + 1,
+          cookSeconds: COOK_TIME_SECONDS
+        });
+      }
+      try {
+        const response = await fetch('/api/customer/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
+          body: JSON.stringify(rushOrders)
+        });
+        if (!response.ok) {
+          const error = await response.json().catch(() => ({}));
+          alert(error.message || 'Không thể thêm đơn giả lập vào hàng đợi.');
+          return;
+        }
+        addLog('Giả lập đông khách: đã thêm 12 đơn vào hàng đợi dùng chung.');
+        await pollSharedKitchen();
+      } catch (error) {
+        alert('Không kết nối được với nhà bếp. Vui lòng thử lại.');
+      }
+    }
+
+    async function cancelOrderItem(orderId) {
+      const idx = orders.findIndex(o => o.id === orderId);
+      if (idx === -1 || orders[idx].status !== 'preparing') return;
+      try {
+        const response = await fetch(`/api/customer/orders/${encodeURIComponent(orderId)}`, {
+          method: 'DELETE',
+          headers: { [csrfHeaderName]: csrfToken }
+        });
+        if (!response.ok) {
+          const error = await response.json().catch(() => ({}));
+          alert(error.message || 'Không thể hủy món sau khi bếp bắt đầu xử lý.');
+          return;
+        }
+      } catch (error) {
+        alert('Không kết nối được với nhà bếp. Vui lòng thử lại.');
+        return;
+      }
+      const removed = orders[idx];
+      orders.splice(idx, 1);
+      addLog(`Khách hàng đã hủy món ${removed.name} (${removed.id}).`);
+      if (orders.length === 0) batchLocked = false;
+      renderAll();
+    }
+
+    function startNewBatch() {
+      if (orders.some(o => o.status !== 'completed')) return;
+      orders = [];
+      cart = {};
+      batchLocked = false;
+      paidBanner = false;
+      addLog(`Khách hàng đã làm mới lượt gọi món tiếp theo.`);
+      renderAll();
+    }
+
+    function openPaymentModal() {
+      const allCompleted = orders.length > 0 && orders.every(o => o.status === 'completed');
+      if (!allCompleted) return;
+      const list = document.getElementById('invoiceItemsList');
+      list.innerHTML = orders.map(o => `
+        <div class="order-item-row">
+          <div>
+            <div style="font-weight:500;">${o.name}</div>
+            <div style="font-size:12px;color:var(--text-secondary);">${o.id} &middot; SL: ${o.qty} &middot; ${formatVND(o.price)}</div>
+          </div>
+          <div style="font-weight:600;font-size:13px;">${formatVND(o.price * o.qty)}</div>
+        </div>
+      `).join('');
+      document.getElementById('invoiceTotalAmount').textContent = formatVND(calcOrdersTotal());
+      document.getElementById('paymentModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closePaymentModal() {
+      document.getElementById('paymentModal').classList.add('hidden');
+    }
+
+    function confirmPayment() {
+      const total = calcOrdersTotal();
+      const count = orders.reduce((sum, order) => sum + order.qty, 0);
+      addLog(`Khách hàng đã thanh toán thành công ${count} món — Tổng tiền: ${formatVND(total)}.`);
+      orders = [];
+      cart = {};
+      batchLocked = false;
+      paidBanner = true;
+      closePaymentModal();
+      renderAll();
+    }
+
+    async function startSharedSimulation() {
+      const response = await fetch('/api/start?chefs=3', {
+        method: 'POST',
+        headers: { [csrfHeaderName]: csrfToken }
+      });
+      if (!response.ok && response.status !== 409) {
+        throw new Error('Không thể khởi chạy mô phỏng bếp.');
+      }
+    }
+
+    async function startCookingOrder(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order || order.status !== 'preparing') return;
+      try {
+        await startSharedSimulation();
+      } catch (error) {
+        alert(error.message);
+        return;
+      }
+      await pollSharedKitchen();
+    }
+
+    async function startAllPending() {
+      const pending = orders.filter(o => o.status === 'preparing');
+      if (pending.length === 0) return;
+      try {
+        await startSharedSimulation();
+      } catch (error) {
+        alert(error.message);
+        return;
+      }
+      await pollSharedKitchen();
+    }
+
+    function getStatusBadge(status, remaining) {
+      if (status === 'preparing') return `<span class="badge badge-warning">Chuẩn bị nguyên liệu</span>`;
+      if (status === 'cooking') return `<span class="badge badge-info">Đang nấu (${remaining}s)</span>`;
+      return `<span class="badge badge-success">Hoàn thành</span>`;
+    }
+
+    function renderChefTasksHtml(chef) {
+      if (chef.tasks.length === 0) {
+        return `<div style="font-size:12px;color:var(--text-secondary);">Đang chờ món từ hàng đợi</div>`;
+      }
+      return chef.tasks.map(t => `
+        <div class="chef-task-item">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;">
+            <span style="font-weight:500;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.dishName} (${t.orderId})</span>
+            <span style="color:var(--info);font-weight:600;flex-shrink:0;">${t.remaining}s</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:${t.progress}%;"></div></div>
+        </div>
+      `).join('');
+    }
+
+    function renderAll() {
+      const selectedCount = Object.keys(cart).length;
+      const totalBusySlots = document.body.dataset.adminMode === 'true'
+        ? chefs.reduce((sum, c) => sum + c.tasks.length, 0)
+        : sharedKitchenActiveCount;
+      const totalCapacity = sharedKitchenChefCount * MAX_SLOTS_PER_CHEF;
+      const availableSlots = totalCapacity - totalBusySlots;
+
+      document.getElementById('tabCartCount').textContent = `${selectedCount}/${MAX_DISHES_PER_BATCH}`;
+      document.getElementById('tabQueueCount').textContent = orders.filter(o => o.status !== 'completed').length;
+      document.getElementById('selectionLimitBadge').textContent = `Đã chọn: ${selectedCount} / ${MAX_DISHES_PER_BATCH} món`;
+      document.getElementById('customerCapacityBadge').textContent = `${totalBusySlots}/${totalCapacity} slot`;
+
+      const allCompleted = orders.length > 0 && orders.every(o => o.status === 'completed');
+      document.getElementById('btnNewBatch').disabled = !allCompleted;
+
+      const alertBox = document.getElementById('customerAlertContainer');
+      if (paidBanner) {
+        alertBox.innerHTML = `<div class="alert alert-success"><i data-lucide="check-circle-2" style="width:16px;height:16px;"></i><span><strong>Thanh toán thành công!</strong> Cảm ơn quý khách. Bạn có thể chọn lượt món mới ngay bây giờ.</span></div>`;
+      } else if (allCompleted) {
+        alertBox.innerHTML = `<div class="alert alert-success"><i data-lucide="check-circle-2" style="width:16px;height:16px;"></i><span>Tất cả món đã hoàn thành. Vui lòng nhấn <strong>Thanh toán</strong> khi dùng bữa xong.</span></div>`;
+      } else if (batchLocked) {
+        alertBox.innerHTML = `<div class="alert alert-warning"><i data-lucide="lock" style="width:16px;height:16px;"></i><span>Đơn đã gửi vào bếp. Món đang nấu sẽ bị khóa hủy.</span></div>`;
+      } else if (sharedKitchenRunning) {
+        alertBox.innerHTML = `<div class="alert alert-info"><i data-lucide="clock" style="width:16px;height:16px;"></i><span>Bếp đang xử lý phiên hiện tại. Vui lòng chờ phiên nấu kết thúc rồi gửi lượt mới.</span></div>`;
+      } else if (selectedCount >= MAX_DISHES_PER_BATCH) {
+        alertBox.innerHTML = `<div class="alert alert-info"><i data-lucide="info" style="width:16px;height:16px;"></i><span>Đã đạt giới hạn 5 món khác nhau cho lượt này.</span></div>`;
+      } else {
+        alertBox.innerHTML = '';
+      }
+
+      document.getElementById('menuGrid').innerHTML = MENU_ITEMS.map(item => {
+        const qty = cart[item.id] || 0;
+        const disablePlus = batchLocked || qty >= MAX_QTY_PER_DISH || (qty === 0 && selectedCount >= MAX_DISHES_PER_BATCH);
+        const disableMinus = batchLocked || qty === 0;
+        return `
+          <div class="dish-card ${qty > 0 ? 'selected' : ''}">
+            <img src="${item.image}" alt="${item.name}" class="dish-image" />
+            <div class="dish-content">
+              <div class="dish-name">${item.name}</div>
+              <div class="dish-meta"><i data-lucide="clock" style="width:12px;height:12px;"></i>${COOK_TIME_SECONDS} giây / món</div>
+              <div class="dish-footer">
+                <span class="dish-price">${formatVND(item.price)}</span>
+                <div class="qty-control">
+                  <button class="qty-btn" onclick="updateCartQty(${item.id}, -1)" ${disableMinus ? 'disabled' : ''}><i data-lucide="minus" style="width:14px;height:14px;"></i></button>
+                  <span class="qty-value">${qty}</span>
+                  <button class="qty-btn" onclick="updateCartQty(${item.id}, 1)" ${disablePlus ? 'disabled' : ''}><i data-lucide="plus" style="width:14px;height:14px;"></i></button>
+                </div>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('customerChefsContainer').innerHTML = chefs.map(c => {
+        const isFull = c.tasks.length >= MAX_SLOTS_PER_CHEF;
+        const badgeCls = isFull ? 'badge-error' : c.tasks.length > 0 ? 'badge-info' : 'badge-neutral';
+        return `
+          <div style="border:1px solid var(--border);border-radius:var(--radius-control);padding:10px 12px;background:var(--surface);display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <span style="font-weight:600;font-size:13px;">${c.name}</span>
+              <span class="badge ${badgeCls}">${c.tasks.length}/${MAX_SLOTS_PER_CHEF} món</span>
+            </div>
+            ${renderChefTasksHtml(c)}
+          </div>`;
+      }).join('');
+
+      const entries = Object.entries(cart);
+      const badge = document.getElementById('cartBatchStatus');
+      badge.className = batchLocked ? 'badge badge-warning' : 'badge badge-info';
+      badge.textContent = batchLocked ? 'Đã gửi bếp' : 'Đang chọn món';
+
+      if (entries.length === 0) {
+        document.getElementById('cartItemsContainer').innerHTML = `<div class="empty-state">Chưa có món nào trong lượt chọn này.</div>`;
+        document.getElementById('cartTotalAmount').textContent = '0 ₫';
+        document.getElementById('btnSubmitOrder').disabled = true;
+      } else {
+        let total = 0;
+        document.getElementById('cartItemsContainer').innerHTML = entries.map(([id, qty]) => {
+          const dish = MENU_ITEMS.find(d => d.id === Number(id));
+          total += dish.price * qty;
+          return `<div class="order-item-row"><div><div style="font-weight:500;">${dish.name}</div><div style="font-size:12px;color:var(--text-secondary);">SL: ${qty}</div></div><div style="font-weight:600;font-size:13px;">${formatVND(dish.price * qty)}</div></div>`;
+        }).join('');
+        document.getElementById('cartTotalAmount').textContent = formatVND(total);
+        document.getElementById('btnSubmitOrder').disabled = batchLocked || sharedKitchenRunning;
+      }
+
+      const totalOrderItems = orders.reduce((sum, order) => sum + order.qty, 0);
+      document.getElementById('activeOrderCountBadge').textContent = `${totalOrderItems} món`;
+      document.getElementById('ordersTotalAmount').textContent = formatVND(calcOrdersTotal());
+      const btnPay = document.getElementById('btnPayBill');
+      const payHint = document.getElementById('payHintText');
+      btnPay.disabled = !allCompleted;
+      if (orders.length === 0) {
+        payHint.textContent = 'Chưa có món ăn nào để thanh toán.';
+      } else if (!allCompleted) {
+        payHint.textContent = 'Nút thanh toán sẽ mở khi tất cả món đã hoàn thành.';
+      } else {
+        payHint.textContent = 'Tất cả món đã phục vụ xong. Bạn có thể thanh toán ngay.';
+      }
+
+      if (orders.length === 0) {
+        document.getElementById('customerOrdersContainer').innerHTML = `<div class="empty-state">Bạn chưa gửi đơn hàng nào.</div>`;
+      } else {
+        document.getElementById('customerOrdersContainer').innerHTML = orders.map(o => `
+          <div class="order-item-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div>
+                <div style="font-weight:600;">${o.name} <span style="color:var(--text-secondary);font-weight:400;">x${o.qty}</span></div>
+                <div style="font-size:12px;color:var(--text-secondary);">${o.id}${o.chefId ? ` &middot; Đầu bếp ${o.chefId}` : ''} &middot; ${formatVND(o.price * o.qty)}</div>
+              </div>
+              ${getStatusBadge(o.status, o.remaining)}
+            </div>
+            ${o.status === 'cooking' ? `<div class="progress-track"><div class="progress-fill" style="width:${o.progress}%;"></div></div>` : ''}
+            <div style="display:flex;justify-content:flex-end;">
+              ${o.status === 'preparing'
+                ? `<button class="btn btn-danger btn-sm" onclick="cancelOrderItem('${o.id}')"><i data-lucide="x" style="width:14px;height:14px;"></i>Hủy món</button>`
+                : o.status === 'cooking'
+                  ? `<span style="font-size:12px;color:var(--text-secondary);display:inline-flex;align-items:center;gap:4px;"><i data-lucide="lock" style="width:12px;height:12px;"></i>Không thể hủy khi đang nấu</span>`
+                  : ''}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      if (document.getElementById('view-admin')) {
+        const pending = sharedKitchenCounts.waiting;
+        const cooking = sharedKitchenCounts.cooking;
+        const completed = sharedKitchenCounts.done;
+
+        document.getElementById('statPending').textContent = pending;
+        document.getElementById('statCooking').textContent = cooking;
+        document.getElementById('statCompleted').textContent = completed;
+        document.getElementById('statAvailableSlots').textContent = `${availableSlots} / ${totalCapacity}`;
+        document.getElementById('adminQueueTotal').textContent = `${sharedKitchenCounts.total} món`;
+        document.getElementById('btnStartAll').disabled = pending === 0 || availableSlots === 0 || sharedKitchenRunning;
+
+        document.getElementById('chefsGrid').innerHTML = chefs.map(c => {
+          const isFull = c.tasks.length >= MAX_SLOTS_PER_CHEF;
+          const badgeCls = isFull ? 'badge-error' : c.tasks.length > 0 ? 'badge-info' : 'badge-neutral';
+          return `
+            <div class="chef-card">
+              <div class="chef-top">
+                <span class="chef-name">${c.name}</span>
+                <span class="badge ${badgeCls}">${c.tasks.length}/${MAX_SLOTS_PER_CHEF} món</span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                ${renderChefTasksHtml(c)}
+              </div>
+            </div>`;
+        }).join('');
+
+        document.getElementById('adminTableBody').innerHTML = orders.length === 0
+          ? `<tr><td colspan="7" class="empty-state">Chưa có món ăn nào trong hàng đợi.</td></tr>`
+          : orders.map(o => `
+            <tr>
+              <td style="font-weight:500;">${o.id}</td>
+              <td style="font-weight:600;">${o.name}</td>
+              <td>${o.qty}</td>
+              <td>${COOK_TIME_SECONDS} giây</td>
+              <td>${getStatusBadge(o.status, o.remaining)}</td>
+              <td>${o.chefLabel || (o.chefId ? `Đầu bếp ${o.chefId}` : '—')}</td>
+              <td style="text-align:right;">
+                ${o.status === 'preparing'
+                  ? `<button class="btn btn-primary btn-sm" onclick="startCookingOrder('${o.id}')" ${availableSlots === 0 || sharedKitchenRunning ? 'disabled' : ''}><i data-lucide="play" style="width:14px;height:14px;"></i>Bắt đầu phiên bếp</button>`
+                  : o.status === 'cooking'
+                    ? `<span class="badge badge-info">${o.progress}%</span>`
+                    : `<span style="font-size:12px;color:var(--success);font-weight:500;">Đã xong</span>`}
+              </td>
+            </tr>
+          `).join('');
+      }
+
+      saveOrderState();
+      lucide.createIcons();
+    }
+
+    function renderLogs() {
+      const box = document.getElementById('systemLog');
+      if (!box) return;
+      box.innerHTML = logs.length === 0
+        ? `<div style="color:#64748B;">Chưa có hoạt động nào.</div>`
+        : logs.map(l => `<div class="log-line"><span class="log-time">[${l.time}]</span>${l.message}</div>`).join('');
+      saveOrderState();
+    }
+
+    async function pollSharedKitchen() {
+      try {
+        const adminMode = document.body.dataset.adminMode === 'true';
+        if (!adminMode) {
+          const summaryResponse = await fetch('/api/customer/status', { cache: 'no-store' });
+          if (summaryResponse.ok) {
+            const summary = await summaryResponse.json();
+            sharedKitchenRunning = !!summary.isRunning;
+            sharedKitchenChefCount = summary.chefCount || sharedKitchenChefCount;
+            sharedKitchenActiveCount = summary.activeDishCount || 0;
+          }
+          const statusResults = await Promise.all(orders.map(async order => {
+            try {
+              const response = await fetch(`/api/customer/orders/${encodeURIComponent(order.id)}`, { cache: 'no-store' });
+              if (!response.ok) return [order.id, null];
+              return [order.id, await response.json()];
+            } catch (error) {
+              return [order.id, null];
+            }
+          }));
+          const statusById = new Map(statusResults);
+          const latestSharedStatus = statusResults.map(([, status]) => status).find(status => status && status.found);
+          if (latestSharedStatus) {
+            sharedKitchenChefCount = latestSharedStatus.chefCount || sharedKitchenChefCount;
+            sharedKitchenActiveCount = latestSharedStatus.activeDishCount || 0;
+          }
+          orders = orders.flatMap(order => {
+            const shared = statusById.get(order.id);
+            if (shared === null || shared === undefined) return [order];
+            if (!shared.found) return [];
+            const chefNames = Array.isArray(shared.chefNames) ? shared.chefNames : [];
+            return [{
+              ...order,
+              status: shared.status === 'DONE' ? 'completed' : shared.status === 'COOKING' ? 'cooking' : 'preparing',
+              chefId: chefNames.length === 1 ? chefNames[0].replace('Đầu bếp ', '') : null,
+              chefLabel: chefNames.length > 1 ? `${chefNames.length} đầu bếp` : chefNames[0] || null,
+              chefNames,
+              progress: shared.progress || 0,
+              remaining: shared.remainingSeconds || 0
+            }];
+          });
+
+          const activeOrders = orders.filter(order => order.status === 'cooking');
+          const activeChefNames = [...new Set(activeOrders.flatMap(order => order.chefNames || []))];
+          chefs = activeChefNames.map((name, index) => ({
+            id: index + 1,
+            name,
+            tasks: activeOrders.filter(order => (order.chefNames || []).includes(name)).map(order => ({
+              orderId: order.id,
+              dishName: order.name,
+              qty: order.qty,
+              remaining: order.remaining,
+              progress: order.progress
+            }))
+          }));
+          if (chefs.length === 0) {
+            chefs = Array.from({ length: sharedKitchenChefCount }, (_, index) => ({
+              id: index + 1,
+              name: `Đầu bếp ${index + 1}`,
+              tasks: []
+            }));
+          }
+          renderAll();
+          return;
+        }
+
+        const response = await fetch('/api/status', { cache: 'no-store' });
+        if (!response.ok) return;
+        const data = await response.json();
+        const serverDishes = Array.isArray(data.dishes) ? data.dishes : [];
+        sharedKitchenRunning = !!data.isRunning;
+        sharedKitchenChefCount = data.chefCount || 3;
+        sharedKitchenActiveCount = serverDishes.filter(dish => dish.status === 'COOKING').length;
+        sharedKitchenCounts = {
+          waiting: serverDishes.filter(dish => dish.status === 'WAITING').length,
+          cooking: serverDishes.filter(dish => dish.status === 'COOKING').length,
+          done: serverDishes.filter(dish => dish.status === 'DONE').length,
+          total: serverDishes.length
+        };
+
+        const groupedDishes = new Map();
+        serverDishes.forEach(dish => {
+          const groupId = dish.customerOrderId || `DISH-${dish.id}`;
+          if (!groupedDishes.has(groupId)) groupedDishes.set(groupId, []);
+          groupedDishes.get(groupId).push(dish);
+        });
+        orders = [...groupedDishes.entries()].map(([orderId, linkedDishes]) => {
+          const firstDish = linkedDishes[0];
+          const menuItem = MENU_ITEMS.find(item => item.name === firstDish.name);
+          const cookingDishes = linkedDishes.filter(dish => dish.status === 'COOKING');
+          const chefNames = [...new Set(cookingDishes.map(dish => dish.chefName).filter(Boolean))];
+          const allDone = linkedDishes.every(dish => dish.status === 'DONE');
+          const progress = Math.round(linkedDishes.reduce((total, dish) => {
+            if (dish.status === 'DONE') return total + 100;
+            if (dish.status !== 'COOKING') return total;
+            const duration = dish.cookTimeSeconds * 1000;
+            const elapsed = Math.max(0, Date.now() - dish.cookingStartedAtMillis);
+            return total + Math.min(100, Math.round(elapsed * 100 / duration));
+          }, 0) / linkedDishes.length);
+          const remaining = cookingDishes.length
+            ? Math.min(...cookingDishes.map(dish => Math.max(0, Math.ceil((dish.cookTimeSeconds * 1000 - (Date.now() - dish.cookingStartedAtMillis)) / 1000))))
+            : COOK_TIME_SECONDS;
+          return {
+            id: orderId,
+            dishId: menuItem?.id || 0,
+            name: firstDish.name,
+            qty: linkedDishes.length,
+            price: menuItem?.price || 0,
+            status: allDone ? 'completed' : cookingDishes.length ? 'cooking' : 'preparing',
+            chefId: chefNames.length === 1 ? chefNames[0].replace('Đầu bếp ', '') : null,
+            chefLabel: chefNames.length > 1 ? `${chefNames.length} đầu bếp` : chefNames[0] || null,
+            chefNames,
+            remaining,
+            progress
+          };
+        });
+
+        chefs = (Array.isArray(data.chefStats) ? data.chefStats : []).map((stat, index) => ({
+          id: index + 1,
+          name: stat.chefName,
+          tasks: serverDishes
+            .filter(dish => dish.status === 'COOKING' && dish.chefName === stat.chefName)
+            .map(dish => {
+              const durationMs = dish.cookTimeSeconds * 1000;
+              const elapsedMs = Math.max(0, Date.now() - dish.cookingStartedAtMillis);
+              return {
+                orderId: dish.customerOrderId || `DISH-${dish.id}`,
+                dishName: dish.name,
+                qty: 1,
+                remaining: Math.max(0, Math.ceil((durationMs - elapsedMs) / 1000)),
+                progress: Math.min(100, Math.round(elapsedMs / durationMs * 100))
+              };
+            })
+        }));
+
+        logs = (Array.isArray(data.logs) ? data.logs : []).slice().reverse().map(log => ({
+          time: log.endTime || log.startTime || '',
+          message: `${log.chefName} đã hoàn thành ${log.dishName} trong ${log.durationSeconds} giây.`
+        }));
+        renderAll();
+      } catch (error) {
+        // Keep the current screen usable if the kitchen endpoint is temporarily unavailable.
+      }
+    }
+
+    addLog("Hệ thống sẵn sàng: 3 đầu bếp, tối đa 5 món đồng thời/đầu bếp, tích hợp tổng tiền & thanh toán hóa đơn.");
+    renderAll();
+    if (document.body.dataset.adminMode === 'true') switchTab('admin');
+    pollSharedKitchen();
+    setInterval(pollSharedKitchen, 1000);
+</script>
+</body>
+</html>

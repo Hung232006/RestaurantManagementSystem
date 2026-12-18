@@ -15,7 +15,8 @@ public class SecurityConfig {
         http
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
-                    "/login", "/register", "/error", "/favicon.ico",
+                    "/", "/user", "/user.html", "/login", "/register", "/error", "/favicon.ico",
+                    "/api/customer/**",
                     "/css/**", "/js/**", "/images/**", "/webjars/**"
                 ).permitAll()
                 .anyRequest().authenticated()
@@ -23,7 +24,7 @@ public class SecurityConfig {
             .formLogin(form -> form
                 .loginPage("/login")
                 .loginProcessingUrl("/login")
-                .defaultSuccessUrl("/", true)
+                .defaultSuccessUrl("/index.html", false)
                 .failureUrl("/login?error=true")
                 .permitAll()
             )
@@ -32,7 +33,7 @@ public class SecurityConfig {
                 .tokenValiditySeconds(14 * 24 * 60 * 60)
             )
             .logout(logout -> logout
-                .logoutSuccessUrl("/login?logout=true")
+                .logoutSuccessUrl("/")
                 .permitAll()
             );
 

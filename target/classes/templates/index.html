@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="_csrf" th:content="${_csrf.token}" />
+  <meta name="_csrf_header" th:content="${_csrf.headerName}" />
   <title>Tổng quan — RestaurantManagementSystem</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
@@ -603,6 +605,8 @@ html, body {
           <div class="nav-group-label">KIỂM TRA VÀ PHÂN TÍCH</div>
           <a href="logs.html" class="nav-link">Nhật ký hoạt động</a>
           <a href="analytics.html" class="nav-link">Thống kê hiệu suất</a>
+          <a href="/user.html" class="nav-link">Giao diện khách hàng</a>
+          <a href="/admin/orders" class="nav-link">Quản lý đơn khách</a>
         </nav>
       </div>
 
@@ -762,6 +766,10 @@ html, body {
   </div>
 
   <script>
+    const csrfHeaderName = document.querySelector('meta[name="_csrf_header"]').content;
+    const csrfToken = document.querySelector('meta[name="_csrf"]').content;
+    const postOptions = { method: "POST", headers: { [csrfHeaderName]: csrfToken } };
+
     document.getElementById("drawerToggleBtn").addEventListener("click", () => {
       document.getElementById("sidebar").classList.toggle("mobile-open");
     });
@@ -829,7 +837,7 @@ html, body {
     }
 
     async function startSimulation() {
-      const res = await fetch("/api/start?chefs=3", { method: "POST" });
+      const res = await fetch("/api/start?chefs=3", postOptions);
       if (res.ok) { lastSig = ""; await pollStatus(); }
     }
 

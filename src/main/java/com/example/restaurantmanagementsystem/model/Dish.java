@@ -15,6 +15,8 @@ public class Dish {
     private final int cookingTimeSeconds;
     private volatile Status status;
     private volatile String chefName;
+    private volatile String customerOrderId;
+    private volatile long cookingStartedAtMillis;
 
     public Dish(String id, String name, int cookingTimeSeconds) {
         this.id = id;
@@ -58,5 +60,21 @@ public class Dish {
 
     public void setChefName(String chefName) {
         this.chefName = chefName;
+    }
+
+    public String getCustomerOrderId() {
+        return customerOrderId;
+    }
+
+    public void setCustomerOrderId(String customerOrderId) {
+        this.customerOrderId = customerOrderId;
+    }
+
+    public long getCookingStartedAtMillis() {
+        return cookingStartedAtMillis;
+    }
+
+    public void setCookingStartedAtMillis(long cookingStartedAtMillis) {
+        this.cookingStartedAtMillis = cookingStartedAtMillis;
     }
 }

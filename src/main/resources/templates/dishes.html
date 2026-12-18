@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="_csrf" th:content="${_csrf.token}" />
+  <meta name="_csrf_header" th:content="${_csrf.headerName}" />
   <title>Quản lý món ăn — RestaurantManagementSystem</title>
   <style>
 @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
@@ -602,6 +604,8 @@ html, body {
           <div class="nav-group-label">KIỂM TRA VÀ PHÂN TÍCH</div>
           <a href="logs.html" class="nav-link">Nhật ký hoạt động</a>
           <a href="analytics.html" class="nav-link">Thống kê hiệu suất</a>
+          <a href="/user.html" class="nav-link">Giao diện khách hàng</a>
+          <a href="/admin/orders" class="nav-link">Quản lý đơn khách</a>
         </nav>
       </div>
 
@@ -711,6 +715,10 @@ html, body {
   </div>
 
   <script>
+    const csrfHeaderName = document.querySelector('meta[name="_csrf_header"]').content;
+    const csrfToken = document.querySelector('meta[name="_csrf"]').content;
+    const postOptions = { method: "POST", headers: { [csrfHeaderName]: csrfToken } };
+
     document.getElementById("drawerToggleBtn").addEventListener("click", () => {
       document.getElementById("sidebar").classList.toggle("mobile-open");
     });
@@ -799,7 +807,7 @@ html, body {
       count = Math.max(10, Math.min(20, count));
       inp.value = count;
 
-      const res = await fetch(`/api/menu?count=${count}`, { method: "POST" });
+      const res = await fetch(`/api/menu?count=${count}`, postOptions);
       if (res.ok) { currentPage = 1; lastSig = ""; await pollStatus(); }
     }
 
