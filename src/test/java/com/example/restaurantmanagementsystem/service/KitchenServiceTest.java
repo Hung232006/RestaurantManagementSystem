@@ -114,6 +114,7 @@ class KitchenServiceTest {
         dishes.forEach(dish -> dishIds.add((String) dish.get("id")));
         assertThat(status.get("isRunning")).isEqualTo(false);
         assertThat(status.get("isFinished")).isEqualTo(true);
+        assertThat(((Number) status.get("elapsedSeconds")).doubleValue()).isGreaterThanOrEqualTo(1.0);
         assertThat(dishes).hasSize(10).allSatisfy(dish ->
             assertThat(dish.get("status")).isEqualTo(Dish.Status.DONE.name())
         );
@@ -125,8 +126,128 @@ class KitchenServiceTest {
             .isEqualTo(dishes.stream().mapToLong(dish -> ((Number) dish.get("cookTimeSeconds")).longValue()).sum());
     }
 
+    @Test
+    void defaultsToThreeChefsAndValidMenu() {
+        KitchenService service = new KitchenService();
+
+        Map<String, Object> status = service.getStatus();
+
+        assertThat(status.get("isRunning")).isEqualTo(false);
+        assertThat(status.get("isFinished")).isEqualTo(false);
+        assertThat(status.get("state")).isEqualTo("PREPARING");
+        assertThat(status.get("chefCount")).isEqualTo(3);
+        assertThat(dishes(status)).hasSize(15);
+        assertThat(listOfMaps(status.get("chefStats"))).hasSize(3)
+            .extracting(stat -> stat.get("chefName"))
+            .containsExactly("Đầu bếp 1", "Đầu bếp 2", "Đầu bếp 3");
+    }
+
+    @Test
+    void concurrentChefsNeverTakeDuplicateDishesAndStatsMatchLogs() throws InterruptedException {
+        KitchenService service = new KitchenService();
+        service.generateMenu(12);
+
+        assertThat(service.startSimulation(5)).isTrue();
+        awaitFinished(service);
+
+        Map<String, Object> status = service.getStatus();
+        List<Map<String, Object>> dishes = dishes(status);
+        List<Map<String, Object>> logs = listOfMaps(status.get("logs"));
+        List<Map<String, Object>> chefStats = listOfMaps(status.get("chefStats"));
+
+        assertThat(status.get("isRunning")).isEqualTo(false);
+        assertThat(status.get("isFinished")).isEqualTo(true);
+        assertThat(status.get("state")).isEqualTo("COMPLETED");
+        assertThat(dishes).hasSize(12).allSatisfy(dish ->
+            assertThat(dish.get("status")).isEqualTo(Dish.Status.DONE.name())
+        );
+        assertThat(logs).hasSize(12);
+        assertThat(logs).extracting(log -> log.get("dishId"))
+            .containsExactlyInAnyOrderElementsOf(
+                dishes.stream().map(dish -> (String) dish.get("id")).toList()
+            );
+        assertThat(chefStats).hasSize(5).allSatisfy(stat ->
+            assertThat(stat.get("currentDish")).isEqualTo("Đã hoàn thành")
+        );
+        for (Map<String, Object> stat : chefStats) {
+            String chefName = (String) stat.get("chefName");
+            List<Map<String, Object>> chefLogs = logs.stream()
+                .filter(log -> chefName.equals(log.get("chefName")))
+                .toList();
+            assertThat(((Number) stat.get("dishesCooked")).intValue()).isEqualTo(chefLogs.size());
+            long totalFromLogs = chefLogs.stream()
+                .mapToLong(log -> ((Number) log.get("durationSeconds")).longValue())
+                .sum();
+            assertThat(((Number) stat.get("totalCookTimeSeconds")).longValue()).isEqualTo(totalFromLogs);
+        }
+        assertThat(chefStats.stream()
+            .mapToInt(stat -> ((Number) stat.get("dishesCooked")).intValue())
+            .sum()).isEqualTo(12);
+    }
+
+    @Test
+    void moreChefsThanDishesStillFinishAllWork() throws InterruptedException {
+        KitchenService service = new KitchenService();
+        service.generateMenu(10);
+
+        assertThat(service.startSimulation(15)).isTrue();
+        awaitFinished(service);
+
+        Map<String, Object> status = service.getStatus();
+        List<Map<String, Object>> chefStats = listOfMaps(status.get("chefStats"));
+
+        assertThat(dishes(status)).hasSize(10).allSatisfy(dish ->
+            assertThat(dish.get("status")).isEqualTo(Dish.Status.DONE.name())
+        );
+        assertThat(listOfMaps(status.get("logs"))).hasSize(10);
+        assertThat(chefStats).hasSize(15).allSatisfy(stat ->
+            assertThat(stat.get("currentDish")).isEqualTo("Đã hoàn thành")
+        );
+        assertThat(chefStats.stream()
+            .mapToInt(stat -> ((Number) stat.get("dishesCooked")).intValue())
+            .sum()).isEqualTo(10);
+    }
+
+    @Test
+    void rejectsMenuChangesWhileSimulationIsRunning() throws InterruptedException {
+        KitchenService service = new KitchenService();
+        service.generateMenu(10);
+
+        assertThat(service.startSimulation(10)).isTrue();
+        assertThat(service.getStatus().get("isRunning")).isEqualTo(true);
+        assertThatThrownBy(() -> service.generateMenu(11)).isInstanceOf(IllegalStateException.class);
+        assertThat(service.startSimulation(3)).isFalse();
+
+        awaitFinished(service);
+        assertThat(service.getStatus().get("isFinished")).isEqualTo(true);
+        assertThat(dishes(service.getStatus())).hasSize(10);
+    }
+
+    @Test
+    void regeneratingMenuAndRestartingClearsPreviousLogsAndStatistics() throws InterruptedException {
+        KitchenService service = new KitchenService();
+
+        service.generateMenu(10);
+        assertThat(service.startSimulation(10)).isTrue();
+        awaitFinished(service);
+        assertThat(listOfMaps(service.getStatus().get("logs"))).hasSize(10);
+
+        service.generateMenu(10);
+        assertThat(service.startSimulation(10)).isTrue();
+        awaitFinished(service);
+
+        Map<String, Object> status = service.getStatus();
+        assertThat(listOfMaps(status.get("logs"))).hasSize(10);
+        assertThat(dishes(status)).allSatisfy(dish ->
+            assertThat(dish.get("status")).isEqualTo(Dish.Status.DONE.name())
+        );
+        assertThat(listOfMaps(status.get("chefStats")).stream()
+            .mapToInt(stat -> ((Number) stat.get("dishesCooked")).intValue())
+            .sum()).isEqualTo(10);
+    }
+
     private void awaitFinished(KitchenService service) throws InterruptedException {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(12);
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
         while (Boolean.TRUE.equals(service.getStatus().get("isRunning")) && System.nanoTime() < deadline) {
             Thread.sleep(10);
         }

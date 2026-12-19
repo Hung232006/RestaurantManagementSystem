@@ -1,6 +1,7 @@
 package com.example.restaurantmanagementsystem.controller;
 
 import com.example.restaurantmanagementsystem.service.KitchenService;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -44,7 +45,9 @@ public class KitchenApiController {
     public ResponseEntity<?> generateMenu(@RequestParam(defaultValue = "15") int count) {
         try {
             return ResponseEntity.ok(kitchenService.generateMenu(count));
-        } catch (IllegalStateException | IllegalArgumentException e) {
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
+        } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
     }

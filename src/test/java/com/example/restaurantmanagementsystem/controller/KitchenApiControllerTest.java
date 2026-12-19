@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.mockito.Mockito.mock;
@@ -80,5 +81,26 @@ class KitchenApiControllerTest {
         mockMvc.perform(post("/api/menu").param("count", "9"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.message").exists());
+    }
+
+    @Test
+    void generatesMenuWithDefaultCount() throws Exception {
+        when(kitchenService.generateMenu(15)).thenReturn(Map.of("dishes", List.of()));
+
+        mockMvc.perform(post("/api/menu"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.dishes").isArray());
+
+        verify(kitchenService).generateMenu(15);
+    }
+
+    @Test
+    void returnsConflictWhenMenuIsGeneratedWhileRunning() throws Exception {
+        doThrow(new IllegalStateException("Không thể tạo thực đơn khi phiên nấu đang chạy."))
+            .when(kitchenService).generateMenu(11);
+
+        mockMvc.perform(post("/api/menu").param("count", "11"))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.message").value("Không thể tạo thực đơn khi phiên nấu đang chạy."));
     }
 }

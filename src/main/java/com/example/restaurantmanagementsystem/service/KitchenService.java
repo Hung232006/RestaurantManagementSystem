@@ -4,6 +4,8 @@ import com.example.restaurantmanagementsystem.dto.CustomerOrderItemRequest;
 import com.example.restaurantmanagementsystem.model.ChefStat;
 import com.example.restaurantmanagementsystem.model.CookingLog;
 import com.example.restaurantmanagementsystem.model.Dish;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalTime;
@@ -20,6 +22,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 @Service
 public class KitchenService {
+
+    private static final Logger log = LoggerFactory.getLogger(KitchenService.class);
+    private static final String CHEF_FINISHED = "Đã hoàn thành";
+    private static final String CHEF_STOPPED = "Đã dừng";
 
     private static final List<String> MENU_NAMES = List.of(
         "Phở Bò Tái Lăn", "Bún Chả Hà Nội", "Cơm Tấm Sườn Bì", "Bánh Mì Thịt Nướng",
@@ -283,14 +289,29 @@ public class KitchenService {
                 );
 
                 LocalTime start = LocalTime.now();
+                log.info(
+                    "{} bắt đầu nấu món {} ({} giây).",
+                    chefName,
+                    dish.getName(),
+                    dish.getCookingTimeSeconds()
+                );
                 Thread.sleep(dish.getCookingTimeSeconds() * 1000L);
                 LocalTime end = LocalTime.now();
 
                 dish.setStatus(Dish.Status.DONE);
                 runStats.recordCompletedDish(chefName, dish, start, end);
+                log.info(
+                    "{} hoàn thành món {} sau {} giây.",
+                    chefName,
+                    dish.getName(),
+                    dish.getCookingTimeSeconds()
+                );
             }
+            runStats.updateCurrentDish(chefName, CHEF_FINISHED);
+            log.info("{} kết thúc công việc vì hàng đợi đã hết món.", chefName);
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
+            runStats.updateCurrentDish(chefName, CHEF_STOPPED);
         } finally {
             if (workersLeft.decrementAndGet() == 0) {
                 synchronized (this) {
