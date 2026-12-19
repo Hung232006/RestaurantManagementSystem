@@ -103,4 +103,39 @@ class KitchenApiControllerTest {
             .andExpect(status().isConflict())
             .andExpect(jsonPath("$.message").value("Không thể tạo thực đơn khi phiên nấu đang chạy."));
     }
+
+    @Test
+    void returnsComparisonResults() throws Exception {
+        when(kitchenService.compareChefCounts()).thenReturn(List.of(
+            "Chế độ 1 đầu bếp hoàn thành trong 12.0 giây",
+            "Chế độ 3 đầu bếp hoàn thành trong 5.0 giây",
+            "Chế độ 5 đầu bếp hoàn thành trong 3.0 giây"
+        ));
+
+        mockMvc.perform(post("/api/compare"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.benchmarkHistory").isArray())
+            .andExpect(jsonPath("$.benchmarkHistory.length()").value(3))
+            .andExpect(jsonPath("$.benchmarkHistory[0]").value("Chế độ 1 đầu bếp hoàn thành trong 12.0 giây"));
+    }
+
+    @Test
+    void returnsConflictWhenComparisonCannotRun() throws Exception {
+        doThrow(new IllegalStateException("Không thể so sánh khi phiên nấu đang chạy."))
+            .when(kitchenService).compareChefCounts();
+
+        mockMvc.perform(post("/api/compare"))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.message").value("Không thể so sánh khi phiên nấu đang chạy."));
+    }
+
+    @Test
+    void returnsConflictWhenStartingWhileComparing() throws Exception {
+        doThrow(new IllegalStateException("Đang so sánh hiệu năng, vui lòng chờ hoàn tất."))
+            .when(kitchenService).startSimulation(3);
+
+        mockMvc.perform(post("/api/start"))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.message").value("Đang so sánh hiệu năng, vui lòng chờ hoàn tất."));
+    }
 }

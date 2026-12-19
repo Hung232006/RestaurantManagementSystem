@@ -21,7 +21,10 @@ public class CustomerOrderApiController {
     public ResponseEntity<?> addOrders(@RequestBody List<CustomerOrderItemRequest> items) {
         try {
             return ResponseEntity.ok(kitchenService.addCustomerOrder(items));
-        } catch (IllegalStateException | IllegalArgumentException e) {
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT)
+                    .body(Map.of("message", e.getMessage()));
+        } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
     }

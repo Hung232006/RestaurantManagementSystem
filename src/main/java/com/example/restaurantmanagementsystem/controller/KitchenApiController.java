@@ -38,6 +38,8 @@ public class KitchenApiController {
                     : ResponseEntity.status(409).body(Map.of("message", "Bếp đang chạy."));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(409).body(Map.of("message", e.getMessage()));
         }
     }
 
@@ -53,7 +55,11 @@ public class KitchenApiController {
     }
 
     @PostMapping("/api/compare")
-    public Map<String, Object> compare() {
-        return Map.of("benchmarkHistory", kitchenService.compareChefCounts());
+    public ResponseEntity<?> compare() {
+        try {
+            return ResponseEntity.ok(Map.of("benchmarkHistory", kitchenService.compareChefCounts()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
+        }
     }
 }

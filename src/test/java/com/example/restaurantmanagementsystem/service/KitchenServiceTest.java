@@ -246,6 +246,101 @@ class KitchenServiceTest {
             .sum()).isEqualTo(10);
     }
 
+    @Test
+    void runsOneThreeAndFiveChefsWithoutDuplicatesOrMissingDishes() throws InterruptedException {
+        for (int chefs : List.of(1, 3, 5)) {
+            KitchenService service = fastService();
+            service.generateMenu(12);
+
+            assertThat(service.startSimulation(chefs)).isTrue();
+            awaitFinished(service);
+
+            Map<String, Object> status = service.getStatus();
+            List<Map<String, Object>> dishes = dishes(status);
+            List<Map<String, Object>> logs = listOfMaps(status.get("logs"));
+            List<Map<String, Object>> chefStats = listOfMaps(status.get("chefStats"));
+
+            assertThat(status.get("isFinished")).as("N=%s phải kết thúc", chefs).isEqualTo(true);
+            assertThat(chefStats).as("N=%s phải có đúng số đầu bếp", chefs).hasSize(chefs);
+            assertThat(dishes).hasSize(12).allSatisfy(dish ->
+                assertThat(dish.get("status")).isEqualTo(Dish.Status.DONE.name())
+            );
+            assertThat(logs).as("N=%s phải ghi đủ log", chefs).hasSize(12);
+            assertThat(logs).extracting(log -> log.get("dishId"))
+                .doesNotHaveDuplicates()
+                .containsExactlyInAnyOrderElementsOf(
+                    dishes.stream().map(dish -> (String) dish.get("id")).toList()
+                );
+            assertThat(chefStats.stream()
+                .mapToInt(stat -> ((Number) stat.get("dishesCooked")).intValue())
+                .sum()).as("N=%s tổng món khớp", chefs).isEqualTo(12);
+        }
+    }
+
+    @Test
+    void replayingTheSameMenuWithoutRegeneratingProducesFreshLogs() throws InterruptedException {
+        KitchenService service = fastService();
+        service.generateMenu(10);
+
+        assertThat(service.startSimulation(3)).isTrue();
+        awaitFinished(service);
+        assertThat(listOfMaps(service.getStatus().get("logs"))).hasSize(10);
+
+        // Chạy lại trên đúng bộ món cũ, không gọi generateMenu().
+        assertThat(service.startSimulation(5)).isTrue();
+        awaitFinished(service);
+
+        Map<String, Object> status = service.getStatus();
+        assertThat(listOfMaps(status.get("logs"))).hasSize(10);
+        assertThat(dishes(status)).allSatisfy(dish ->
+            assertThat(dish.get("status")).isEqualTo(Dish.Status.DONE.name())
+        );
+        assertThat(listOfMaps(status.get("chefStats")).stream()
+            .mapToInt(stat -> ((Number) stat.get("dishesCooked")).intValue())
+            .sum()).isEqualTo(10);
+    }
+
+    @Test
+    void comparesOneThreeAndFiveChefsWithoutChangingCurrentSession() {
+        KitchenService service = fastService();
+        service.generateMenu(12);
+
+        List<String> results = service.compareChefCounts();
+
+        assertThat(results).hasSize(3);
+        assertThat(results.get(0)).startsWith("Chế độ 1 đầu bếp");
+        assertThat(results.get(1)).startsWith("Chế độ 3 đầu bếp");
+        assertThat(results.get(2)).startsWith("Chế độ 5 đầu bếp");
+        assertThat(service.getStatus())
+            .containsEntry("isComparing", false)
+            .containsEntry("isRunning", false);
+        assertThat(dishes(service.getStatus())).allSatisfy(dish ->
+            assertThat(dish.get("status")).isEqualTo(Dish.Status.WAITING.name())
+        );
+        assertThat(listOfMaps(service.getStatus().get("logs"))).isEmpty();
+        assertThat(listOfMaps(service.getStatus().get("benchmarkHistory")))
+            .hasSize(3);
+    }
+
+    @Test
+    void rejectsCompareWhileSimulationIsRunning() throws InterruptedException {
+        KitchenService service = new KitchenService(millis -> Thread.sleep(50));
+        service.generateMenu(10);
+
+        assertThat(service.startSimulation(10)).isTrue();
+        assertThatThrownBy(service::compareChefCounts)
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("đang chạy");
+
+        awaitFinished(service);
+    }
+
+    private KitchenService fastService() {
+        return new KitchenService(millis -> {
+            // Mô phỏng tức thời để kiểm thử logic, không chờ thời gian nấu thật.
+        });
+    }
+
     private void awaitFinished(KitchenService service) throws InterruptedException {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
         while (Boolean.TRUE.equals(service.getStatus().get("isRunning")) && System.nanoTime() < deadline) {
