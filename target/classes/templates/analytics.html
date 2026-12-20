@@ -660,7 +660,7 @@ html, body {
             <h1 class="view-title">Thống kê hiệu suất</h1>
             <p class="view-desc">Tổng kết kết quả phiên mô phỏng được đồng bộ chính xác qua ReentrantLock từ backend và so sánh cấu hình 1, 3, 5 đầu bếp.</p>
           </div>
-          <button type="button" class="btn btn-primary" onclick="comparePresets()">So sánh 1, 3, 5 đầu bếp</button>
+          <button type="button" class="btn btn-primary" id="comparePresetsBtn" onclick="comparePresets()">So sánh 1, 3, 5 đầu bếp</button>
         </div>
 
         <div class="grid-4">
@@ -756,13 +756,24 @@ html, body {
     const csrfToken = document.querySelector('meta[name="_csrf"]').content;
 
     async function comparePresets() {
-      const response = await fetch("/api/compare", {
-        method: "POST",
-        headers: { [csrfHeaderName]: csrfToken }
-      });
-      if (response.ok) {
-        lastSig = "";
-        await pollStatus();
+      const btn = document.getElementById("comparePresetsBtn");
+      btn.disabled = true;
+      btn.textContent = "Đang so sánh...";
+      try {
+        const response = await fetch("/api/compare", {
+          method: "POST",
+          headers: { [csrfHeaderName]: csrfToken }
+        });
+        if (response.ok) {
+          lastSig = "";
+          await pollStatus();
+        } else {
+          const error = await response.json().catch(() => ({}));
+          alert(error.message || "Không thể chạy so sánh hiệu năng.");
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "So sánh 1, 3, 5 đầu bếp";
       }
     }
 
@@ -835,10 +846,15 @@ html, body {
         const data = await res.json();
         updateSharedHeader(data);
 
+        const compareBtn = document.getElementById("comparePresetsBtn");
+        compareBtn.disabled = !!data.isComparing;
+        compareBtn.textContent = data.isComparing ? "Đang so sánh..." : "So sánh 1, 3, 5 đầu bếp";
+
         document.getElementById("biTotalSimTime").textContent = `${data.elapsedSeconds || "0.0"}s`;
 
         const sig = JSON.stringify({
           f: data.isFinished,
+          c: data.isComparing,
           s: (data.chefStats || []).map(x => `${x.chefName}:${x.dishesCooked}:${x.totalCookTimeSeconds}`).join("|"),
           b: (data.benchmarkHistory || []).length
         });

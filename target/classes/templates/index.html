@@ -838,7 +838,13 @@ html, body {
 
     async function startSimulation() {
       const res = await fetch("/api/start?chefs=3", postOptions);
-      if (res.ok) { lastSig = ""; await pollStatus(); }
+      if (res.ok) {
+        lastSig = "";
+        await pollStatus();
+      } else {
+        const error = await res.json().catch(() => ({}));
+        alert(error.message || "Không thể bắt đầu mô phỏng.");
+      }
     }
 
     async function pollStatus() {
@@ -849,7 +855,7 @@ html, body {
         updateSharedHeader(data);
 
         document.getElementById("overviewElapsedTime").textContent = `${data.elapsedSeconds || "0.0"}s`;
-        document.getElementById("overviewStartBtn").disabled = !!data.isRunning;
+        document.getElementById("overviewStartBtn").disabled = !!data.isRunning || !!data.isComparing;
 
         const sig = JSON.stringify({
           r: data.isRunning, f: data.isFinished,

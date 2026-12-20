@@ -729,7 +729,13 @@ html, body {
 
     async function startQueue() {
       const res = await fetch("/api/start?chefs=3", postOptions);
-      if (res.ok) { lastSig = ""; await pollStatus(); }
+      if (res.ok) {
+        lastSig = "";
+        await pollStatus();
+      } else {
+        const error = await res.json().catch(() => ({}));
+        alert(error.message || "Không thể bắt đầu mô phỏng.");
+      }
     }
 
     async function pollStatus() {
@@ -738,7 +744,7 @@ html, body {
         if (!res.ok) return;
         const data = await res.json();
         updateSharedHeader(data);
-        document.getElementById("queueStartBtn").disabled = !!data.isRunning;
+        document.getElementById("queueStartBtn").disabled = !!data.isRunning || !!data.isComparing;
 
         const sig = JSON.stringify((data.dishes || []).map(x => `${x.id}:${x.status}:${x.chefName}`));
         if (sig === lastSig) return;
