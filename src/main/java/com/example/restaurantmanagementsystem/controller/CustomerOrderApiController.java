@@ -27,6 +27,13 @@ public class CustomerOrderApiController {
                     || item.tableId() == null || item.tableSessionId() == null || item.tableSessionId().isBlank())) {
                 throw new IllegalArgumentException("Mỗi đơn hàng phải gắn với một bàn đang sử dụng.");
             }
+            CustomerOrderItemRequest firstItem = items.get(0);
+            if (!diningTableService.isActiveSession(firstItem.tableId(), firstItem.tableSessionId())) {
+                return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT).body(Map.of(
+                        "code", "TABLE_SESSION_EXPIRED",
+                        "message", "Phiên bàn đã hết hạn hoặc bàn đã được mở lại. Vui lòng quay lại trang chọn bàn."
+                ));
+            }
             return ResponseEntity.ok(kitchenService.addCustomerOrder(items));
         } catch (IllegalStateException e) {
             return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT)

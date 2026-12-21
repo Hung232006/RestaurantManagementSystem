@@ -897,6 +897,11 @@
         });
         if (!response.ok) {
           const error = await response.json().catch(() => ({}));
+          if (response.status === 409 && error.code === 'TABLE_SESSION_EXPIRED') {
+            alert(error.message);
+            window.location.replace('/');
+            return;
+          }
           alert(error.message || 'Không gửi được đơn vào bếp. Vui lòng thử lại.');
           return;
         }
