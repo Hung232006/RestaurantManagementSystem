@@ -31,3 +31,24 @@ Nếu package GHCR đang để private, đăng nhập `ghcr.io` trên máy chủ
 `restaurant_simulation.sql` chỉ được nạp khi volume PostgreSQL còn trống lần đầu. Nếu volume đã có database, Compose giữ nguyên dữ liệu hiện tại.
 
 Để đưa lên internet, trỏ DNS của tên miền về máy chủ và đặt ứng dụng sau reverse proxy có HTTPS. Nếu bật VNPay, đặt `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` và `VNPAY_RETURN_URL` trong `.env`; khai báo endpoint `https://<tên-miền>/api/payments/vnpay/ipn` trong cấu hình IPN của merchant VNPay.
+
+### VNPay Sandbox trên Render
+
+Trong **Render Dashboard → Web Service → Environment**, thêm các biến:
+
+```text
+VNPAY_TMN_CODE=<mã TmnCode VNPay cấp>
+VNPAY_HASH_SECRET=<Secret Key VNPay cấp>
+VNPAY_PAYMENT_URL=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+VNPAY_RETURN_URL=https://<tên-web-service>.onrender.com/api/payments/vnpay/return
+```
+
+Không đưa `VNPAY_HASH_SECRET` vào Git. Return URL phải là URL công khai của web service và có đường dẫn `/api/payments/vnpay/return`.
+
+Trong trang quản lý merchant VNPay Sandbox, khai báo IPN URL riêng:
+
+```text
+https://<tên-web-service>.onrender.com/api/payments/vnpay/ipn
+```
+
+VNPay dùng Return URL để đưa khách hàng về website; IPN URL là endpoint máy chủ gọi để xác nhận giao dịch. Cả hai URL đều phải trỏ tới web service đang chạy. Sau khi đổi Environment trên Render, deploy lại để ứng dụng nhận cấu hình mới.
