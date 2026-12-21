@@ -45,7 +45,7 @@ public class AdminDiningTableApiController {
                 kitchenService.approveTableUnlock(tableId, sessionId,
                         () -> diningTableService.approveUnlock(tableId, requestId));
             }
-            return ResponseEntity.ok(Map.of("message", "Đã duyệt mở khóa bàn " + tableId + "."));
+            return ResponseEntity.ok(Map.of("message", "Đã duyệt trả bàn " + tableId + "."));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         } catch (IllegalStateException e) {
