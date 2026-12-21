@@ -1,11 +1,19 @@
+# syntax=docker/dockerfile:1
 FROM maven:3.9.16-eclipse-temurin-17 AS build
 WORKDIR /workspace
 
 COPY pom.xml ./
-RUN mvn -B -ntp dependency:go-offline
-
 COPY src ./src
-RUN mvn -B -ntp -DskipTests package
+RUN --mount=type=cache,target=/root/.m2,sharing=locked \
+    for attempt in 1 2 3; do \
+      if mvn -B -ntp -DskipTests package; then \
+        exit 0; \
+      fi; \
+      if [ "$attempt" -eq 3 ]; then \
+        exit 1; \
+      fi; \
+      sleep $((attempt * 20)); \
+    done
 
 FROM eclipse-temurin:17-jre-jammy
 WORKDIR /app
