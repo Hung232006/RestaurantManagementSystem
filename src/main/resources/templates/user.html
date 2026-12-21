@@ -565,9 +565,13 @@
                     <i data-lucide="rotate-ccw" style="width:14px;height:14px;"></i>
                     Làm mới lượt tiếp theo
                 </button>
-                <button class="btn btn-danger btn-sm" id="btnResetOrders" onclick="resetCustomerOrderState()" title="Chỉ xóa dữ liệu đơn hàng đã lưu trên trình duyệt này">
+                <button class="btn btn-danger btn-sm" id="btnResetOrders" onclick="resetCustomerOrderState()" title="Chỉ xóa dữ liệu đơn hàng đã lưu trên trình duyệt này" th:unless="${showAdmin}">
                     <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
-                    Đặt lại đơn hàng
+                    Xóa dữ liệu trên thiết bị
+                </button>
+                <button class="btn btn-danger btn-sm" id="btnResetKitchen" onclick="resetKitchenState()" th:if="${showAdmin}">
+                    <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
+                    Xóa trắng bếp
                 </button>
             </div>
         </div>
@@ -1007,6 +1011,39 @@
       renderAll();
     }
 
+    async function resetKitchenState() {
+      if (document.body.dataset.adminMode !== 'true') return;
+      if (!window.confirm('Xóa trắng toàn bộ món và đơn hàng đang lưu trong bếp? Thao tác này không thể hoàn tác và chỉ thực hiện khi bếp đã dừng.')) return;
+
+      const button = document.getElementById('btnResetKitchen');
+      if (button) button.disabled = true;
+      try {
+        const response = await fetch('/api/admin/kitchen', {
+          method: 'DELETE',
+          headers: { [csrfHeaderName]: csrfToken }
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || 'Không thể xóa trắng dữ liệu bếp.');
+
+        cart = {};
+        orders = [];
+        batchLocked = false;
+        paidBanner = false;
+        paymentMessage = '';
+        logs = [];
+        sharedKitchenRunning = false;
+        sharedKitchenActiveCount = 0;
+        sharedKitchenCounts = { waiting: 0, cooking: 0, done: 0, total: 0 };
+        renderLogs();
+        await pollSharedKitchen();
+        alert(`Đã xóa trắng bếp. Đã xóa ${result.removedDishCount || 0} món cũ.`);
+      } catch (error) {
+        alert(error.message || 'Không thể kết nối để xóa dữ liệu bếp.');
+      } finally {
+        if (button) button.disabled = sharedKitchenRunning || sharedKitchenCounts.total === 0;
+      }
+    }
+
     async function confirmPayment() {
       const orderIds = orders.map(order => order.id);
       if (orderIds.length === 0 || orders.some(order => order.status !== 'completed')) {
@@ -1185,6 +1222,10 @@
       if (resetButton) {
         resetButton.disabled = document.body.dataset.adminMode === 'true'
           || (orders.length === 0 && Object.keys(cart).length === 0 && !batchLocked && !paidBanner);
+      }
+      const kitchenResetButton = document.getElementById('btnResetKitchen');
+      if (kitchenResetButton) {
+        kitchenResetButton.disabled = sharedKitchenRunning || sharedKitchenCounts.total === 0;
       }
 
       const alertBox = document.getElementById('customerAlertContainer');

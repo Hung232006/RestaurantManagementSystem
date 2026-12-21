@@ -467,6 +467,8 @@
           overscroll-behavior: contain;
         }
 
+        .payment-modal-message { margin: 0 0 12px; }
+
         .modal .order-item-row {
           flex-wrap: wrap;
           align-items: flex-start;
@@ -503,6 +505,8 @@
         @media (max-width: 640px) {
           .header-inner { padding: 0 12px; }
           .main-container { padding: 16px; }
+          .customer-header-actions { width: 100%; justify-content: flex-start !important; }
+          .customer-header-actions .btn { flex: 1 1 100%; }
           .stats-grid { grid-template-columns: 1fr; }
           .brand span { display: none; }
           .modal-backdrop { padding: 12px; }
@@ -555,11 +559,19 @@
                 <h1 class="page-title">Thực đơn gọi món</h1>
                 <p class="page-subtitle">Tối đa 5 món khác nhau/lượt, tối đa 4 phần/món. Mỗi đầu bếp nấu song song tối đa 5 món (5 giây/món).</p>
             </div>
-            <div style="display:flex;align-items:center;gap:10px;">
+            <div class="customer-header-actions" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end;">
                 <span class="badge badge-neutral" id="selectionLimitBadge">Đã chọn: 0 / 5 món</span>
                 <button class="btn btn-secondary btn-sm" id="btnNewBatch" onclick="startNewBatch()" disabled>
                     <i data-lucide="rotate-ccw" style="width:14px;height:14px;"></i>
                     Làm mới lượt tiếp theo
+                </button>
+                <button class="btn btn-danger btn-sm" id="btnResetOrders" onclick="resetCustomerOrderState()" title="Chỉ xóa dữ liệu đơn hàng đã lưu trên trình duyệt này" th:unless="${showAdmin}">
+                    <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
+                    Xóa dữ liệu trên thiết bị
+                </button>
+                <button class="btn btn-danger btn-sm" id="btnResetKitchen" onclick="resetKitchenState()" th:if="${showAdmin}">
+                    <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
+                    Xóa trắng bếp
                 </button>
             </div>
         </div>
@@ -706,6 +718,7 @@
             <button class="btn btn-secondary btn-sm" onclick="closePaymentModal()">Đóng</button>
         </div>
         <div class="modal-body">
+            <div id="paymentModalMessage" class="alert alert-warning payment-modal-message hidden" role="alert" aria-live="polite"></div>
             <div id="invoiceItemsList" style="margin-bottom:12px;"></div>
             <div class="summary-total" style="margin-bottom:0;">
                 <span>Tổng tiền thanh toán</span>
@@ -853,6 +866,7 @@
       }
 
       paidBanner = false;
+      paymentMessage = '';
       entries.forEach(([dishIdStr, qty], index) => {
         const dish = MENU_ITEMS.find(d => d.id === Number(dishIdStr));
         orders.push({
@@ -940,6 +954,7 @@
     function openPaymentModal() {
       const allCompleted = orders.length > 0 && orders.every(o => o.status === 'completed');
       if (!allCompleted) return;
+      clearPaymentModalMessage();
       const list = document.getElementById('invoiceItemsList');
       list.innerHTML = orders.map(o => `
         <div class="order-item-row">
@@ -959,13 +974,108 @@
       document.getElementById('paymentModal').classList.add('hidden');
     }
 
+    function clearPaymentModalMessage() {
+      const messageBox = document.getElementById('paymentModalMessage');
+      messageBox.textContent = '';
+      messageBox.classList.add('hidden');
+    }
+
+    function showPaymentModalMessage(message) {
+      const messageBox = document.getElementById('paymentModalMessage');
+      messageBox.textContent = message;
+      messageBox.classList.remove('hidden');
+    }
+
+    function resetCustomerOrderState() {
+      if (document.body.dataset.adminMode === 'true') return;
+      const hasSavedState = orders.length > 0 || Object.keys(cart).length > 0
+        || batchLocked || paidBanner;
+      if (!hasSavedState) return;
+      if (!window.confirm('Xóa các đơn hàng và giỏ hàng đã lưu trên trình duyệt này? Thao tác này không hủy món đang có trên bếp.')) return;
+
+      orders = [];
+      cart = {};
+      batchLocked = false;
+      paidBanner = false;
+      paymentMessage = '';
+      orderSeq = 1;
+      chefs = [
+        { id: 1, name: 'Đầu bếp 1', tasks: [] },
+        { id: 2, name: 'Đầu bếp 2', tasks: [] },
+        { id: 3, name: 'Đầu bếp 3', tasks: [] }
+      ];
+      logs = [];
+      closePaymentModal();
+      localStorage.removeItem(ORDER_STATE_KEY);
+      renderLogs();
+      renderAll();
+    }
+
+    async function resetKitchenState() {
+      if (document.body.dataset.adminMode !== 'true') return;
+      if (!window.confirm('Xóa trắng toàn bộ món và đơn hàng đang lưu trong bếp? Thao tác này không thể hoàn tác và chỉ thực hiện khi bếp đã dừng.')) return;
+
+      const button = document.getElementById('btnResetKitchen');
+      if (button) button.disabled = true;
+      try {
+        const response = await fetch('/api/admin/kitchen', {
+          method: 'DELETE',
+          headers: { [csrfHeaderName]: csrfToken }
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || 'Không thể xóa trắng dữ liệu bếp.');
+
+        cart = {};
+        orders = [];
+        batchLocked = false;
+        paidBanner = false;
+        paymentMessage = '';
+        logs = [];
+        sharedKitchenRunning = false;
+        sharedKitchenActiveCount = 0;
+        sharedKitchenCounts = { waiting: 0, cooking: 0, done: 0, total: 0 };
+        renderLogs();
+        await pollSharedKitchen();
+        alert(`Đã xóa trắng bếp. Đã xóa ${result.removedDishCount || 0} món cũ.`);
+      } catch (error) {
+        alert(error.message || 'Không thể kết nối để xóa dữ liệu bếp.');
+      } finally {
+        if (button) button.disabled = sharedKitchenRunning || sharedKitchenCounts.total === 0;
+      }
+    }
+
     async function confirmPayment() {
       const orderIds = orders.map(order => order.id);
-      if (orderIds.length === 0 || orders.some(order => order.status !== 'completed')) return;
+      if (orderIds.length === 0 || orders.some(order => order.status !== 'completed')) {
+        showPaymentModalMessage('Đơn hàng chưa sẵn sàng thanh toán. Vui lòng chờ tất cả món hoàn thành.');
+        return;
+      }
       const button = document.querySelector('#paymentModal button.btn-success');
       if (button) button.disabled = true;
       paymentMessage = '';
+      showPaymentModalMessage('Đang kết nối với VNPay, vui lòng chờ...');
       try {
+        const orderStatuses = await Promise.all(orderIds.map(async orderId => {
+          const response = await fetch(`/api/customer/orders/${encodeURIComponent(orderId)}`, { cache: 'no-store' });
+          if (!response.ok) throw new Error('order-status-unavailable');
+          return await response.json();
+        }));
+        const missingOrderIds = new Set(orderIds.filter((orderId, index) => !orderStatuses[index].found));
+        if (missingOrderIds.size > 0) {
+          orders = orders.filter(order => !missingOrderIds.has(order.id));
+          if (orders.length === 0) {
+            cart = {};
+            batchLocked = false;
+            paidBanner = false;
+          }
+          paymentMessage = orders.length === 0
+            ? 'Đơn cũ không còn trên máy chủ. Đã dọn dữ liệu cũ; bạn có thể chọn món và gửi đơn mới.'
+            : 'Một số đơn cũ không còn trên máy chủ và đã được xóa khỏi hóa đơn.';
+          renderAll();
+          showPaymentModalMessage(paymentMessage);
+          return;
+        }
+
         const response = await fetch('/api/customer/payments/vnpay', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
@@ -975,17 +1085,23 @@
         if (!response.ok) {
           paymentMessage = payment.message || 'Không thể tạo giao dịch thanh toán. Vui lòng thử lại.';
           renderAll();
+          showPaymentModalMessage(`${paymentMessage} (HTTP ${response.status})`);
           return;
         }
         if (!payment.paymentUrl) {
           paymentMessage = 'Máy chủ chưa trả về liên kết thanh toán VNPay.';
           renderAll();
+          showPaymentModalMessage(paymentMessage);
           return;
         }
+        clearPaymentModalMessage();
         window.location.assign(payment.paymentUrl);
       } catch (error) {
-        paymentMessage = 'Không kết nối được với máy chủ thanh toán. Vui lòng thử lại.';
+        paymentMessage = error.message === 'order-status-unavailable'
+          ? 'Không kiểm tra được trạng thái đơn hàng với máy chủ. Vui lòng thử lại.'
+          : 'Không kết nối được với máy chủ thanh toán. Vui lòng thử lại.';
         renderAll();
+        showPaymentModalMessage(paymentMessage);
       } finally {
         if (button) button.disabled = false;
       }
@@ -1102,6 +1218,15 @@
 
       const allCompleted = orders.length > 0 && orders.every(o => o.status === 'completed');
       document.getElementById('btnNewBatch').disabled = !paidBanner || orders.length > 0;
+      const resetButton = document.getElementById('btnResetOrders');
+      if (resetButton) {
+        resetButton.disabled = document.body.dataset.adminMode === 'true'
+          || (orders.length === 0 && Object.keys(cart).length === 0 && !batchLocked && !paidBanner);
+      }
+      const kitchenResetButton = document.getElementById('btnResetKitchen');
+      if (kitchenResetButton) {
+        kitchenResetButton.disabled = sharedKitchenRunning || sharedKitchenCounts.total === 0;
+      }
 
       const alertBox = document.getElementById('customerAlertContainer');
       if (paymentMessage) {
@@ -1296,6 +1421,9 @@
             }
           }));
           const statusById = new Map(statusResults);
+          const missingOrderIds = new Set(statusResults
+            .filter(([, status]) => status && status.found === false)
+            .map(([orderId]) => orderId));
           const latestSharedStatus = statusResults.map(([, status]) => status).find(status => status && status.found);
           if (latestSharedStatus) {
             sharedKitchenChefCount = latestSharedStatus.chefCount || sharedKitchenChefCount;
@@ -1321,6 +1449,16 @@
               remaining: shared.remainingSeconds || 0
             }];
           });
+          if (missingOrderIds.size > 0 && !paymentConfirmed) {
+            if (orders.length === 0) {
+              cart = {};
+              batchLocked = false;
+              paidBanner = false;
+              paymentMessage = 'Đơn hàng cũ không còn trên máy chủ. Đã dọn dữ liệu lưu trên trình duyệt; bạn có thể gửi đơn mới.';
+            } else {
+              paymentMessage = 'Một số đơn cũ không còn trên máy chủ và đã được xóa khỏi danh sách.';
+            }
+          }
           if (paymentConfirmed) {
             paidBanner = true;
             if (orders.length === 0) {
