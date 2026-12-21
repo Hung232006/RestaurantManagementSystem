@@ -28,7 +28,9 @@ public class VnPayService {
 
     public String createPaymentUrl(long amountVnd, String orderInfo, String ipAddress, String transactionRef) {
         if (!config.isConfigured()) {
-            throw new IllegalStateException("Chưa cấu hình VNPAY_TMN_CODE và VNPAY_HASH_SECRET.");
+            throw new IllegalStateException(
+                "Vui lòng cấu hình VNPAY_TMN_CODE, VNPAY_HASH_SECRET và VNPAY_RETURN_URL hợp lệ."
+            );
         }
         if (amountVnd < 1 || amountVnd > Long.MAX_VALUE / 100) {
             throw new IllegalArgumentException("Số tiền thanh toán không hợp lệ.");
