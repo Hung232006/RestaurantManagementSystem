@@ -655,7 +655,7 @@
                 </button>
                 <button class="btn btn-primary" id="btnStartAll" onclick="startAllPending()" disabled>
                     <i data-lucide="play" style="width:16px;height:16px;"></i>
-                    Bắt đầu nấu tất cả
+                    Bếp nhận đơn & bắt đầu nấu
                 </button>
                 <button class="btn btn-danger" id="btnResetKitchen" onclick="resetKitchenState()">
                     <i data-lucide="trash-2" style="width:16px;height:16px;"></i>
@@ -928,7 +928,7 @@
       });
       cart = {};
       batchLocked = true;
-      addLog(`Khách hàng đã gửi ${entries.reduce((sum, [, qty]) => sum + Number(qty), 0)} món mới. Bếp bắt đầu nấu trong 5 giây.`);
+      addLog(`Khách hàng đã gửi ${entries.reduce((sum, [, qty]) => sum + Number(qty), 0)} món mới. Đơn đang chờ bếp nhận.`);
       renderAll();
     }
 
@@ -1180,18 +1180,6 @@
       }
     }
 
-    async function startCookingOrder(orderId) {
-      const order = orders.find(o => o.id === orderId);
-      if (!order || order.status !== 'preparing') return;
-      try {
-        await startSharedSimulation();
-      } catch (error) {
-        alert(error.message);
-        return;
-      }
-      await pollSharedKitchen();
-    }
-
     async function startAllPending() {
       const pending = orders.filter(o => o.status === 'preparing');
       if (pending.length === 0) return;
@@ -1205,7 +1193,7 @@
     }
 
     function getStatusBadge(status, remaining) {
-      if (status === 'preparing') return `<span class="badge badge-warning">Chuẩn bị nguyên liệu</span>`;
+      if (status === 'preparing') return `<span class="badge badge-warning">Chờ bếp nhận</span>`;
       if (status === 'cooking') return `<span class="badge badge-info">Đang nấu · còn ${Math.max(0, Number(remaining) || 0)} giây</span>`;
       return `<span class="badge badge-success">Hoàn thành</span>`;
     }
@@ -1261,7 +1249,7 @@
       } else if (allCompleted) {
         alertBox.innerHTML = `<div class="alert alert-success"><i data-lucide="check-circle-2" style="width:16px;height:16px;"></i><span>Tất cả món đã hoàn thành. Vui lòng nhấn <strong>Thanh toán</strong> khi dùng bữa xong.</span></div>`;
       } else if (batchLocked) {
-        alertBox.innerHTML = `<div class="alert alert-warning"><i data-lucide="lock" style="width:16px;height:16px;"></i><span>Đơn đã gửi vào bếp. Món đang nấu sẽ bị khóa hủy.</span></div>`;
+        alertBox.innerHTML = `<div class="alert alert-warning"><i data-lucide="lock" style="width:16px;height:16px;"></i><span>Đơn đang chờ bếp nhận. Sau khi bếp bắt đầu nấu, bạn không thể hủy món.</span></div>`;
       } else if (sharedKitchenRunning) {
         alertBox.innerHTML = `<div class="alert alert-info"><i data-lucide="clock" style="width:16px;height:16px;"></i><span>Bếp đang xử lý phiên hiện tại. Vui lòng chờ phiên nấu kết thúc rồi gửi lượt mới.</span></div>`;
       } else if (selectedCount >= MAX_DISHES_PER_BATCH) {
@@ -1403,7 +1391,7 @@
               <td>${o.chefLabel || (o.chefId ? `Đầu bếp ${o.chefId}` : '—')}</td>
               <td style="text-align:right;">
                 ${o.status === 'preparing'
-                  ? `<button class="btn btn-primary btn-sm" onclick="startCookingOrder('${o.id}')" ${availableSlots === 0 || sharedKitchenRunning ? 'disabled' : ''}><i data-lucide="play" style="width:14px;height:14px;"></i>Bắt đầu phiên bếp</button>`
+                  ? `<span class="badge badge-warning">Chờ bếp nhận</span>`
                   : o.status === 'cooking'
                     ? `<span class="badge badge-info">${o.progress}%</span>`
                     : `<span style="font-size:12px;color:var(--success);font-weight:500;">Đã xong</span>`}
