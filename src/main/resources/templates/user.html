@@ -1252,7 +1252,8 @@
       const availableSlots = totalCapacity - totalBusySlots;
 
       document.getElementById('tabCartCount').textContent = `${selectedCount}/${MAX_DISHES_PER_BATCH}`;
-      document.getElementById('tabQueueCount').textContent = orders.filter(o => o.status !== 'completed').length;
+      const queueTabCount = document.getElementById('tabQueueCount');
+      if (queueTabCount) queueTabCount.textContent = orders.filter(o => o.status !== 'completed').length;
       document.getElementById('selectionLimitBadge').textContent = `Đã chọn: ${selectedCount} / ${MAX_DISHES_PER_BATCH} món`;
       document.getElementById('customerCapacityBadge').textContent = `${totalBusySlots}/${totalCapacity} slot`;
 
