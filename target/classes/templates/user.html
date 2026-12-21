@@ -573,7 +573,10 @@
         <div class="panel" style="margin-bottom:18px;" th:if="${tableId != null}">
             <div class="panel-body" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
                 <div><strong id="currentTableLabel">Bàn</strong><span style="color:var(--text-secondary);"> · Thời gian sử dụng </span><strong id="tableUseTimer">00:00:00</strong></div>
-                <button class="btn btn-danger btn-sm" id="btnRequestTableUnlock" onclick="requestCurrentTableUnlock()">Yêu cầu mở bàn khi dùng xong</button>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <a class="btn btn-secondary btn-sm" href="/" style="text-decoration:none;">Quay lại chọn bàn</a>
+                    <button class="btn btn-danger btn-sm" id="btnRequestTableUnlock" onclick="requestCurrentTableUnlock()">Yêu cầu trả bàn khi dùng xong</button>
+                </div>
             </div>
         </div>
 
@@ -833,9 +836,9 @@
           headers: { [csrfHeaderName]: csrfToken }
         });
         const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.message || 'Không gửi được yêu cầu mở bàn.');
-        if (button) button.textContent = 'Đã gửi yêu cầu mở bàn';
-        alert('Đã gửi yêu cầu mở bàn cho quản trị viên duyệt.');
+        if (!response.ok) throw new Error(result.message || 'Không gửi được yêu cầu trả bàn.');
+        if (button) button.textContent = 'Đã gửi yêu cầu trả bàn';
+        alert('Đã gửi yêu cầu trả bàn cho quản trị viên duyệt.');
       } catch (error) {
         if (button) button.disabled = false;
         alert(error.message);
@@ -1461,7 +1464,7 @@
           const unlockButton = document.getElementById('btnRequestTableUnlock');
           if (unlockButton && currentTable.unlockRequestPending) {
             unlockButton.disabled = true;
-            unlockButton.textContent = 'Đã gửi yêu cầu mở bàn';
+            unlockButton.textContent = 'Đã gửi yêu cầu trả bàn';
           }
 
           const tableOrdersResponse = await fetch(

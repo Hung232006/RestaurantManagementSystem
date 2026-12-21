@@ -108,7 +108,7 @@
     <div id="pageAlert" class="alert" hidden role="status" aria-live="polite"></div>
     <section id="tableGrid" class="table-grid" aria-label="Danh sách 10 bàn"></section>
     <section class="admin-panel" th:if="${showAdmin}">
-      <div class="panel-head"><h2>Yêu cầu mở bàn đang chờ</h2><span id="requestCount" class="status in-use">0 yêu cầu</span></div>
+      <div class="panel-head"><h2>Yêu cầu trả bàn đang chờ</h2><span id="requestCount" class="status in-use">0 yêu cầu</span></div>
       <div id="unlockRequests" class="request-list"></div>
     </section>
   </main>
@@ -165,14 +165,14 @@
 
       let actions = '';
       if (table.status === 'FREE') {
-        actions = `<button class="btn btn-primary" ${opening ? 'disabled' : ''} onclick="startTableUse(${table.id}, this)">${opening ? 'Đang mở bàn…' : 'Nhận bàn & gọi món'}</button>
+        actions = `<button class="btn btn-primary" ${opening ? 'disabled' : ''} onclick="startTableUse(${table.id}, this)">${opening ? 'Đang mở bàn…' : 'Mở bàn & gọi món'}</button>
           <button class="btn" onclick="openReservationModal(${table.id})">Đặt trước</button>`;
       } else if (!adminMode) {
         const ownerAction = table.status === 'RESERVED' && reservationToken
-          ? `<button class="btn" ${opening ? 'disabled' : ''} onclick="startTableUse(${table.id}, this)">${opening ? 'Đang mở bàn…' : 'Vào bàn & gọi món'}</button>` : '';
+          ? `<button class="btn" ${opening ? 'disabled' : ''} onclick="startTableUse(${table.id}, this)">${opening ? 'Đang mở bàn…' : 'Mở bàn & gọi món'}</button>` : '';
         const requestAction = table.unlockRequestPending
           ? `<button class="btn btn-request" disabled>Đã gửi yêu cầu</button>`
-          : `<button class="btn btn-request" onclick="requestUnlock(${table.id})">Yêu cầu mở bàn</button>`;
+          : `<button class="btn btn-request" onclick="requestUnlock(${table.id})">Yêu cầu trả bàn</button>`;
         actions = `${ownerAction}${requestAction}`;
       }
 
@@ -180,7 +180,7 @@
         ? `<div style="margin-top:6px">${table.invoiceOrderCount} nhóm món · ${Number(table.invoiceTotalVnd).toLocaleString('vi-VN')} ₫</div>` : '';
       return `<article class="table-card ${cssStatus}" onclick="onTableCardClick(${table.id})">
         <div class="card-top"><span class="table-name">Bàn ${table.id}</span><span class="status ${cssStatus}">${statusLabel(table.status)}</span></div>
-        <div class="table-detail">${detail}${invoiceDetail}${table.unlockRequestPending ? '<div style="margin-top:6px;color:#a13434;font-weight:600">Có yêu cầu mở bàn đang chờ</div>' : ''}</div>
+        <div class="table-detail">${detail}${invoiceDetail}${table.unlockRequestPending ? '<div style="margin-top:6px;color:#a13434;font-weight:600">Có yêu cầu trả bàn đang chờ</div>' : ''}</div>
         <div class="card-actions" onclick="event.stopPropagation()">${actions}</div>
       </article>`;
     }
@@ -232,7 +232,7 @@
         openingTables.delete(tableId);
         if (button) {
           button.disabled = false;
-          button.textContent = table?.status === 'RESERVED' ? 'Vào bàn & gọi món' : 'Nhận bàn & gọi món';
+          button.textContent = 'Mở bàn & gọi món';
         }
         showAlert(error.message || 'Không thể mở trang gọi món.');
         await refreshTables();
@@ -279,8 +279,8 @@
           method: 'POST', headers: { [csrfHeaderName]: csrfToken }
         });
         const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.message || 'Không gửi được yêu cầu mở bàn.');
-        showAlert(`Đã gửi yêu cầu mở bàn ${tableId} cho quản trị viên duyệt.`);
+        if (!response.ok) throw new Error(result.message || 'Không gửi được yêu cầu trả bàn.');
+        showAlert(`Đã gửi yêu cầu trả bàn ${tableId} cho quản trị viên duyệt.`);
         await refreshTables();
       } catch (error) { showAlert(error.message); }
     }
@@ -302,8 +302,8 @@
       if (!container) return;
       document.getElementById('requestCount').textContent = `${requests.length} yêu cầu`;
       container.innerHTML = requests.length === 0
-        ? '<div class="empty">Chưa có yêu cầu mở bàn nào.</div>'
-        : requests.map(request => `<div class="request-row"><div><strong>Bàn ${request.tableId}</strong><div style="color:var(--muted);font-size:12px">Gửi lúc ${formatDateTime(request.requestedAtMillis)} · ${request.status === 'IN_USE' ? 'đang sử dụng' : 'đặt trước'}</div></div><button class="btn btn-primary" onclick="approveUnlock(${request.tableId}, ${request.requestId})">Duyệt mở bàn</button></div>`).join('');
+        ? '<div class="empty">Chưa có yêu cầu trả bàn nào.</div>'
+        : requests.map(request => `<div class="request-row"><div><strong>Bàn ${request.tableId}</strong><div style="color:var(--muted);font-size:12px">Gửi lúc ${formatDateTime(request.requestedAtMillis)} · ${request.status === 'IN_USE' ? 'đang sử dụng' : 'đặt trước'}</div></div><button class="btn btn-primary" onclick="approveUnlock(${request.tableId}, ${request.requestId})">Duyệt trả bàn</button></div>`).join('');
     }
 
     async function refreshTables() {
