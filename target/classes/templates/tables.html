@@ -127,6 +127,7 @@
     const reservationTokenKey = tableId => `restaurant-table-reservation-${tableId}`;
     let selectedReservationTableId = null;
     let lastTables = [];
+    const openingTables = new Set();
 
     function showAlert(message) {
       const alertBox = document.getElementById('pageAlert');
@@ -157,17 +158,18 @@
     function renderTable(table) {
       const cssStatus = table.status === 'RESERVED' ? 'reserved' : table.status === 'IN_USE' ? 'in-use' : 'free';
       const reservationToken = localStorage.getItem(reservationTokenKey(table.id));
+      const opening = openingTables.has(table.id);
       let detail = 'Sẵn sàng đón khách.';
       if (table.status === 'RESERVED') detail = `Đã hẹn lúc ${formatDateTime(table.reservationAtMillis)}. Bàn tự trống nếu chưa nhận sau 10 giây.`;
       if (table.status === 'IN_USE') detail = `Đang sử dụng ${formatDuration(table.elapsedSeconds)}. Hóa đơn: ${Number(table.invoiceTotalVnd || 0).toLocaleString('vi-VN')} ₫.`;
 
       let actions = '';
       if (table.status === 'FREE') {
-        actions = `<button class="btn btn-primary" onclick="startTableUse(${table.id})">Nhận bàn</button>
+        actions = `<button class="btn btn-primary" ${opening ? 'disabled' : ''} onclick="startTableUse(${table.id}, this)">${opening ? 'Đang mở bàn…' : 'Nhận bàn & gọi món'}</button>
           <button class="btn" onclick="openReservationModal(${table.id})">Đặt trước</button>`;
       } else if (!adminMode) {
         const ownerAction = table.status === 'RESERVED' && reservationToken
-          ? `<button class="btn" onclick="startTableUse(${table.id})">Vào bàn đã đặt</button>` : '';
+          ? `<button class="btn" ${opening ? 'disabled' : ''} onclick="startTableUse(${table.id}, this)">${opening ? 'Đang mở bàn…' : 'Vào bàn & gọi món'}</button>` : '';
         const requestAction = table.unlockRequestPending
           ? `<button class="btn btn-request" disabled>Đã gửi yêu cầu</button>`
           : `<button class="btn btn-request" onclick="requestUnlock(${table.id})">Yêu cầu mở bàn</button>`;
@@ -198,12 +200,18 @@
       if (!adminMode) startTableUse(tableId);
     }
 
-    async function startTableUse(tableId) {
+    async function startTableUse(tableId, button = null) {
+      if (openingTables.has(tableId)) return;
       const table = lastTables.find(item => item.id === tableId);
       const token = localStorage.getItem(reservationTokenKey(tableId));
       if (table && table.status !== 'FREE' && !(table.status === 'RESERVED' && token)) {
         showAlert(`Bàn ${tableId} đang bận, không thể sử dụng.`);
         return;
+      }
+      openingTables.add(tableId);
+      if (button) {
+        button.disabled = true;
+        button.textContent = 'Đang mở bàn…';
       }
       try {
         const response = await fetch(`/api/tables/${tableId}/use`, {
@@ -212,9 +220,23 @@
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.message || 'Không thể nhận bàn.');
+        if (typeof result.sessionId !== 'string' || !result.sessionId.trim()) {
+          throw new Error('Máy chủ chưa trả về phiên bàn. Hãy thử nhận bàn lại.');
+        }
         localStorage.removeItem(reservationTokenKey(tableId));
-        window.location.assign(`/user.html?tableId=${tableId}&sessionId=${encodeURIComponent(result.sessionId)}`);
-      } catch (error) { showAlert(error.message); await refreshTables(); }
+        const orderUrl = new URL('/user.html', window.location.origin);
+        orderUrl.searchParams.set('tableId', String(tableId));
+        orderUrl.searchParams.set('sessionId', result.sessionId);
+        window.location.assign(orderUrl.toString());
+      } catch (error) {
+        openingTables.delete(tableId);
+        if (button) {
+          button.disabled = false;
+          button.textContent = table?.status === 'RESERVED' ? 'Vào bàn & gọi món' : 'Nhận bàn & gọi món';
+        }
+        showAlert(error.message || 'Không thể mở trang gọi món.');
+        await refreshTables();
+      }
     }
 
     function openReservationModal(tableId) {
