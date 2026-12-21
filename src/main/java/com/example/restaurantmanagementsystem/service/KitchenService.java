@@ -66,7 +66,6 @@ public class KitchenService {
 
     public KitchenService(Sleeper sleeper) {
         this.sleeper = Objects.requireNonNull(sleeper, "sleeper");
-        createMenu(15);
         statsStore.reset(chefNames(chefCount));
     }
 
@@ -88,6 +87,22 @@ public class KitchenService {
         statsStore.reset(chefNames(chefCount));
         benchmarkHistory.clear();
         return getStatus();
+    }
+
+    public synchronized int resetKitchen() {
+        if (running || comparing) {
+            throw new IllegalStateException("Không thể xóa trắng bếp khi phiên nấu đang chạy.");
+        }
+
+        int removedDishCount = dishes.size();
+        dishes = new ArrayList<>();
+        queue.clear();
+        finished = false;
+        startedAtNanos = 0;
+        endedAtNanos = 0;
+        statsStore.reset(chefNames(chefCount));
+        benchmarkHistory.clear();
+        return removedDishCount;
     }
 
     public synchronized Map<String, Object> addCustomerOrder(List<CustomerOrderItemRequest> items) {
