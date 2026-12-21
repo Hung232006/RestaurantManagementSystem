@@ -505,6 +505,8 @@
         @media (max-width: 640px) {
           .header-inner { padding: 0 12px; }
           .main-container { padding: 16px; }
+          .customer-header-actions { width: 100%; justify-content: flex-start !important; }
+          .customer-header-actions .btn { flex: 1 1 100%; }
           .stats-grid { grid-template-columns: 1fr; }
           .brand span { display: none; }
           .modal-backdrop { padding: 12px; }
@@ -557,11 +559,15 @@
                 <h1 class="page-title">Thực đơn gọi món</h1>
                 <p class="page-subtitle">Tối đa 5 món khác nhau/lượt, tối đa 4 phần/món. Mỗi đầu bếp nấu song song tối đa 5 món (5 giây/món).</p>
             </div>
-            <div style="display:flex;align-items:center;gap:10px;">
+            <div class="customer-header-actions" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end;">
                 <span class="badge badge-neutral" id="selectionLimitBadge">Đã chọn: 0 / 5 món</span>
                 <button class="btn btn-secondary btn-sm" id="btnNewBatch" onclick="startNewBatch()" disabled>
                     <i data-lucide="rotate-ccw" style="width:14px;height:14px;"></i>
                     Làm mới lượt tiếp theo
+                </button>
+                <button class="btn btn-danger btn-sm" id="btnResetOrders" onclick="resetCustomerOrderState()" title="Chỉ xóa dữ liệu đơn hàng đã lưu trên trình duyệt này">
+                    <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
+                    Đặt lại đơn hàng
                 </button>
             </div>
         </div>
@@ -856,6 +862,7 @@
       }
 
       paidBanner = false;
+      paymentMessage = '';
       entries.forEach(([dishIdStr, qty], index) => {
         const dish = MENU_ITEMS.find(d => d.id === Number(dishIdStr));
         orders.push({
@@ -975,6 +982,31 @@
       messageBox.classList.remove('hidden');
     }
 
+    function resetCustomerOrderState() {
+      if (document.body.dataset.adminMode === 'true') return;
+      const hasSavedState = orders.length > 0 || Object.keys(cart).length > 0
+        || batchLocked || paidBanner;
+      if (!hasSavedState) return;
+      if (!window.confirm('Xóa các đơn hàng và giỏ hàng đã lưu trên trình duyệt này? Thao tác này không hủy món đang có trên bếp.')) return;
+
+      orders = [];
+      cart = {};
+      batchLocked = false;
+      paidBanner = false;
+      paymentMessage = '';
+      orderSeq = 1;
+      chefs = [
+        { id: 1, name: 'Đầu bếp 1', tasks: [] },
+        { id: 2, name: 'Đầu bếp 2', tasks: [] },
+        { id: 3, name: 'Đầu bếp 3', tasks: [] }
+      ];
+      logs = [];
+      closePaymentModal();
+      localStorage.removeItem(ORDER_STATE_KEY);
+      renderLogs();
+      renderAll();
+    }
+
     async function confirmPayment() {
       const orderIds = orders.map(order => order.id);
       if (orderIds.length === 0 || orders.some(order => order.status !== 'completed')) {
@@ -986,6 +1018,27 @@
       paymentMessage = '';
       showPaymentModalMessage('Đang kết nối với VNPay, vui lòng chờ...');
       try {
+        const orderStatuses = await Promise.all(orderIds.map(async orderId => {
+          const response = await fetch(`/api/customer/orders/${encodeURIComponent(orderId)}`, { cache: 'no-store' });
+          if (!response.ok) throw new Error('order-status-unavailable');
+          return await response.json();
+        }));
+        const missingOrderIds = new Set(orderIds.filter((orderId, index) => !orderStatuses[index].found));
+        if (missingOrderIds.size > 0) {
+          orders = orders.filter(order => !missingOrderIds.has(order.id));
+          if (orders.length === 0) {
+            cart = {};
+            batchLocked = false;
+            paidBanner = false;
+          }
+          paymentMessage = orders.length === 0
+            ? 'Đơn cũ không còn trên máy chủ. Đã dọn dữ liệu cũ; bạn có thể chọn món và gửi đơn mới.'
+            : 'Một số đơn cũ không còn trên máy chủ và đã được xóa khỏi hóa đơn.';
+          renderAll();
+          showPaymentModalMessage(paymentMessage);
+          return;
+        }
+
         const response = await fetch('/api/customer/payments/vnpay', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
@@ -1007,7 +1060,9 @@
         clearPaymentModalMessage();
         window.location.assign(payment.paymentUrl);
       } catch (error) {
-        paymentMessage = 'Không kết nối được với máy chủ thanh toán. Vui lòng thử lại.';
+        paymentMessage = error.message === 'order-status-unavailable'
+          ? 'Không kiểm tra được trạng thái đơn hàng với máy chủ. Vui lòng thử lại.'
+          : 'Không kết nối được với máy chủ thanh toán. Vui lòng thử lại.';
         renderAll();
         showPaymentModalMessage(paymentMessage);
       } finally {
@@ -1126,6 +1181,11 @@
 
       const allCompleted = orders.length > 0 && orders.every(o => o.status === 'completed');
       document.getElementById('btnNewBatch').disabled = !paidBanner || orders.length > 0;
+      const resetButton = document.getElementById('btnResetOrders');
+      if (resetButton) {
+        resetButton.disabled = document.body.dataset.adminMode === 'true'
+          || (orders.length === 0 && Object.keys(cart).length === 0 && !batchLocked && !paidBanner);
+      }
 
       const alertBox = document.getElementById('customerAlertContainer');
       if (paymentMessage) {
@@ -1320,6 +1380,9 @@
             }
           }));
           const statusById = new Map(statusResults);
+          const missingOrderIds = new Set(statusResults
+            .filter(([, status]) => status && status.found === false)
+            .map(([orderId]) => orderId));
           const latestSharedStatus = statusResults.map(([, status]) => status).find(status => status && status.found);
           if (latestSharedStatus) {
             sharedKitchenChefCount = latestSharedStatus.chefCount || sharedKitchenChefCount;
@@ -1345,6 +1408,16 @@
               remaining: shared.remainingSeconds || 0
             }];
           });
+          if (missingOrderIds.size > 0 && !paymentConfirmed) {
+            if (orders.length === 0) {
+              cart = {};
+              batchLocked = false;
+              paidBanner = false;
+              paymentMessage = 'Đơn hàng cũ không còn trên máy chủ. Đã dọn dữ liệu lưu trên trình duyệt; bạn có thể gửi đơn mới.';
+            } else {
+              paymentMessage = 'Một số đơn cũ không còn trên máy chủ và đã được xóa khỏi danh sách.';
+            }
+          }
           if (paymentConfirmed) {
             paidBanner = true;
             if (orders.length === 0) {
