@@ -1,5 +1,6 @@
 package com.example.restaurantmanagementsystem.controller;
 
+import com.example.restaurantmanagementsystem.payment.service.VnPayPaymentService;
 import com.example.restaurantmanagementsystem.service.KitchenService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,7 +28,7 @@ class KitchenApiControllerTest {
     void setUp() {
         kitchenService = mock(KitchenService.class);
         mockMvc = MockMvcBuilders
-            .standaloneSetup(new KitchenApiController(kitchenService))
+            .standaloneSetup(new KitchenApiController(kitchenService, mock(VnPayPaymentService.class)))
             .build();
     }
 
