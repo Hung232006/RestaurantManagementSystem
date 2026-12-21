@@ -4,6 +4,7 @@ import com.example.restaurantmanagementsystem.dto.CustomerOrderItemRequest;
 import com.example.restaurantmanagementsystem.model.ChefStat;
 import com.example.restaurantmanagementsystem.model.CookingLog;
 import com.example.restaurantmanagementsystem.model.Dish;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalTime;
@@ -50,6 +51,7 @@ public class KitchenService {
 
     private final CopyOnWriteArrayList<String> benchmarkHistory = new CopyOnWriteArrayList<>();
     private final Sleeper sleeper;
+    private final DiningTableService tableService;
     private volatile List<Dish> dishes = new ArrayList<>();
     private volatile ConcurrentLinkedQueue<Dish> queue = new ConcurrentLinkedQueue<>();
     private volatile ChefStat.StatsStore statsStore = new ChefStat.StatsStore();
@@ -61,11 +63,21 @@ public class KitchenService {
     private volatile long endedAtNanos;
 
     public KitchenService() {
-        this(Thread::sleep);
+        this(Thread::sleep, new DiningTableService());
     }
 
     public KitchenService(Sleeper sleeper) {
+        this(sleeper, new DiningTableService());
+    }
+
+    @Autowired
+    public KitchenService(DiningTableService tableService) {
+        this(Thread::sleep, tableService);
+    }
+
+    public KitchenService(Sleeper sleeper, DiningTableService tableService) {
         this.sleeper = Objects.requireNonNull(sleeper, "sleeper");
+        this.tableService = Objects.requireNonNull(tableService, "tableService");
         statsStore.reset(chefNames(chefCount));
     }
 
@@ -102,6 +114,7 @@ public class KitchenService {
         endedAtNanos = 0;
         statsStore.reset(chefNames(chefCount));
         benchmarkHistory.clear();
+        tableService.resetAll();
         return removedDishCount;
     }
 
@@ -111,6 +124,26 @@ public class KitchenService {
         }
         if (items == null || items.isEmpty()) {
             throw new IllegalArgumentException("Đơn hàng chưa có món.");
+        }
+        if (items.stream().anyMatch(Objects::isNull)) {
+            throw new IllegalArgumentException("Thông tin món ăn không hợp lệ.");
+        }
+        boolean includesTableContext = items.stream()
+                .anyMatch(item -> item.tableId() != null || item.tableSessionId() != null);
+        if (includesTableContext && items.stream().anyMatch(item -> item.tableId() == null
+                || item.tableSessionId() == null || item.tableSessionId().isBlank())) {
+            throw new IllegalArgumentException("Mọi món trong một lượt phải thuộc cùng một bàn.");
+        }
+        if (includesTableContext && (items.stream().map(CustomerOrderItemRequest::tableId).distinct().count() != 1
+                || items.stream().map(CustomerOrderItemRequest::tableSessionId).distinct().count() != 1)) {
+            throw new IllegalArgumentException("Mỗi lượt gọi món chỉ được gắn với một bàn.");
+        }
+        Set<String> submittedOrderIds = new HashSet<>();
+        for (CustomerOrderItemRequest item : items) {
+            if (item.orderId() == null || item.orderId().isBlank() || !submittedOrderIds.add(item.orderId())
+                    || dishes.stream().anyMatch(dish -> item.orderId().equals(dish.getCustomerOrderId()))) {
+                throw new IllegalArgumentException("Mã đơn hàng không hợp lệ hoặc đã được sử dụng.");
+            }
         }
 
         List<Dish> updatedDishes = new ArrayList<>(dishes);
@@ -131,6 +164,12 @@ public class KitchenService {
                     || item.name() == null || item.name().isBlank()) {
                 throw new IllegalArgumentException("Tên món không hợp lệ.");
             }
+            if ((item.tableId() == null) != (item.tableSessionId() == null)) {
+                throw new IllegalArgumentException("Thông tin bàn đặt món không hợp lệ.");
+            }
+            if (item.tableId() != null && !tableService.isActiveSession(item.tableId(), item.tableSessionId())) {
+                throw new IllegalStateException("Bàn đã được khóa hoặc chuyển sang lượt sử dụng khác.");
+            }
             Long priceVnd = MENU_PRICES_VND.get(item.name().trim());
             if (priceVnd == null) priceVnd = MENU_ALIASES_VND.get(item.name().trim());
             if (priceVnd == null) {
@@ -147,7 +186,9 @@ public class KitchenService {
                     String.valueOf(nextId++),
                     item.name().trim(),
                     item.cookSeconds(),
-                    priceVnd
+                    priceVnd,
+                    item.tableId(),
+                    item.tableSessionId()
                 );
                 orderedDish.setCustomerOrderId(item.orderId());
                 updatedDishes.add(orderedDish);
@@ -170,6 +211,8 @@ public class KitchenService {
         result.put("orderId", orderId);
         result.put("found", !matching.isEmpty());
         if (matching.isEmpty()) return result;
+        result.put("tableId", matching.get(0).getTableId());
+        result.put("tableSessionId", matching.get(0).getTableSessionId());
 
         List<Dish> cooking = matching.stream()
             .filter(dish -> dish.getStatus() == Dish.Status.COOKING)
@@ -211,6 +254,58 @@ public class KitchenService {
         return result;
     }
 
+    public List<Map<String, Object>> getTableOrderSummaries(int tableId, String tableSessionId) {
+        Map<String, List<Dish>> grouped = new LinkedHashMap<>();
+        dishes.stream()
+            .filter(dish -> Objects.equals(dish.getTableId(), tableId)
+                && Objects.equals(dish.getTableSessionId(), tableSessionId)
+                && dish.getCustomerOrderId() != null)
+            .forEach(dish -> grouped.computeIfAbsent(dish.getCustomerOrderId(), ignored -> new ArrayList<>()).add(dish));
+
+        return grouped.entrySet().stream().map(entry -> {
+            Dish firstDish = entry.getValue().get(0);
+            Map<String, Object> status = getCustomerOrderStatus(entry.getKey());
+            String serverStatus = String.valueOf(status.get("status"));
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", entry.getKey());
+            item.put("name", firstDish.getName());
+            item.put("qty", entry.getValue().size());
+            item.put("price", firstDish.getPriceVnd());
+            item.put("status", "DONE".equals(serverStatus)
+                    ? "completed" : "COOKING".equals(serverStatus) ? "cooking" : "preparing");
+            item.put("progress", status.get("progress"));
+            item.put("remaining", status.get("remainingSeconds"));
+            item.put("chefNames", status.get("chefNames"));
+            item.put("paymentStatus", status.get("paymentStatus"));
+            return item;
+        }).toList();
+    }
+
+    public synchronized boolean hasUnpaidOrdersForTableSession(int tableId, String tableSessionId) {
+        return dishes.stream()
+            .anyMatch(dish -> Objects.equals(dish.getTableId(), tableId)
+                && Objects.equals(dish.getTableSessionId(), tableSessionId)
+                && dish.getCustomerOrderId() != null
+                && !dish.isCustomerOrderPaid());
+    }
+
+    public synchronized void clearTableSessionOrders(int tableId, String tableSessionId) {
+        dishes = dishes.stream()
+            .filter(dish -> !Objects.equals(dish.getTableId(), tableId)
+                || !Objects.equals(dish.getTableSessionId(), tableSessionId))
+            .toList();
+        queue.removeIf(dish -> Objects.equals(dish.getTableId(), tableId)
+            && Objects.equals(dish.getTableSessionId(), tableSessionId));
+    }
+
+    public synchronized void approveTableUnlock(int tableId, String tableSessionId, Runnable releaseTable) {
+        if (hasUnpaidOrdersForTableSession(tableId, tableSessionId)) {
+            throw new IllegalStateException("Bàn còn hóa đơn chưa thanh toán. Cần thanh toán trước khi mở bàn.");
+        }
+        releaseTable.run();
+        clearTableSessionOrders(tableId, tableSessionId);
+    }
+
     public Map<String, Object> getPublicKitchenSummary() {
         Map<String, Object> summary = new LinkedHashMap<>();
         summary.put("isRunning", running);
@@ -222,8 +317,22 @@ public class KitchenService {
     }
 
     public synchronized CustomerPaymentQuote prepareCustomerPayment(List<String> requestedOrderIds) {
+        return prepareCustomerPayment(requestedOrderIds, null, null);
+    }
+
+    public synchronized CustomerPaymentQuote prepareCustomerPayment(
+            List<String> requestedOrderIds,
+            Integer tableId,
+            String tableSessionId
+    ) {
         if (requestedOrderIds == null || requestedOrderIds.isEmpty()) {
             throw new IllegalArgumentException("Hóa đơn chưa có đơn hàng.");
+        }
+        if ((tableId == null) != (tableSessionId == null)) {
+            throw new IllegalArgumentException("Thông tin bàn thanh toán không hợp lệ.");
+        }
+        if (tableId != null && !tableService.isActiveSession(tableId, tableSessionId)) {
+            throw new IllegalStateException("Bàn đã được khóa hoặc chuyển sang lượt sử dụng khác.");
         }
         if (requestedOrderIds.stream().anyMatch(id -> id == null || id.isBlank())
                 || new HashSet<>(requestedOrderIds).size() != requestedOrderIds.size()) {
@@ -237,6 +346,10 @@ public class KitchenService {
                 .toList();
             if (matching.isEmpty()) {
                 throw new IllegalArgumentException("Không tìm thấy đơn hàng " + orderId + ".");
+            }
+            if (tableId != null && matching.stream().anyMatch(dish -> !Objects.equals(dish.getTableId(), tableId)
+                    || !Objects.equals(dish.getTableSessionId(), tableSessionId))) {
+                throw new IllegalArgumentException("Hóa đơn chỉ được thanh toán các món thuộc cùng một bàn.");
             }
             if (matching.stream().anyMatch(dish -> dish.getStatus() != Dish.Status.DONE)) {
                 throw new IllegalStateException("Chỉ có thể thanh toán sau khi tất cả món đã hoàn thành.");
@@ -264,10 +377,17 @@ public class KitchenService {
     }
 
     public synchronized boolean cancelCustomerOrder(String orderId) {
+        return cancelCustomerOrder(orderId, null, null);
+    }
+
+    public synchronized boolean cancelCustomerOrder(String orderId, Integer tableId, String tableSessionId) {
         if (running || comparing) return false;
+        if (tableId != null && !tableService.isActiveSession(tableId, tableSessionId)) return false;
         List<Dish> matching = dishes.stream()
             .filter(dish -> orderId.equals(dish.getCustomerOrderId()))
             .toList();
+        if (tableId != null && matching.stream().anyMatch(dish -> !Objects.equals(dish.getTableId(), tableId)
+                || !Objects.equals(dish.getTableSessionId(), tableSessionId))) return false;
         if (matching.isEmpty() || matching.stream().anyMatch(dish -> dish.getStatus() != Dish.Status.WAITING)) {
             return false;
         }
@@ -446,6 +566,8 @@ public class KitchenService {
         item.put("status", dish.getStatus().name());
         item.put("chefName", dish.getChefName());
         item.put("customerOrderId", dish.getCustomerOrderId());
+        item.put("tableId", dish.getTableId());
+        item.put("tableSessionId", dish.getTableSessionId());
         item.put("priceVnd", dish.getPriceVnd());
         item.put("customerOrderPaid", dish.isCustomerOrderPaid());
         item.put("cookingStartedAtMillis", dish.getCookingStartedAtMillis());

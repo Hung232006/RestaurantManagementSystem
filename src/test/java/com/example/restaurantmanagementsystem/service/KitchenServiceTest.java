@@ -127,7 +127,7 @@ class KitchenServiceTest {
     }
 
     @Test
-    void defaultsToThreeChefsAndValidMenu() {
+    void defaultsToThreeChefsAndEmptyKitchen() {
         KitchenService service = new KitchenService();
 
         Map<String, Object> status = service.getStatus();
@@ -136,7 +136,7 @@ class KitchenServiceTest {
         assertThat(status.get("isFinished")).isEqualTo(false);
         assertThat(status.get("state")).isEqualTo("PREPARING");
         assertThat(status.get("chefCount")).isEqualTo(3);
-        assertThat(dishes(status)).hasSize(15);
+        assertThat(dishes(status)).isEmpty();
         assertThat(listOfMaps(status.get("chefStats"))).hasSize(3)
             .extracting(stat -> stat.get("chefName"))
             .containsExactly("Đầu bếp 1", "Đầu bếp 2", "Đầu bếp 3");

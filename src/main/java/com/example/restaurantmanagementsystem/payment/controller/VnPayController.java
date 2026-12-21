@@ -42,9 +42,16 @@ public class VnPayController {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(message("Chưa cấu hình thông tin kết nối VNPay trên máy chủ."));
         }
+        if (request == null || request.tableId() == null || request.tableSessionId() == null
+                || request.tableSessionId().isBlank()) {
+            return ResponseEntity.badRequest().body(message("Thanh toán phải thuộc hóa đơn của một bàn đang sử dụng."));
+        }
         try {
-            VnPayResponse payment = paymentService.createPayment(request == null ? null : request.orderIds(),
-                httpRequest.getRemoteAddr());
+            VnPayResponse payment = paymentService.createPayment(
+                    request == null ? null : request.orderIds(),
+                    request == null ? null : request.tableId(),
+                    request == null ? null : request.tableSessionId(),
+                    httpRequest.getRemoteAddr());
             return ResponseEntity.ok(payment);
         } catch (IllegalStateException exception) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(message(exception.getMessage()));
@@ -67,9 +74,11 @@ public class VnPayController {
         CallbackResult result = paymentService.processCallback(params);
         String status = "invalid";
         String transactionRef = result.transactionRef();
+        VnPayResponse payment = null;
         if (result.validSignature() && transactionRef != null) {
             try {
-                status = "PAID".equals(paymentService.getStatus(transactionRef).status()) ? "paid" : "failed";
+                payment = paymentService.getStatus(transactionRef);
+                status = "PAID".equals(payment.status()) ? "paid" : "failed";
             } catch (IllegalArgumentException ignored) {
                 status = "invalid";
             }
@@ -77,6 +86,10 @@ public class VnPayController {
         String target = "/user.html?payment=" + status;
         if (transactionRef != null) {
             target += "&transactionRef=" + URLEncoder.encode(transactionRef, StandardCharsets.UTF_8);
+        }
+        if (payment != null && payment.tableId() != null && payment.tableSessionId() != null) {
+            target += "&tableId=" + payment.tableId()
+                    + "&sessionId=" + URLEncoder.encode(payment.tableSessionId(), StandardCharsets.UTF_8);
         }
         return new RedirectView(target, true);
     }

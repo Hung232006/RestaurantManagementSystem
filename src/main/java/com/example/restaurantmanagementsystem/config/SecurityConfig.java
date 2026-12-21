@@ -19,17 +19,19 @@ public class SecurityConfig {
         http
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
-                    "/", "/user", "/user.html", "/login", "/register", "/error", "/favicon.ico",
+                    "/", "/tables", "/user", "/user.html", "/login", "/register", "/error", "/favicon.ico",
                     "/api/customer/**",
+                    "/api/tables/**",
                     "/api/payments/vnpay/return", "/api/payments/vnpay/ipn",
                     "/css/**", "/js/**", "/images/**", "/webjars/**"
                 ).permitAll()
+                .requestMatchers("/admin/**", "/api/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
             .formLogin(form -> form
                 .loginPage("/login")
                 .loginProcessingUrl("/login")
-                .defaultSuccessUrl("/index.html", false)
+                .defaultSuccessUrl("/", false)
                 .failureUrl("/login?error=true")
                 .permitAll()
             )

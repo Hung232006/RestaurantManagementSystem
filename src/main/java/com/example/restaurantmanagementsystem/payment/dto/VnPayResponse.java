@@ -8,6 +8,18 @@ public record VnPayResponse(
         String status,
         String message,
         String paymentUrl,
-        List<String> orderIds
+        List<String> orderIds,
+        Integer tableId,
+        String tableSessionId
 ) {
+    public VnPayResponse(
+            String transactionRef,
+            long amountVnd,
+            String status,
+            String message,
+            String paymentUrl,
+            List<String> orderIds
+    ) {
+        this(transactionRef, amountVnd, status, message, paymentUrl, orderIds, null, null);
+    }
 }
