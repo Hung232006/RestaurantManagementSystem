@@ -1,23 +1,48 @@
 package com.example.restaurantmanagementsystem.controller;
 
+import com.example.restaurantmanagementsystem.service.DiningTableService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.security.web.csrf.CsrfToken;
 
 @Controller
 public class KitchenController {
+
+    private final DiningTableService diningTableService;
+
+    public KitchenController(DiningTableService diningTableService) {
+        this.diningTableService = diningTableService;
+    }
 
     @GetMapping("/index.html")
     public String overview() {
         return "index";
     }
 
-    @GetMapping({"/", "/user", "/user.html"})
-    public String publicUserOrdering(Model model, HttpServletRequest request) {
+    @GetMapping({"/", "/tables"})
+    public String tableLanding(Model model, HttpServletRequest request, Authentication authentication) {
+        materializeCsrfToken(request);
+        model.addAttribute("showAdmin", authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority())));
+        return "tables";
+    }
+
+    @GetMapping({"/user", "/user.html"})
+    public String publicUserOrdering(
+            Model model,
+            HttpServletRequest request,
+            @RequestParam(required = false) Integer tableId,
+            @RequestParam(required = false) String sessionId
+    ) {
+        if (tableId == null || !diningTableService.isActiveSession(tableId, sessionId)) return "redirect:/";
         materializeCsrfToken(request);
         model.addAttribute("showAdmin", false);
+        model.addAttribute("tableId", tableId);
+        model.addAttribute("tableSessionId", sessionId);
         return "user";
     }
 
@@ -51,6 +76,13 @@ public class KitchenController {
         materializeCsrfToken(request);
         model.addAttribute("showAdmin", true);
         return "user";
+    }
+
+    @GetMapping("/admin/tables")
+    public String adminTables(Model model, HttpServletRequest request) {
+        materializeCsrfToken(request);
+        model.addAttribute("showAdmin", true);
+        return "tables";
     }
 
     private void materializeCsrfToken(HttpServletRequest request) {

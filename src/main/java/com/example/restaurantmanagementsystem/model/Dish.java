@@ -14,6 +14,8 @@ public class Dish {
     private final String name;
     private final int cookingTimeSeconds;
     private final long priceVnd;
+    private final Integer tableId;
+    private final String tableSessionId;
     private volatile Status status;
     private volatile String chefName;
     private volatile String customerOrderId;
@@ -25,10 +27,23 @@ public class Dish {
     }
 
     public Dish(String id, String name, int cookingTimeSeconds, long priceVnd) {
+        this(id, name, cookingTimeSeconds, priceVnd, null, null);
+    }
+
+    public Dish(
+            String id,
+            String name,
+            int cookingTimeSeconds,
+            long priceVnd,
+            Integer tableId,
+            String tableSessionId
+    ) {
         this.id = id;
         this.name = name;
         this.cookingTimeSeconds = cookingTimeSeconds;
         this.priceVnd = priceVnd;
+        this.tableId = tableId;
+        this.tableSessionId = tableSessionId;
         this.status = Status.WAITING;
         this.chefName = null;
     }
@@ -38,7 +53,7 @@ public class Dish {
     }
 
     public Dish copyForNewRun() {
-        return new Dish(this.id, this.name, this.cookingTimeSeconds, this.priceVnd);
+        return new Dish(this.id, this.name, this.cookingTimeSeconds, this.priceVnd, this.tableId, this.tableSessionId);
     }
 
     public String getId() {
@@ -55,6 +70,14 @@ public class Dish {
 
     public long getPriceVnd() {
         return priceVnd;
+    }
+
+    public Integer getTableId() {
+        return tableId;
+    }
+
+    public String getTableSessionId() {
+        return tableSessionId;
     }
 
     public Status getStatus() {

@@ -35,8 +35,18 @@ public class VnPayPaymentService {
     }
 
     public synchronized VnPayResponse createPayment(List<String> orderIds, String ipAddress) {
+        return createPayment(orderIds, null, null, ipAddress);
+    }
+
+    public synchronized VnPayResponse createPayment(
+            List<String> orderIds,
+            Integer tableId,
+            String tableSessionId,
+            String ipAddress
+    ) {
         expirePendingTransactions();
-        KitchenService.CustomerPaymentQuote quote = kitchenService.prepareCustomerPayment(orderIds);
+        KitchenService.CustomerPaymentQuote quote = kitchenService.prepareCustomerPayment(
+                orderIds, tableId, tableSessionId);
         if (quote.orderIds().stream().anyMatch(reservedOrderIds::contains)) {
             throw new IllegalStateException("Đơn hàng đang có giao dịch thanh toán chờ xử lý.");
         }
@@ -52,7 +62,9 @@ public class VnPayPaymentService {
         PaymentTransaction transaction = new PaymentTransaction(
             transactionRef,
             quote.amountVnd(),
-            quote.orderIds()
+            quote.orderIds(),
+            tableId,
+            tableSessionId
         );
         transactions.put(transactionRef, transaction);
         reservedOrderIds.addAll(quote.orderIds());
@@ -66,6 +78,11 @@ public class VnPayPaymentService {
             throw new IllegalArgumentException("Không tìm thấy giao dịch thanh toán.");
         }
         return toResponse(transaction, null);
+    }
+
+    public synchronized boolean hasPendingTransactions() {
+        expirePendingTransactions();
+        return transactions.values().stream().anyMatch(transaction -> transaction.status == PaymentStatus.PENDING);
     }
 
     public synchronized CallbackResult processCallback(Map<String, String> params) {
@@ -138,7 +155,9 @@ public class VnPayPaymentService {
             transaction.status.name(),
             statusMessage,
             paymentUrl,
-            transaction.orderIds
+            transaction.orderIds,
+            transaction.tableId,
+            transaction.tableSessionId
         );
     }
 
@@ -152,15 +171,25 @@ public class VnPayPaymentService {
         private final String transactionRef;
         private final long amountVnd;
         private final List<String> orderIds;
+        private final Integer tableId;
+        private final String tableSessionId;
         private final Instant expiresAt = Instant.now().plus(Duration.ofMinutes(17));
         private volatile PaymentStatus status = PaymentStatus.PENDING;
         private volatile String vnpTransactionNo;
         private volatile boolean callbackProcessed;
 
-        private PaymentTransaction(String transactionRef, long amountVnd, List<String> orderIds) {
+        private PaymentTransaction(
+                String transactionRef,
+                long amountVnd,
+                List<String> orderIds,
+                Integer tableId,
+                String tableSessionId
+        ) {
             this.transactionRef = transactionRef;
             this.amountVnd = amountVnd;
             this.orderIds = List.copyOf(orderIds);
+            this.tableId = tableId;
+            this.tableSessionId = tableSessionId;
         }
     }
 

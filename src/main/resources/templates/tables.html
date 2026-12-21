@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="_csrf" th:content="${_csrf.token}" />
+  <meta name="_csrf_header" th:content="${_csrf.headerName}" />
+  <title>Chọn bàn — RestoOS</title>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      --bg: #f4f6f8; --surface: #fff; --text: #18232e; --muted: #647386;
+      --line: #dce3e9; --green: #16845b; --green-soft: #eaf7f0;
+      --red: #d34545; --red-soft: #fff0f0; --blue: #345c85;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--text); background: var(--bg); font: 15px/1.5 "Be Vietnam Pro", Inter, system-ui, sans-serif; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .topbar { background: #17212b; color: #fff; }
+    .topbar-inner { max-width: 1240px; min-height: 68px; margin: auto; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; background: #315675; }
+    .nav { display: flex; align-items: center; gap: 10px; }
+    .nav a { color: #e8eef3; text-decoration: none; padding: 8px 10px; border-radius: 8px; }
+    .nav a:hover { background: #293a49; }
+    .logout { color: white; background: transparent; border: 0; padding: 8px; }
+    main { max-width: 1240px; margin: auto; padding: 34px 24px 56px; }
+    .intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+    h1 { font-size: clamp(24px, 4vw, 34px); line-height: 1.2; margin: 0 0 7px; letter-spacing: -.03em; }
+    .subtitle { margin: 0; color: var(--muted); }
+    .legend { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 7px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot.free { background: var(--green); } .dot.reserved { background: var(--red); } .dot.in-use { background: #8994a0; }
+    .alert { margin: 0 0 16px; padding: 12px 14px; border: 1px solid #f1c9c9; border-radius: 10px; background: var(--red-soft); color: #8c2727; }
+    .table-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+    .table-card { min-width: 0; min-height: 210px; text-align: left; padding: 17px; background: var(--surface); border: 2px solid var(--line); border-radius: 16px; color: var(--text); box-shadow: 0 5px 18px #10243a0b; transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease, opacity .15s ease; }
+    .table-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px #10243a14; }
+    .table-card.free { border-color: #48a97e; }
+    .table-card.reserved { border-color: var(--red); }
+    .table-card.in-use { opacity: .62; border-color: #98a2ad; background: #f0f2f4; }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .table-name { font-size: 18px; font-weight: 700; }
+    .status { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .status.free { color: #12613f; background: var(--green-soft); }
+    .status.reserved { color: #9a2929; background: var(--red-soft); }
+    .status.in-use { color: #566371; background: #e1e5e9; }
+    .table-detail { min-height: 55px; color: var(--muted); font-size: 13px; margin: 12px 0 15px; }
+    .card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { min-height: 36px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 9px; color: var(--text); background: #fff; font-weight: 600; font-size: 13px; }
+    .btn-primary { background: var(--green); border-color: var(--green); color: white; }
+    .btn-request { color: #9a2929; border-color: #e7aaaa; background: #fffafa; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .admin-panel { margin-top: 30px; border: 1px solid var(--line); border-radius: 15px; background: #fff; overflow: hidden; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+    .panel-head h2 { margin: 0; font-size: 17px; }
+    .request-list { padding: 8px 18px; }
+    .request-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #eef1f4; }
+    .request-row:last-child { border-bottom: 0; }
+    .empty { padding: 16px 0; color: var(--muted); }
+    .modal-backdrop { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; background: #14202dcc; z-index: 20; }
+    .modal-backdrop.hidden { display: none; }
+    .modal { width: min(440px, 100%); padding: 22px; border-radius: 16px; background: white; box-shadow: 0 24px 70px #0004; }
+    .modal h2 { margin: 0 0 4px; font-size: 20px; }
+    .modal p { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
+    .field { display: grid; gap: 6px; margin: 13px 0; font-size: 13px; font-weight: 600; }
+    .field input { width: 100%; min-height: 42px; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; color: var(--text); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    @media (max-width: 1020px) { .table-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 640px) {
+      .topbar-inner { padding: 10px 16px; align-items: flex-start; }
+      .brand span { display: none; }
+      .nav { gap: 2px; flex-wrap: wrap; justify-content: flex-end; font-size: 12px; }
+      main { padding: 25px 16px 42px; }
+      .intro { align-items: flex-start; flex-direction: column; }
+      .table-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .table-card { min-height: 195px; padding: 13px; border-radius: 13px; }
+      .card-top { align-items: flex-start; flex-direction: column; }
+      .card-actions .btn { flex: 1 1 100%; }
+    }
+    @media (max-width: 360px) { .table-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body th:attr="data-admin-mode=${showAdmin}">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-mark"><i data-lucide="utensils" width="18"></i></span><span>RestoOS — Quản lý bàn</span></div>
+      <nav class="nav">
+        <a href="/" th:unless="${showAdmin}">Chọn bàn</a>
+        <a href="/admin/tables" th:if="${showAdmin}">Quản lý bàn</a>
+        <a href="/admin/orders" th:if="${showAdmin}">Nhà bếp</a>
+        <a href="/index.html" th:if="${showAdmin}">Tổng quan</a>
+        <a href="/login" th:unless="${showAdmin}">Đăng nhập quản trị</a>
+        <form method="post" th:action="@{/logout}" th:if="${showAdmin}"><button class="logout" type="submit">Đăng xuất</button></form>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="intro">
+      <div><h1>Chọn bàn của bạn</h1><p class="subtitle">Bàn đang dùng có hóa đơn riêng. Thời gian dùng bàn bắt đầu khi bạn nhận bàn.</p></div>
+      <div class="legend" aria-label="Chú giải trạng thái bàn">
+        <span class="legend-item"><i class="dot free"></i>Trống</span>
+        <span class="legend-item"><i class="dot reserved"></i>Đã đặt</span>
+        <span class="legend-item"><i class="dot in-use"></i>Đang sử dụng</span>
+      </div>
+    </section>
+    <div id="pageAlert" class="alert" hidden role="status" aria-live="polite"></div>
+    <section id="tableGrid" class="table-grid" aria-label="Danh sách 10 bàn"></section>
+    <section class="admin-panel" th:if="${showAdmin}">
+      <div class="panel-head"><h2>Yêu cầu mở bàn đang chờ</h2><span id="requestCount" class="status in-use">0 yêu cầu</span></div>
+      <div id="unlockRequests" class="request-list"></div>
+    </section>
+  </main>
+  <div id="reservationModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reservationTitle">
+    <form class="modal" onsubmit="submitReservation(event)">
+      <h2 id="reservationTitle">Đặt trước bàn</h2>
+      <p id="reservationTableLabel">Bàn tự trở lại trạng thái trống nếu khách không nhận bàn trong 10 giây sau giờ hẹn.</p>
+      <label class="field">Ngày và giờ<input id="appointmentAt" type="datetime-local" required /></label>
+      <div class="modal-actions"><button class="btn" type="button" onclick="closeReservationModal()">Đóng</button><button class="btn btn-primary" type="submit">Xác nhận đặt bàn</button></div>
+    </form>
+  </div>
+  <script>
+    const csrfHeaderName = document.querySelector('meta[name="_csrf_header"]').content;
+    const csrfToken = document.querySelector('meta[name="_csrf"]').content;
+    const adminMode = document.body.dataset.adminMode === 'true';
+    const reservationTokenKey = tableId => `restaurant-table-reservation-${tableId}`;
+    let selectedReservationTableId = null;
+    let lastTables = [];
+
+    function showAlert(message) {
+      const alertBox = document.getElementById('pageAlert');
+      alertBox.textContent = message;
+      alertBox.hidden = false;
+      window.clearTimeout(showAlert.timeout);
+      showAlert.timeout = window.setTimeout(() => { alertBox.hidden = true; }, 6000);
+    }
+
+    function formatDateTime(millis) {
+      return new Date(millis).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
+    }
+
+    function formatDuration(totalSeconds) {
+      const safeSeconds = Math.max(0, Number(totalSeconds) || 0);
+      const hours = Math.floor(safeSeconds / 3600);
+      const minutes = Math.floor((safeSeconds % 3600) / 60);
+      const seconds = safeSeconds % 60;
+      return [hours, minutes, seconds].map(value => String(value).padStart(2, '0')).join(':');
+    }
+
+    function statusLabel(status) {
+      if (status === 'RESERVED') return 'Đã đặt';
+      if (status === 'IN_USE') return 'Đang sử dụng';
+      return 'Đang trống';
+    }
+
+    function renderTable(table) {
+      const cssStatus = table.status === 'RESERVED' ? 'reserved' : table.status === 'IN_USE' ? 'in-use' : 'free';
+      const reservationToken = localStorage.getItem(reservationTokenKey(table.id));
+      let detail = 'Sẵn sàng đón khách.';
+      if (table.status === 'RESERVED') detail = `Đã hẹn lúc ${formatDateTime(table.reservationAtMillis)}. Bàn tự trống nếu chưa nhận sau 10 giây.`;
+      if (table.status === 'IN_USE') detail = `Đang sử dụng ${formatDuration(table.elapsedSeconds)}. Hóa đơn: ${Number(table.invoiceTotalVnd || 0).toLocaleString('vi-VN')} ₫.`;
+
+      let actions = '';
+      if (table.status === 'FREE') {
+        actions = `<button class="btn btn-primary" onclick="startTableUse(${table.id})">Nhận bàn</button>
+          <button class="btn" onclick="openReservationModal(${table.id})">Đặt trước</button>`;
+      } else if (!adminMode) {
+        const ownerAction = table.status === 'RESERVED' && reservationToken
+          ? `<button class="btn" onclick="startTableUse(${table.id})">Vào bàn đã đặt</button>` : '';
+        const requestAction = table.unlockRequestPending
+          ? `<button class="btn btn-request" disabled>Đã gửi yêu cầu</button>`
+          : `<button class="btn btn-request" onclick="requestUnlock(${table.id})">Yêu cầu mở bàn</button>`;
+        actions = `${ownerAction}${requestAction}`;
+      }
+
+      const invoiceDetail = Number(table.invoiceOrderCount || 0) > 0
+        ? `<div style="margin-top:6px">${table.invoiceOrderCount} nhóm món · ${Number(table.invoiceTotalVnd).toLocaleString('vi-VN')} ₫</div>` : '';
+      return `<article class="table-card ${cssStatus}" onclick="onTableCardClick(${table.id})">
+        <div class="card-top"><span class="table-name">Bàn ${table.id}</span><span class="status ${cssStatus}">${statusLabel(table.status)}</span></div>
+        <div class="table-detail">${detail}${invoiceDetail}${table.unlockRequestPending ? '<div style="margin-top:6px;color:#a13434;font-weight:600">Có yêu cầu mở bàn đang chờ</div>' : ''}</div>
+        <div class="card-actions" onclick="event.stopPropagation()">${actions}</div>
+      </article>`;
+    }
+
+    function onTableCardClick(tableId) {
+      const table = lastTables.find(item => item.id === tableId);
+      if (!table) return;
+      if (table.status !== 'FREE') {
+        const token = localStorage.getItem(reservationTokenKey(tableId));
+        if (table.status === 'RESERVED' && token) {
+          startTableUse(tableId);
+          return;
+        }
+        showAlert(`Bàn ${tableId} đang ${table.status === 'RESERVED' ? 'được đặt' : 'được sử dụng'}, không thể nhận bàn lúc này.`);
+        return;
+      }
+      if (!adminMode) startTableUse(tableId);
+    }
+
+    async function startTableUse(tableId) {
+      const table = lastTables.find(item => item.id === tableId);
+      const token = localStorage.getItem(reservationTokenKey(tableId));
+      if (table && table.status !== 'FREE' && !(table.status === 'RESERVED' && token)) {
+        showAlert(`Bàn ${tableId} đang bận, không thể sử dụng.`);
+        return;
+      }
+      try {
+        const response = await fetch(`/api/tables/${tableId}/use`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
+          body: JSON.stringify({ reservationToken: token })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || 'Không thể nhận bàn.');
+        localStorage.removeItem(reservationTokenKey(tableId));
+        window.location.assign(`/user.html?tableId=${tableId}&sessionId=${encodeURIComponent(result.sessionId)}`);
+      } catch (error) { showAlert(error.message); await refreshTables(); }
+    }
+
+    function openReservationModal(tableId) {
+      selectedReservationTableId = tableId;
+      document.getElementById('reservationTableLabel').textContent = `Bàn ${tableId}: bàn tự trống nếu chưa nhận sau 10 giây kể từ giờ hẹn.`;
+      const appointment = document.getElementById('appointmentAt');
+      const minimumTime = new Date(Date.now() + 60_000);
+      appointment.min = new Date(minimumTime.getTime() - minimumTime.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+      document.getElementById('reservationModal').classList.remove('hidden');
+    }
+
+    function closeReservationModal() {
+      document.getElementById('reservationModal').classList.add('hidden');
+      selectedReservationTableId = null;
+    }
+
+    async function submitReservation(event) {
+      event.preventDefault();
+      if (selectedReservationTableId == null) return;
+      const tableId = selectedReservationTableId;
+      const appointmentValue = document.getElementById('appointmentAt').value;
+      const appointmentAtMillis = new Date(appointmentValue).getTime();
+      try {
+        const response = await fetch(`/api/tables/${tableId}/reservations`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
+          body: JSON.stringify({ appointmentAtMillis })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || 'Không thể đặt bàn.');
+        localStorage.setItem(reservationTokenKey(tableId), result.reservationToken);
+        closeReservationModal();
+        showAlert(`Đã đặt bàn ${tableId}. Bàn sẽ tự trống nếu chưa được nhận trong 10 giây sau giờ hẹn.`);
+        await refreshTables();
+      } catch (error) { showAlert(error.message); }
+    }
+
+    async function requestUnlock(tableId) {
+      try {
+        const response = await fetch(`/api/tables/${tableId}/unlock-requests`, {
+          method: 'POST', headers: { [csrfHeaderName]: csrfToken }
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || 'Không gửi được yêu cầu mở bàn.');
+        showAlert(`Đã gửi yêu cầu mở bàn ${tableId} cho quản trị viên duyệt.`);
+        await refreshTables();
+      } catch (error) { showAlert(error.message); }
+    }
+
+    async function approveUnlock(tableId, requestId) {
+      try {
+        const response = await fetch(`/api/admin/tables/${tableId}/unlock-requests/${requestId}/approve`, {
+          method: 'POST', headers: { [csrfHeaderName]: csrfToken }
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || 'Không thể mở bàn.');
+        showAlert(result.message);
+        await refreshTables();
+      } catch (error) { showAlert(error.message); }
+    }
+
+    function renderRequests(requests) {
+      const container = document.getElementById('unlockRequests');
+      if (!container) return;
+      document.getElementById('requestCount').textContent = `${requests.length} yêu cầu`;
+      container.innerHTML = requests.length === 0
+        ? '<div class="empty">Chưa có yêu cầu mở bàn nào.</div>'
+        : requests.map(request => `<div class="request-row"><div><strong>Bàn ${request.tableId}</strong><div style="color:var(--muted);font-size:12px">Gửi lúc ${formatDateTime(request.requestedAtMillis)} · ${request.status === 'IN_USE' ? 'đang sử dụng' : 'đặt trước'}</div></div><button class="btn btn-primary" onclick="approveUnlock(${request.tableId}, ${request.requestId})">Duyệt mở bàn</button></div>`).join('');
+    }
+
+    async function refreshTables() {
+      try {
+        const response = await fetch(adminMode ? '/api/admin/tables' : '/api/tables', { cache: 'no-store' });
+        if (!response.ok) return;
+        const payload = await response.json();
+        const tables = adminMode ? payload.tables : payload;
+        lastTables = Array.isArray(tables) ? tables : [];
+        document.getElementById('tableGrid').innerHTML = lastTables.map(renderTable).join('');
+        if (adminMode) renderRequests(Array.isArray(payload.unlockRequests) ? payload.unlockRequests : []);
+        lucide.createIcons();
+      } catch (error) {
+        showAlert('Không kết nối được với máy chủ quản lý bàn.');
+      }
+    }
+
+    refreshTables();
+    window.setInterval(refreshTables, 1000);
+  </script>
+</body>
+</html>

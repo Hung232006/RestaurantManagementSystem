@@ -517,7 +517,7 @@
         }
     </style>
 </head>
-<body th:attr="data-admin-mode=${showAdmin}">
+<body th:attr="data-admin-mode=${showAdmin},data-table-id=${tableId},data-table-session-id=${tableSessionId}">
 <header class="app-header">
     <div class="header-inner">
         <div class="brand">
@@ -528,6 +528,8 @@
         </div>
 
         <nav class="nav-tabs">
+            <a class="nav-tab" href="/" style="text-decoration:none;" th:unless="${showAdmin}">Chọn bàn</a>
+            <a class="nav-tab" href="/admin/tables" style="text-decoration:none;" th:if="${showAdmin}">Quản lý bàn</a>
             <button class="nav-tab active" data-tab="customer" onclick="switchTab('customer')">
                 <i data-lucide="shopping-bag" style="width:16px;height:16px;"></i>
                 Khách hàng
@@ -538,11 +540,7 @@
                 Admin / Nhà bếp
                 <span class="tab-count" id="tabQueueCount">0</span>
             </button>
-            <a class="nav-tab" href="/admin/orders" style="text-decoration:none;" th:unless="${showAdmin}">
-                <i data-lucide="chef-hat" style="width:16px;height:16px;"></i>
-                Admin / Nhà bếp
-                <span class="tab-count" id="tabQueueCount">0</span>
-            </a>
+            <a class="nav-tab" href="/login" style="text-decoration:none;" th:unless="${showAdmin}">Đăng nhập quản trị</a>
             <a class="nav-tab" href="/index.html" style="text-decoration:none;">Bảng điều khiển</a>
             <form method="post" th:action="@{/logout}" style="display:flex;align-items:center;" th:if="${showAdmin}">
                 <button class="btn btn-secondary btn-sm" type="submit">Đăng xuất</button>
@@ -569,10 +567,13 @@
                     <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
                     Xóa dữ liệu trên thiết bị
                 </button>
-                <button class="btn btn-danger btn-sm" id="btnResetKitchen" onclick="resetKitchenState()" th:if="${showAdmin}">
-                    <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
-                    Xóa trắng bếp
-                </button>
+            </div>
+        </div>
+
+        <div class="panel" style="margin-bottom:18px;" th:if="${tableId != null}">
+            <div class="panel-body" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                <div><strong id="currentTableLabel">Bàn</strong><span style="color:var(--text-secondary);"> · Thời gian sử dụng </span><strong id="tableUseTimer">00:00:00</strong></div>
+                <button class="btn btn-danger btn-sm" id="btnRequestTableUnlock" onclick="requestCurrentTableUnlock()">Yêu cầu mở bàn khi dùng xong</button>
             </div>
         </div>
 
@@ -653,6 +654,10 @@
                     <i data-lucide="play" style="width:16px;height:16px;"></i>
                     Bắt đầu nấu tất cả
                 </button>
+                <button class="btn btn-danger" id="btnResetKitchen" onclick="resetKitchenState()">
+                    <i data-lucide="trash-2" style="width:16px;height:16px;"></i>
+                    Xóa trắng bếp
+                </button>
             </div>
         </div>
 
@@ -687,6 +692,7 @@
                     <thead>
                     <tr>
                         <th>Mã đơn</th>
+                        <th>Bàn</th>
                         <th>Món ăn</th>
                         <th>Số lượng</th>
                         <th>Thời gian nấu</th>
@@ -738,6 +744,8 @@
 <script>
     const csrfHeaderName = document.querySelector('meta[name="_csrf_header"]').content;
     const csrfToken = document.querySelector('meta[name="_csrf"]').content;
+    const currentTableId = Number(document.body.dataset.tableId || 0);
+    const currentTableSessionId = document.body.dataset.tableSessionId || '';
     const MAX_DISHES_PER_BATCH = 5;
     const MAX_QTY_PER_DISH = 4;
     const COOK_TIME_SECONDS = 5;
@@ -773,7 +781,7 @@
     let sharedKitchenActiveCount = 0;
     let sharedKitchenCounts = { waiting: 0, cooking: 0, done: 0, total: 0 };
 
-    const ORDER_STATE_KEY = 'restaurant-management-order-state-v1';
+    const ORDER_STATE_KEY = `restaurant-management-order-state-v1:${currentTableId}:${currentTableSessionId}`;
 
     function loadOrderState() {
       if (document.body.dataset.adminMode === 'true') return;
@@ -806,6 +814,33 @@
     const createOrderId = () => `ORD-${(crypto.randomUUID
       ? crypto.randomUUID()
       : [...crypto.getRandomValues(new Uint8Array(16))].map(value => value.toString(16).padStart(2, '0')).join('')).toUpperCase()}`;
+
+    function formatTableDuration(totalSeconds) {
+      const seconds = Math.max(0, Number(totalSeconds) || 0);
+      const hours = Math.floor(seconds / 3600);
+      const minutes = Math.floor((seconds % 3600) / 60);
+      const remainder = seconds % 60;
+      return [hours, minutes, remainder].map(value => String(value).padStart(2, '0')).join(':');
+    }
+
+    async function requestCurrentTableUnlock() {
+      if (currentTableId < 1 || !currentTableSessionId) return;
+      const button = document.getElementById('btnRequestTableUnlock');
+      if (button) button.disabled = true;
+      try {
+        const response = await fetch(`/api/tables/${currentTableId}/unlock-requests`, {
+          method: 'POST',
+          headers: { [csrfHeaderName]: csrfToken }
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || 'Không gửi được yêu cầu mở bàn.');
+        if (button) button.textContent = 'Đã gửi yêu cầu mở bàn';
+        alert('Đã gửi yêu cầu mở bàn cho quản trị viên duyệt.');
+      } catch (error) {
+        if (button) button.disabled = false;
+        alert(error.message);
+      }
+    }
 
     function addLog(message) {
       const time = new Date().toLocaleTimeString('vi-VN', { hour12: false });
@@ -846,7 +881,9 @@
           orderId: orderIds[index],
           name: dish.name,
           quantity: Number(qty),
-          cookSeconds: COOK_TIME_SECONDS
+          cookSeconds: COOK_TIME_SECONDS,
+          tableId: currentTableId,
+          tableSessionId: currentTableSessionId
         };
       });
       try {
@@ -899,7 +936,7 @@
         });
       }
       try {
-        const response = await fetch('/api/customer/orders', {
+        const response = await fetch('/api/admin/kitchen/simulation-orders', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
           body: JSON.stringify(rushOrders)
@@ -920,7 +957,7 @@
       const idx = orders.findIndex(o => o.id === orderId);
       if (idx === -1 || orders[idx].status !== 'preparing') return;
       try {
-        const response = await fetch(`/api/customer/orders/${encodeURIComponent(orderId)}`, {
+        const response = await fetch(`/api/customer/orders/${encodeURIComponent(orderId)}?tableId=${currentTableId}&sessionId=${encodeURIComponent(currentTableSessionId)}`, {
           method: 'DELETE',
           headers: { [csrfHeaderName]: csrfToken }
         });
@@ -1056,7 +1093,7 @@
       showPaymentModalMessage('Đang kết nối với VNPay, vui lòng chờ...');
       try {
         const orderStatuses = await Promise.all(orderIds.map(async orderId => {
-          const response = await fetch(`/api/customer/orders/${encodeURIComponent(orderId)}`, { cache: 'no-store' });
+          const response = await fetch(`/api/customer/orders/${encodeURIComponent(orderId)}?tableId=${currentTableId}&sessionId=${encodeURIComponent(currentTableSessionId)}`, { cache: 'no-store' });
           if (!response.ok) throw new Error('order-status-unavailable');
           return await response.json();
         }));
@@ -1079,7 +1116,7 @@
         const response = await fetch('/api/customer/payments/vnpay', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
-          body: JSON.stringify({ orderIds })
+          body: JSON.stringify({ orderIds, tableId: currentTableId, tableSessionId: currentTableSessionId })
         });
         const payment = await response.json().catch(() => ({}));
         if (!response.ok) {
@@ -1367,10 +1404,11 @@
         }).join('');
 
         document.getElementById('adminTableBody').innerHTML = orders.length === 0
-          ? `<tr><td colspan="7" class="empty-state">Chưa có món ăn nào trong hàng đợi.</td></tr>`
+          ? `<tr><td colspan="8" class="empty-state">Chưa có món ăn nào trong hàng đợi.</td></tr>`
           : orders.map(o => `
             <tr>
               <td style="font-weight:500;">${o.id}</td>
+              <td>${o.tableId ? `Bàn ${o.tableId}` : '—'}</td>
               <td style="font-weight:600;">${o.name}</td>
               <td>${o.qty}</td>
               <td>${COOK_TIME_SECONDS} giây</td>
@@ -1404,6 +1442,53 @@
       try {
         const adminMode = document.body.dataset.adminMode === 'true';
         if (!adminMode) {
+          if (currentTableId < 1 || !currentTableSessionId) {
+            window.location.replace('/');
+            return;
+          }
+          const tablesResponse = await fetch('/api/tables', { cache: 'no-store' });
+          if (!tablesResponse.ok) return;
+          const tables = await tablesResponse.json();
+          const currentTable = tables.find(table => table.id === currentTableId);
+          if (!currentTable || currentTable.status !== 'IN_USE') {
+            window.location.replace('/');
+            return;
+          }
+          const tableTimer = document.getElementById('tableUseTimer');
+          if (tableTimer) tableTimer.textContent = formatTableDuration(currentTable.elapsedSeconds);
+          const tableLabel = document.getElementById('currentTableLabel');
+          if (tableLabel) tableLabel.textContent = `Bàn ${currentTableId}`;
+          const unlockButton = document.getElementById('btnRequestTableUnlock');
+          if (unlockButton && currentTable.unlockRequestPending) {
+            unlockButton.disabled = true;
+            unlockButton.textContent = 'Đã gửi yêu cầu mở bàn';
+          }
+
+          const tableOrdersResponse = await fetch(
+            `/api/tables/${currentTableId}/orders?sessionId=${encodeURIComponent(currentTableSessionId)}`,
+            { cache: 'no-store' }
+          );
+          if (tableOrdersResponse.status === 409) {
+            window.location.replace('/');
+            return;
+          }
+          if (tableOrdersResponse.ok) {
+            const tableOrders = await tableOrdersResponse.json();
+            const paymentConfirmedFromServer = tableOrders.some(order => order.paymentStatus === 'PAID');
+            orders = tableOrders.filter(order => order.paymentStatus !== 'PAID');
+            if (paymentConfirmedFromServer) {
+              paidBanner = orders.length === 0;
+              if (orders.length === 0) {
+                cart = {};
+                batchLocked = false;
+              } else {
+                batchLocked = true;
+              }
+            } else if (orders.length > 0) {
+              batchLocked = true;
+            }
+          }
+
           const summaryResponse = await fetch('/api/customer/status', { cache: 'no-store' });
           if (summaryResponse.ok) {
             const summary = await summaryResponse.json();
@@ -1413,7 +1498,7 @@
           }
           const statusResults = await Promise.all(orders.map(async order => {
             try {
-              const response = await fetch(`/api/customer/orders/${encodeURIComponent(order.id)}`, { cache: 'no-store' });
+              const response = await fetch(`/api/customer/orders/${encodeURIComponent(order.id)}?tableId=${currentTableId}&sessionId=${encodeURIComponent(currentTableSessionId)}`, { cache: 'no-store' });
               if (!response.ok) return [order.id, null];
               return [order.id, await response.json()];
             } catch (error) {
@@ -1529,6 +1614,7 @@
             : COOK_TIME_SECONDS;
           return {
             id: orderId,
+            tableId: firstDish.tableId || null,
             dishId: menuItem?.id || 0,
             name: firstDish.name,
             qty: linkedDishes.length,
