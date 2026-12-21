@@ -1228,7 +1228,8 @@
       const totalCapacity = sharedKitchenChefCount * MAX_SLOTS_PER_CHEF;
       const availableSlots = totalCapacity - totalBusySlots;
 
-      document.getElementById('tabCartCount').textContent = `${selectedCount}/${MAX_DISHES_PER_BATCH}`;
+      const cartTabCount = document.getElementById('tabCartCount');
+      if (cartTabCount) cartTabCount.textContent = `${selectedCount}/${MAX_DISHES_PER_BATCH}`;
       const queueTabCount = document.getElementById('tabQueueCount');
       if (queueTabCount) queueTabCount.textContent = orders.filter(o => o.status !== 'completed').length;
       document.getElementById('selectionLimitBadge').textContent = `Đã chọn: ${selectedCount} / ${MAX_DISHES_PER_BATCH} món`;
