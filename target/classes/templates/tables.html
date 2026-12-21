@@ -82,18 +82,10 @@
     @media (max-width: 360px) { .table-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
-<body th:attr="data-admin-mode=${showAdmin}">
+<body th:attr="data-admin-mode=${showAdmin},data-public-approvals=${showPublicApprovals}">
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand"><span class="brand-mark"><i data-lucide="utensils" width="18"></i></span><span>RestoOS — Quản lý bàn</span></div>
-      <nav class="nav">
-        <a href="/" th:unless="${showAdmin}">Chọn bàn</a>
-        <a href="/admin/tables" th:if="${showAdmin}">Quản lý bàn</a>
-        <a href="/admin/orders" th:if="${showAdmin}">Nhà bếp</a>
-        <a href="/index.html" th:if="${showAdmin}">Tổng quan</a>
-        <a href="/login" th:unless="${showAdmin}">Đăng nhập quản trị</a>
-        <form method="post" th:action="@{/logout}" th:if="${showAdmin}"><button class="logout" type="submit">Đăng xuất</button></form>
-      </nav>
     </div>
   </header>
   <main>
@@ -107,7 +99,7 @@
     </section>
     <div id="pageAlert" class="alert" hidden role="status" aria-live="polite"></div>
     <section id="tableGrid" class="table-grid" aria-label="Danh sách 10 bàn"></section>
-    <section class="admin-panel" th:if="${showAdmin}">
+    <section class="admin-panel" th:if="${showAdmin or showPublicApprovals}">
       <div class="panel-head"><h2>Yêu cầu trả bàn đang chờ</h2><span id="requestCount" class="status in-use">0 yêu cầu</span></div>
       <div id="unlockRequests" class="request-list"></div>
     </section>
@@ -124,6 +116,7 @@
     const csrfHeaderName = document.querySelector('meta[name="_csrf_header"]').content;
     const csrfToken = document.querySelector('meta[name="_csrf"]').content;
     const adminMode = document.body.dataset.adminMode === 'true';
+    const showApprovalPanel = document.getElementById('unlockRequests') !== null;
     const reservationTokenKey = tableId => `restaurant-table-reservation-${tableId}`;
     let selectedReservationTableId = null;
     let lastTables = [];
@@ -308,13 +301,13 @@
 
     async function refreshTables() {
       try {
-        const response = await fetch(adminMode ? '/api/admin/tables' : '/api/tables', { cache: 'no-store' });
+        const response = await fetch(showApprovalPanel ? '/api/admin/tables' : '/api/tables', { cache: 'no-store' });
         if (!response.ok) return;
         const payload = await response.json();
-        const tables = adminMode ? payload.tables : payload;
+        const tables = showApprovalPanel ? payload.tables : payload;
         lastTables = Array.isArray(tables) ? tables : [];
         document.getElementById('tableGrid').innerHTML = lastTables.map(renderTable).join('');
-        if (adminMode) renderRequests(Array.isArray(payload.unlockRequests) ? payload.unlockRequests : []);
+        if (showApprovalPanel) renderRequests(Array.isArray(payload.unlockRequests) ? payload.unlockRequests : []);
         lucide.createIcons();
       } catch (error) {
         showAlert('Không kết nối được với máy chủ quản lý bàn.');
