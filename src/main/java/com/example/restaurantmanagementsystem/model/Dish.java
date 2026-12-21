@@ -13,15 +13,22 @@ public class Dish {
     private final String id;
     private final String name;
     private final int cookingTimeSeconds;
+    private final long priceVnd;
     private volatile Status status;
     private volatile String chefName;
     private volatile String customerOrderId;
     private volatile long cookingStartedAtMillis;
+    private volatile boolean customerOrderPaid;
 
     public Dish(String id, String name, int cookingTimeSeconds) {
+        this(id, name, cookingTimeSeconds, 0);
+    }
+
+    public Dish(String id, String name, int cookingTimeSeconds, long priceVnd) {
         this.id = id;
         this.name = name;
         this.cookingTimeSeconds = cookingTimeSeconds;
+        this.priceVnd = priceVnd;
         this.status = Status.WAITING;
         this.chefName = null;
     }
@@ -31,7 +38,7 @@ public class Dish {
     }
 
     public Dish copyForNewRun() {
-        return new Dish(this.id, this.name, this.cookingTimeSeconds);
+        return new Dish(this.id, this.name, this.cookingTimeSeconds, this.priceVnd);
     }
 
     public String getId() {
@@ -44,6 +51,10 @@ public class Dish {
 
     public int getCookingTimeSeconds() {
         return cookingTimeSeconds;
+    }
+
+    public long getPriceVnd() {
+        return priceVnd;
     }
 
     public Status getStatus() {
@@ -76,5 +87,13 @@ public class Dish {
 
     public void setCookingStartedAtMillis(long cookingStartedAtMillis) {
         this.cookingStartedAtMillis = cookingStartedAtMillis;
+    }
+
+    public boolean isCustomerOrderPaid() {
+        return customerOrderPaid;
+    }
+
+    public void setCustomerOrderPaid(boolean customerOrderPaid) {
+        this.customerOrderPaid = customerOrderPaid;
     }
 }

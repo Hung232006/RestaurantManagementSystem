@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +21,19 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 @Service
 public class KitchenService {
+
+    private static final Map<String, Long> MENU_PRICES_VND = Map.ofEntries(
+        Map.entry("Phở Bò Tái Lăn", 55_000L),
+        Map.entry("Bún Chả Hà Nội", 50_000L),
+        Map.entry("Cơm Tấm Sườn Bì", 60_000L),
+        Map.entry("Bánh Mì Thịt Nướng", 35_000L),
+        Map.entry("Gỏi Cuốn Tôm Thịt", 40_000L),
+        Map.entry("Bún Bò Huế", 60_000L),
+        Map.entry("Mì Xào Hải Sản", 65_000L),
+        Map.entry("Cơm Chiên Dương Châu", 50_000L),
+        Map.entry("Cà Ri Gà Nước Cốt Dừa", 70_000L),
+        Map.entry("Sườn Xào Chua Ngọt", 75_000L)
+    );
 
     private static final List<String> MENU_NAMES = List.of(
         "Phở Bò Tái Lăn", "Bún Chả Hà Nội", "Cơm Tấm Sườn Bì", "Bánh Mì Thịt Nướng",
@@ -47,6 +61,9 @@ public class KitchenService {
     public synchronized Map<String, Object> generateMenu(int count) {
         if (running) {
             throw new IllegalStateException("Không thể tạo thực đơn khi phiên nấu đang chạy.");
+        }
+        if (dishes.stream().anyMatch(dish -> dish.getCustomerOrderId() != null && !dish.isCustomerOrderPaid())) {
+            throw new IllegalStateException("Không thể thay thực đơn khi còn đơn hàng chưa thanh toán.");
         }
         if (count < 10 || count > 20) {
             throw new IllegalArgumentException("Số món phải nằm trong khoảng 10 đến 20.");
@@ -87,6 +104,10 @@ public class KitchenService {
                     || item.name() == null || item.name().isBlank()) {
                 throw new IllegalArgumentException("Tên món không hợp lệ.");
             }
+            Long priceVnd = MENU_PRICES_VND.get(item.name().trim());
+            if (priceVnd == null) {
+                throw new IllegalArgumentException("Món ăn không có trong thực đơn.");
+            }
             if (item.quantity() < 1 || item.quantity() > 4) {
                 throw new IllegalArgumentException("Số lượng mỗi món phải từ 1 đến 4.");
             }
@@ -97,7 +118,8 @@ public class KitchenService {
                 Dish orderedDish = new Dish(
                     String.valueOf(nextId++),
                     item.name().trim(),
-                    item.cookSeconds()
+                    item.cookSeconds(),
+                    priceVnd
                 );
                 orderedDish.setCustomerOrderId(item.orderId());
                 updatedDishes.add(orderedDish);
@@ -147,6 +169,8 @@ public class KitchenService {
         result.put("completedQuantity", completedCount);
         result.put("progress", Math.round(progressTotal / (double) matching.size()));
         result.put("remainingSeconds", remainingSeconds == Integer.MAX_VALUE ? 0 : remainingSeconds);
+        result.put("paymentStatus", matching.stream().allMatch(Dish::isCustomerOrderPaid) ? "PAID" : "UNPAID");
+        result.put("amountVnd", matching.stream().mapToLong(Dish::getPriceVnd).sum());
         result.put("chefNames", cooking.stream()
             .map(Dish::getChefName)
             .filter(name -> name != null && !name.isBlank())
@@ -167,6 +191,48 @@ public class KitchenService {
             .filter(dish -> dish.getStatus() == Dish.Status.COOKING)
             .count());
         return summary;
+    }
+
+    public synchronized CustomerPaymentQuote prepareCustomerPayment(List<String> requestedOrderIds) {
+        if (requestedOrderIds == null || requestedOrderIds.isEmpty()) {
+            throw new IllegalArgumentException("Hóa đơn chưa có đơn hàng.");
+        }
+        if (requestedOrderIds.stream().anyMatch(id -> id == null || id.isBlank())
+                || new HashSet<>(requestedOrderIds).size() != requestedOrderIds.size()) {
+            throw new IllegalArgumentException("Danh sách đơn hàng thanh toán không hợp lệ.");
+        }
+
+        long amountVnd = 0;
+        for (String orderId : requestedOrderIds) {
+            List<Dish> matching = dishes.stream()
+                .filter(dish -> orderId.equals(dish.getCustomerOrderId()))
+                .toList();
+            if (matching.isEmpty()) {
+                throw new IllegalArgumentException("Không tìm thấy đơn hàng " + orderId + ".");
+            }
+            if (matching.stream().anyMatch(dish -> dish.getStatus() != Dish.Status.DONE)) {
+                throw new IllegalStateException("Chỉ có thể thanh toán sau khi tất cả món đã hoàn thành.");
+            }
+            if (matching.stream().anyMatch(Dish::isCustomerOrderPaid)) {
+                throw new IllegalStateException("Đơn hàng đã được thanh toán.");
+            }
+            amountVnd = Math.addExact(amountVnd, matching.stream().mapToLong(Dish::getPriceVnd).sum());
+        }
+        return new CustomerPaymentQuote(amountVnd, List.copyOf(requestedOrderIds));
+    }
+
+    public synchronized void markCustomerOrdersPaid(List<String> orderIds) {
+        List<Dish> ordersToMarkPaid = new ArrayList<>();
+        for (String orderId : orderIds) {
+            List<Dish> matching = dishes.stream()
+                .filter(dish -> orderId.equals(dish.getCustomerOrderId()))
+                .toList();
+            if (matching.isEmpty() || matching.stream().anyMatch(dish -> dish.getStatus() != Dish.Status.DONE)) {
+                throw new IllegalStateException("Không thể xác nhận thanh toán cho đơn hàng chưa hoàn thành.");
+            }
+            ordersToMarkPaid.addAll(matching);
+        }
+        ordersToMarkPaid.forEach(dish -> dish.setCustomerOrderPaid(true));
     }
 
     public synchronized boolean cancelCustomerOrder(String orderId) {
@@ -331,6 +397,8 @@ public class KitchenService {
         item.put("status", dish.getStatus().name());
         item.put("chefName", dish.getChefName());
         item.put("customerOrderId", dish.getCustomerOrderId());
+        item.put("priceVnd", dish.getPriceVnd());
+        item.put("customerOrderPaid", dish.isCustomerOrderPaid());
         item.put("cookingStartedAtMillis", dish.getCookingStartedAtMillis());
         return item;
     }
@@ -361,5 +429,8 @@ public class KitchenService {
         long end = running ? System.nanoTime() : endedAtNanos;
         if (end == 0) return 0.0;
         return Math.round((end - startedAtNanos) / 100_000_000.0) / 10.0;
+    }
+
+    public record CustomerPaymentQuote(long amountVnd, List<String> orderIds) {
     }
 }

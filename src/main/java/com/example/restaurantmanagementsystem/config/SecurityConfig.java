@@ -2,6 +2,7 @@ package com.example.restaurantmanagementsystem.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -11,12 +12,16 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            @Value("${security.remember-me-key}") String rememberMeKey
+    ) throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
                     "/", "/user", "/user.html", "/login", "/register", "/error", "/favicon.ico",
                     "/api/customer/**",
+                    "/api/payments/vnpay/return", "/api/payments/vnpay/ipn",
                     "/css/**", "/js/**", "/images/**", "/webjars/**"
                 ).permitAll()
                 .anyRequest().authenticated()
@@ -29,7 +34,7 @@ public class SecurityConfig {
                 .permitAll()
             )
             .rememberMe(remember -> remember
-                .key("restaurant-management-remember-me")
+                .key(rememberMeKey)
                 .tokenValiditySeconds(14 * 24 * 60 * 60)
             )
             .logout(logout -> logout

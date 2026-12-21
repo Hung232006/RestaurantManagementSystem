@@ -710,6 +710,7 @@
     let cart = {};
     let batchLocked = false;
     let paidBanner = false;
+    let paymentMessage = '';
     let orders = [];
     let orderSeq = 1;
     let chefs = [
@@ -890,11 +891,12 @@
     }
 
     function startNewBatch() {
-      if (orders.some(o => o.status !== 'completed')) return;
+      if (!paidBanner || orders.length > 0) return;
       orders = [];
       cart = {};
       batchLocked = false;
       paidBanner = false;
+      paymentMessage = '';
       addLog(`Khách hàng đã làm mới lượt gọi món tiếp theo.`);
       renderAll();
     }
@@ -921,15 +923,76 @@
       document.getElementById('paymentModal').classList.add('hidden');
     }
 
-    function confirmPayment() {
-      const total = calcOrdersTotal();
-      const count = orders.reduce((sum, order) => sum + order.qty, 0);
-      addLog(`Khách hàng đã thanh toán thành công ${count} món — Tổng tiền: ${formatVND(total)}.`);
-      orders = [];
-      cart = {};
-      batchLocked = false;
-      paidBanner = true;
-      closePaymentModal();
+    async function confirmPayment() {
+      const orderIds = orders.map(order => order.id);
+      if (orderIds.length === 0 || orders.some(order => order.status !== 'completed')) return;
+      const button = document.querySelector('#paymentModal button.btn-success');
+      if (button) button.disabled = true;
+      paymentMessage = '';
+      try {
+        const response = await fetch('/api/customer/payments/vnpay', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
+          body: JSON.stringify({ orderIds })
+        });
+        const payment = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          paymentMessage = payment.message || 'Không thể tạo giao dịch thanh toán. Vui lòng thử lại.';
+          renderAll();
+          return;
+        }
+        if (!payment.paymentUrl) {
+          paymentMessage = 'Máy chủ chưa trả về liên kết thanh toán VNPay.';
+          renderAll();
+          return;
+        }
+        window.location.assign(payment.paymentUrl);
+      } catch (error) {
+        paymentMessage = 'Không kết nối được với máy chủ thanh toán. Vui lòng thử lại.';
+        renderAll();
+      } finally {
+        if (button) button.disabled = false;
+      }
+    }
+
+    async function handlePaymentReturn() {
+      const currentUrl = new URL(window.location.href);
+      const returnStatus = currentUrl.searchParams.get('payment');
+      const transactionRef = currentUrl.searchParams.get('transactionRef');
+      if (!returnStatus) return;
+      currentUrl.searchParams.delete('payment');
+      currentUrl.searchParams.delete('transactionRef');
+      history.replaceState(null, document.title, currentUrl.pathname + currentUrl.search + currentUrl.hash);
+
+      if (returnStatus === 'paid' && transactionRef) {
+        try {
+          const response = await fetch(`/api/customer/payments/vnpay/${encodeURIComponent(transactionRef)}`, {
+            cache: 'no-store'
+          });
+          const payment = response.ok ? await response.json() : null;
+          if (payment?.status === 'PAID') {
+            const paidOrderIds = new Set(payment.orderIds || []);
+            const paidCount = orders.filter(order => paidOrderIds.has(order.id))
+              .reduce((sum, order) => sum + order.qty, 0);
+            orders = orders.filter(order => !paidOrderIds.has(order.id));
+            if (orders.length === 0) {
+              cart = {};
+              batchLocked = false;
+            }
+            paidBanner = true;
+            paymentMessage = '';
+            addLog(`VNPay đã xác nhận thanh toán ${paidCount} món, giao dịch ${transactionRef}.`);
+          } else {
+            paymentMessage = 'VNPay chưa xác nhận thanh toán. Đơn hàng vẫn được giữ lại.';
+          }
+        } catch (error) {
+          paymentMessage = 'Không thể kiểm tra trạng thái thanh toán. Hãy tải lại trang để thử lại.';
+        }
+      } else {
+        paymentMessage = returnStatus === 'failed'
+          ? 'Thanh toán chưa thành công. Đơn hàng vẫn được giữ lại để bạn thử lại.'
+          : 'Không xác thực được kết quả thanh toán. Đơn hàng vẫn được giữ lại.';
+      }
       renderAll();
     }
 
@@ -1002,10 +1065,13 @@
       document.getElementById('customerCapacityBadge').textContent = `${totalBusySlots}/${totalCapacity} slot`;
 
       const allCompleted = orders.length > 0 && orders.every(o => o.status === 'completed');
-      document.getElementById('btnNewBatch').disabled = !allCompleted;
+      document.getElementById('btnNewBatch').disabled = !paidBanner || orders.length > 0;
 
       const alertBox = document.getElementById('customerAlertContainer');
-      if (paidBanner) {
+      if (paymentMessage) {
+        alertBox.innerHTML = `<div class="alert alert-warning"><i data-lucide="triangle-alert" style="width:16px;height:16px;"></i><span data-payment-message></span></div>`;
+        alertBox.querySelector('[data-payment-message]').textContent = paymentMessage;
+      } else if (paidBanner) {
         alertBox.innerHTML = `<div class="alert alert-success"><i data-lucide="check-circle-2" style="width:16px;height:16px;"></i><span><strong>Thanh toán thành công!</strong> Cảm ơn quý khách. Bạn có thể chọn lượt món mới ngay bây giờ.</span></div>`;
       } else if (allCompleted) {
         alertBox.innerHTML = `<div class="alert alert-success"><i data-lucide="check-circle-2" style="width:16px;height:16px;"></i><span>Tất cả món đã hoàn thành. Vui lòng nhấn <strong>Thanh toán</strong> khi dùng bữa xong.</span></div>`;
@@ -1199,10 +1265,15 @@
             sharedKitchenChefCount = latestSharedStatus.chefCount || sharedKitchenChefCount;
             sharedKitchenActiveCount = latestSharedStatus.activeDishCount || 0;
           }
+          let paymentConfirmed = false;
           orders = orders.flatMap(order => {
             const shared = statusById.get(order.id);
             if (shared === null || shared === undefined) return [order];
             if (!shared.found) return [];
+            if (shared.paymentStatus === 'PAID') {
+              paymentConfirmed = true;
+              return [];
+            }
             const chefNames = Array.isArray(shared.chefNames) ? shared.chefNames : [];
             return [{
               ...order,
@@ -1214,6 +1285,13 @@
               remaining: shared.remainingSeconds || 0
             }];
           });
+          if (paymentConfirmed) {
+            paidBanner = true;
+            if (orders.length === 0) {
+              cart = {};
+              batchLocked = false;
+            }
+          }
 
           const activeOrders = orders.filter(order => order.status === 'cooking');
           const activeChefNames = [...new Set(activeOrders.flatMap(order => order.chefNames || []))];
@@ -1321,6 +1399,7 @@
     addLog("Hệ thống sẵn sàng: 3 đầu bếp, tối đa 5 món đồng thời/đầu bếp, tích hợp tổng tiền & thanh toán hóa đơn.");
     renderAll();
     if (document.body.dataset.adminMode === 'true') switchTab('admin');
+    handlePaymentReturn();
     pollSharedKitchen();
     setInterval(pollSharedKitchen, 1000);
 </script>

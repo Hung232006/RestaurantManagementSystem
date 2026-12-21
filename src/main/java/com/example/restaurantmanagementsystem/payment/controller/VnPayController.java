@@ -1,0 +1,95 @@
+package com.example.restaurantmanagementsystem.payment.controller;
+
+import com.example.restaurantmanagementsystem.payment.config.VnPayConfig;
+import com.example.restaurantmanagementsystem.payment.dto.VnPayCreateRequest;
+import com.example.restaurantmanagementsystem.payment.service.VnPayPaymentService;
+import com.example.restaurantmanagementsystem.payment.service.VnPayPaymentService.CallbackResult;
+import com.example.restaurantmanagementsystem.payment.dto.VnPayResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.view.RedirectView;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api")
+public class VnPayController {
+
+    private final VnPayPaymentService paymentService;
+    private final VnPayConfig config;
+
+    public VnPayController(VnPayPaymentService paymentService, VnPayConfig config) {
+        this.paymentService = paymentService;
+        this.config = config;
+    }
+
+    @PostMapping("/customer/payments/vnpay")
+    public ResponseEntity<?> createPayment(
+            @RequestBody VnPayCreateRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        if (!config.isConfigured()) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(message("Chưa cấu hình thông tin kết nối VNPay trên máy chủ."));
+        }
+        try {
+            VnPayResponse payment = paymentService.createPayment(request == null ? null : request.orderIds(),
+                httpRequest.getRemoteAddr());
+            return ResponseEntity.ok(payment);
+        } catch (IllegalStateException exception) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(message(exception.getMessage()));
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(message(exception.getMessage()));
+        }
+    }
+
+    @GetMapping("/customer/payments/vnpay/{transactionRef}")
+    public ResponseEntity<?> paymentStatus(@PathVariable String transactionRef) {
+        try {
+            return ResponseEntity.ok(paymentService.getStatus(transactionRef));
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(message(exception.getMessage()));
+        }
+    }
+
+    @GetMapping("/payments/vnpay/return")
+    public RedirectView paymentReturn(@RequestParam Map<String, String> params) {
+        CallbackResult result = paymentService.processCallback(params);
+        String status = "invalid";
+        String transactionRef = result.transactionRef();
+        if (result.validSignature() && transactionRef != null) {
+            try {
+                status = "PAID".equals(paymentService.getStatus(transactionRef).status()) ? "paid" : "failed";
+            } catch (IllegalArgumentException ignored) {
+                status = "invalid";
+            }
+        }
+        String target = "/user.html?payment=" + status;
+        if (transactionRef != null) {
+            target += "&transactionRef=" + URLEncoder.encode(transactionRef, StandardCharsets.UTF_8);
+        }
+        return new RedirectView(target, true);
+    }
+
+    @GetMapping("/payments/vnpay/ipn")
+    public ResponseEntity<Map<String, String>> paymentIpn(@RequestParam Map<String, String> params) {
+        CallbackResult result = paymentService.processCallback(params);
+        String responseCode = result.validSignature() ? result.responseCode() : "97";
+        String responseMessage = result.validSignature() ? result.message() : "Invalid signature";
+        return ResponseEntity.ok(Map.of("RspCode", responseCode, "Message", responseMessage));
+    }
+
+    private Map<String, String> message(String message) {
+        return Map.of("message", message == null ? "Yêu cầu thanh toán không hợp lệ." : message);
+    }
+}
