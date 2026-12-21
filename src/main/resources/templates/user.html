@@ -441,6 +441,10 @@
           border-radius: var(--radius-modal);
           width: 100%;
           max-width: 460px;
+          max-height: calc(100vh - 32px);
+          max-height: calc(100dvh - 32px);
+          display: flex;
+          flex-direction: column;
           overflow: hidden;
         }
 
@@ -450,9 +454,34 @@
           display: flex;
           align-items: center;
           justify-content: space-between;
+          gap: 12px;
+          flex-shrink: 0;
         }
 
-        .modal-body { padding: 20px; }
+        .modal-header h3 { min-width: 0; }
+
+        .modal-body {
+          padding: 20px;
+          min-height: 0;
+          overflow-y: auto;
+          overscroll-behavior: contain;
+        }
+
+        .modal .order-item-row {
+          flex-wrap: wrap;
+          align-items: flex-start;
+        }
+
+        .modal .order-item-row > div:first-child {
+          flex: 1 1 180px;
+          min-width: 0;
+          overflow-wrap: anywhere;
+        }
+
+        .modal .order-item-row > div:last-child { flex-shrink: 0; }
+
+        .modal .summary-total { gap: 12px; }
+        .modal .summary-total span:last-child { text-align: right; }
 
         .modal-footer {
           padding: 14px 20px;
@@ -460,7 +489,9 @@
           background-color: var(--bg-main);
           display: flex;
           justify-content: flex-end;
+          flex-wrap: wrap;
           gap: 10px;
+          flex-shrink: 0;
         }
 
         @media (max-width: 1024px) {
@@ -474,6 +505,11 @@
           .main-container { padding: 16px; }
           .stats-grid { grid-template-columns: 1fr; }
           .brand span { display: none; }
+          .modal-backdrop { padding: 12px; }
+          .modal { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); }
+          .modal-header, .modal-body { padding: 16px; }
+          .modal-footer { padding: 12px 16px; }
+          .modal-footer .btn { flex: 1 1 100%; }
         }
     </style>
 </head>
