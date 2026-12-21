@@ -527,7 +527,7 @@
             <span>RestoOS Kitchen &amp; Ordering</span>
         </div>
 
-        <nav class="nav-tabs">
+        <nav class="nav-tabs" th:if="${showAdmin}">
             <a class="nav-tab" href="/" style="text-decoration:none;" th:unless="${showAdmin}">Chọn bàn</a>
             <a class="nav-tab" href="/admin/tables" style="text-decoration:none;" th:if="${showAdmin}">Quản lý bàn</a>
             <button class="nav-tab active" data-tab="customer" onclick="switchTab('customer')">
@@ -923,7 +923,7 @@
       });
       cart = {};
       batchLocked = true;
-      addLog(`Khách hàng đã gửi ${entries.reduce((sum, [, qty]) => sum + Number(qty), 0)} món mới (Chuẩn bị nguyên liệu).`);
+      addLog(`Khách hàng đã gửi ${entries.reduce((sum, [, qty]) => sum + Number(qty), 0)} món mới. Bếp bắt đầu nấu trong 5 giây.`);
       renderAll();
     }
 
@@ -1095,27 +1095,6 @@
       paymentMessage = '';
       showPaymentModalMessage('Đang kết nối với VNPay, vui lòng chờ...');
       try {
-        const orderStatuses = await Promise.all(orderIds.map(async orderId => {
-          const response = await fetch(`/api/customer/orders/${encodeURIComponent(orderId)}?tableId=${currentTableId}&sessionId=${encodeURIComponent(currentTableSessionId)}`, { cache: 'no-store' });
-          if (!response.ok) throw new Error('order-status-unavailable');
-          return await response.json();
-        }));
-        const missingOrderIds = new Set(orderIds.filter((orderId, index) => !orderStatuses[index].found));
-        if (missingOrderIds.size > 0) {
-          orders = orders.filter(order => !missingOrderIds.has(order.id));
-          if (orders.length === 0) {
-            cart = {};
-            batchLocked = false;
-            paidBanner = false;
-          }
-          paymentMessage = orders.length === 0
-            ? 'Đơn cũ không còn trên máy chủ. Đã dọn dữ liệu cũ; bạn có thể chọn món và gửi đơn mới.'
-            : 'Một số đơn cũ không còn trên máy chủ và đã được xóa khỏi hóa đơn.';
-          renderAll();
-          showPaymentModalMessage(paymentMessage);
-          return;
-        }
-
         const response = await fetch('/api/customer/payments/vnpay', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
@@ -1137,9 +1116,7 @@
         clearPaymentModalMessage();
         window.location.assign(payment.paymentUrl);
       } catch (error) {
-        paymentMessage = error.message === 'order-status-unavailable'
-          ? 'Không kiểm tra được trạng thái đơn hàng với máy chủ. Vui lòng thử lại.'
-          : 'Không kết nối được với máy chủ thanh toán. Vui lòng thử lại.';
+        paymentMessage = 'Không kết nối được với máy chủ thanh toán. Vui lòng thử lại.';
         renderAll();
         showPaymentModalMessage(paymentMessage);
       } finally {
@@ -1224,7 +1201,7 @@
 
     function getStatusBadge(status, remaining) {
       if (status === 'preparing') return `<span class="badge badge-warning">Chuẩn bị nguyên liệu</span>`;
-      if (status === 'cooking') return `<span class="badge badge-info">Đang nấu (${remaining}s)</span>`;
+      if (status === 'cooking') return `<span class="badge badge-info">Đang nấu · còn ${Math.max(0, Number(remaining) || 0)} giây</span>`;
       return `<span class="badge badge-success">Hoàn thành</span>`;
     }
 

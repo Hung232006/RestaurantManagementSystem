@@ -201,6 +201,7 @@ public class KitchenService {
         startedAtNanos = 0;
         endedAtNanos = 0;
         queue.clear();
+        if (includesTableContext) startSimulation(chefCount);
         return getStatus();
     }
 

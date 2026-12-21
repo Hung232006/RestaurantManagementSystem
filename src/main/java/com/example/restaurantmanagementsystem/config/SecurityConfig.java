@@ -7,6 +7,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.http.HttpMethod;
 
 @Configuration
 public class SecurityConfig {
@@ -22,9 +23,11 @@ public class SecurityConfig {
                     "/", "/tables", "/user", "/user.html", "/login", "/register", "/error", "/favicon.ico",
                     "/api/customer/**",
                     "/api/tables/**",
+                    "/api/admin/tables",
                     "/api/payments/vnpay/return", "/api/payments/vnpay/ipn",
                     "/css/**", "/js/**", "/images/**", "/webjars/**"
                 ).permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/admin/tables/*/unlock-requests/*/approve").permitAll()
                 .requestMatchers("/admin/**", "/api/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
