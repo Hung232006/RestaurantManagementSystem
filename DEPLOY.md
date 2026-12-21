@@ -17,6 +17,15 @@
    docker compose logs -f app
    ```
 
+Sau khi workflow CI/CD đã publish image lên GitHub Container Registry, máy chủ có thể cập nhật bằng:
+
+```powershell
+docker compose pull app
+docker compose up -d
+```
+
+Nếu package GHCR đang để private, đăng nhập `ghcr.io` trên máy chủ trước khi pull; hoặc đổi visibility của package sang public.
+
    Ứng dụng được mở trên cổng `APP_PORT` (mặc định `8080`). Database chỉ truy cập được từ mạng nội bộ Docker và dữ liệu lưu trong volume `postgres_data`.
 
 `restaurant_simulation.sql` chỉ được nạp khi volume PostgreSQL còn trống lần đầu. Nếu volume đã có database, Compose giữ nguyên dữ liệu hiện tại.

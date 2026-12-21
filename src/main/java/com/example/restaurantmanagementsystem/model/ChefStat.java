@@ -70,6 +70,15 @@ public class ChefStat {
             }
         }
 
+        public void markChefFinished(String chefName) {
+            lock.lock();
+            try {
+                currentDishes.put(chefName, "Đã hoàn thành");
+            } finally {
+                lock.unlock();
+            }
+        }
+
         public void recordCompletedDish(String chefName, Dish dish, LocalTime startTime, LocalTime endTime) {
             lock.lock();
             try {

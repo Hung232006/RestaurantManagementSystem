@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.example.restaurantmanagementsystem.controller.KitchenApiControllerTest
+-------------------------------------------------------------------------------
+Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.455 s -- in com.example.restaurantmanagementsystem.controller.KitchenApiControllerTest

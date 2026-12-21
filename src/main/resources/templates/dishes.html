@@ -808,7 +808,14 @@ html, body {
       inp.value = count;
 
       const res = await fetch(`/api/menu?count=${count}`, postOptions);
-      if (res.ok) { currentPage = 1; lastSig = ""; await pollStatus(); }
+      if (res.ok) {
+        currentPage = 1;
+        lastSig = "";
+        await pollStatus();
+      } else {
+        const error = await res.json().catch(() => ({}));
+        alert(error.message || "Không thể tạo danh sách món.");
+      }
     }
 
     async function manualRefresh() {
@@ -822,7 +829,7 @@ html, body {
         if (!res.ok) return;
         const data = await res.json();
         updateSharedHeader(data);
-        document.getElementById("generateMenuBtn").disabled = !!data.isRunning;
+        document.getElementById("generateMenuBtn").disabled = !!data.isRunning || !!data.isComparing;
 
         const sig = JSON.stringify((data.dishes || []).map(x => `${x.id}:${x.status}:${x.chefName}`));
         if (sig !== lastSig) {

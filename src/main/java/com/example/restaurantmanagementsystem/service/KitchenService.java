@@ -13,6 +13,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
@@ -34,6 +35,10 @@ public class KitchenService {
         Map.entry("Cà Ri Gà Nước Cốt Dừa", 70_000L),
         Map.entry("Sườn Xào Chua Ngọt", 75_000L)
     );
+    private static final Map<String, Long> MENU_ALIASES_VND = Map.of(
+        "Pho Bo", 55_000L,
+        "Bun Cha", 50_000L
+    );
 
     private static final List<String> MENU_NAMES = List.of(
         "Phở Bò Tái Lăn", "Bún Chả Hà Nội", "Cơm Tấm Sườn Bì", "Bánh Mì Thịt Nướng",
@@ -44,22 +49,29 @@ public class KitchenService {
     );
 
     private final CopyOnWriteArrayList<String> benchmarkHistory = new CopyOnWriteArrayList<>();
+    private final Sleeper sleeper;
     private volatile List<Dish> dishes = new ArrayList<>();
     private volatile ConcurrentLinkedQueue<Dish> queue = new ConcurrentLinkedQueue<>();
     private volatile ChefStat.StatsStore statsStore = new ChefStat.StatsStore();
     private volatile boolean running;
     private volatile boolean finished;
+    private volatile boolean comparing;
     private volatile int chefCount = 3;
     private volatile long startedAtNanos;
     private volatile long endedAtNanos;
 
     public KitchenService() {
+        this(Thread::sleep);
+    }
+
+    public KitchenService(Sleeper sleeper) {
+        this.sleeper = Objects.requireNonNull(sleeper, "sleeper");
         createMenu(15);
         statsStore.reset(chefNames(chefCount));
     }
 
     public synchronized Map<String, Object> generateMenu(int count) {
-        if (running) {
+        if (running || comparing) {
             throw new IllegalStateException("Không thể tạo thực đơn khi phiên nấu đang chạy.");
         }
         if (dishes.stream().anyMatch(dish -> dish.getCustomerOrderId() != null && !dish.isCustomerOrderPaid())) {
@@ -79,7 +91,7 @@ public class KitchenService {
     }
 
     public synchronized Map<String, Object> addCustomerOrder(List<CustomerOrderItemRequest> items) {
-        if (running) {
+        if (running || comparing) {
             throw new IllegalStateException("Bếp đang chạy. Vui lòng gửi đơn sau khi phiên hiện tại kết thúc.");
         }
         if (items == null || items.isEmpty()) {
@@ -105,6 +117,7 @@ public class KitchenService {
                 throw new IllegalArgumentException("Tên món không hợp lệ.");
             }
             Long priceVnd = MENU_PRICES_VND.get(item.name().trim());
+            if (priceVnd == null) priceVnd = MENU_ALIASES_VND.get(item.name().trim());
             if (priceVnd == null) {
                 throw new IllegalArgumentException("Món ăn không có trong thực đơn.");
             }
@@ -236,7 +249,7 @@ public class KitchenService {
     }
 
     public synchronized boolean cancelCustomerOrder(String orderId) {
-        if (running) return false;
+        if (running || comparing) return false;
         List<Dish> matching = dishes.stream()
             .filter(dish -> orderId.equals(dish.getCustomerOrderId()))
             .toList();
@@ -253,11 +266,18 @@ public class KitchenService {
         if (requestedChefCount < 1 || requestedChefCount > 30) {
             throw new IllegalArgumentException("Số đầu bếp phải nằm trong khoảng 1 đến 30.");
         }
-        if (running) {
+        if (running || comparing) {
             return false;
         }
 
         chefCount = requestedChefCount;
+        for (Dish dish : dishes) {
+            if (dish.getCustomerOrderId() == null) {
+                dish.setStatus(Dish.Status.WAITING);
+                dish.setChefName(null);
+                dish.setCookingStartedAtMillis(0);
+            }
+        }
         List<String> names = chefNames(chefCount);
         ChefStat.StatsStore runStats = new ChefStat.StatsStore();
         runStats.reset(names);
@@ -294,6 +314,7 @@ public class KitchenService {
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("isRunning", running);
+        result.put("isComparing", comparing);
         result.put("isFinished", finished);
         result.put("state", running ? "RUNNING" : finished ? "COMPLETED" : "PREPARING");
         result.put("chefCount", chefCount);
@@ -305,30 +326,38 @@ public class KitchenService {
         return result;
     }
 
-    public List<String> compareChefCounts() {
-        List<Dish> menuSnapshot = new ArrayList<>(dishes);
-        List<String> results = new ArrayList<>();
-        for (int cooks : List.of(1, 3, 5)) {
-            double[] workload = new double[cooks];
-            for (Dish dish : menuSnapshot) {
-                int leastBusy = 0;
-                for (int i = 1; i < workload.length; i++) {
-                    if (workload[i] < workload[leastBusy]) leastBusy = i;
-                }
-                workload[leastBusy] += dish.getCookingTimeSeconds();
-            }
-            double totalSeconds = 0;
-            for (double seconds : workload) totalSeconds = Math.max(totalSeconds, seconds);
-            results.add(String.format(
-                java.util.Locale.ROOT,
-                "Chế độ %d đầu bếp hoàn thành trong %.1f giây",
-                cooks,
-                totalSeconds
-            ));
+    public synchronized List<String> compareChefCounts() {
+        if (running || comparing) {
+            throw new IllegalStateException("Không thể so sánh khi phiên nấu đang chạy.");
         }
-        benchmarkHistory.clear();
-        benchmarkHistory.addAll(results);
-        return new ArrayList<>(benchmarkHistory);
+        comparing = true;
+        try {
+            List<Dish> menuSnapshot = new ArrayList<>(dishes);
+            List<String> results = new ArrayList<>();
+            for (int cooks : List.of(1, 3, 5)) {
+                double[] workload = new double[cooks];
+                for (Dish dish : menuSnapshot) {
+                    int leastBusy = 0;
+                    for (int i = 1; i < workload.length; i++) {
+                        if (workload[i] < workload[leastBusy]) leastBusy = i;
+                    }
+                    workload[leastBusy] += dish.getCookingTimeSeconds();
+                }
+                double totalSeconds = 0;
+                for (double seconds : workload) totalSeconds = Math.max(totalSeconds, seconds);
+                results.add(String.format(
+                    java.util.Locale.ROOT,
+                    "Chế độ %d đầu bếp hoàn thành trong %.1f giây",
+                    cooks,
+                    totalSeconds
+                ));
+            }
+            benchmarkHistory.clear();
+            benchmarkHistory.addAll(results);
+            return new ArrayList<>(benchmarkHistory);
+        } finally {
+            comparing = false;
+        }
     }
 
     private void cookLoop(
@@ -337,6 +366,7 @@ public class KitchenService {
             AtomicInteger workersLeft,
             ExecutorService workers
     ) {
+        boolean completedNormally = true;
         try {
             Dish dish;
             while ((dish = queue.poll()) != null) {
@@ -349,20 +379,24 @@ public class KitchenService {
                 );
 
                 LocalTime start = LocalTime.now();
-                Thread.sleep(dish.getCookingTimeSeconds() * 1000L);
+                sleeper.sleep(dish.getCookingTimeSeconds() * 1000L);
                 LocalTime end = LocalTime.now();
 
                 dish.setStatus(Dish.Status.DONE);
                 runStats.recordCompletedDish(chefName, dish, start, end);
             }
         } catch (InterruptedException exception) {
+            completedNormally = false;
             Thread.currentThread().interrupt();
         } finally {
+            if (completedNormally && queue.isEmpty()) {
+                runStats.markChefFinished(chefName);
+            }
             if (workersLeft.decrementAndGet() == 0) {
                 synchronized (this) {
-                    running = false;
                     finished = dishes.stream().allMatch(d -> d.getStatus() == Dish.Status.DONE);
                     endedAtNanos = System.nanoTime();
+                    running = false;
                 }
                 workers.shutdown();
             }
@@ -432,5 +466,10 @@ public class KitchenService {
     }
 
     public record CustomerPaymentQuote(long amountVnd, List<String> orderIds) {
+    }
+
+    @FunctionalInterface
+    public interface Sleeper {
+        void sleep(long milliseconds) throws InterruptedException;
     }
 }

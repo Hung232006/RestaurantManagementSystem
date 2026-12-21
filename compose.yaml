@@ -17,6 +17,7 @@ services:
       start_period: 10s
 
   app:
+    image: ${APP_IMAGE:-ghcr.io/hung232006/restaurantmanagementsystem:latest}
     build:
       context: .
       dockerfile: Dockerfile
