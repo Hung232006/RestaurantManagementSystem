@@ -645,6 +645,13 @@
                     <div class="menu-filter-bar" role="group" aria-label="Nhóm món ăn">
                         <button type="button" class="menu-filter active" data-menu-filter="all" aria-pressed="true" onclick="setMenuFilter('all')">Tất cả món</button>
                         <button type="button" class="menu-filter" data-menu-filter="bestSeller" aria-pressed="false" onclick="setMenuFilter('bestSeller')">Best seller</button>
+                        <button type="button" class="menu-filter" data-menu-filter="pho" aria-pressed="false" onclick="setMenuFilter('pho')">Phở · Bún · Mì</button>
+                        <button type="button" class="menu-filter" data-menu-filter="rice" aria-pressed="false" onclick="setMenuFilter('rice')">Cơm</button>
+                        <button type="button" class="menu-filter" data-menu-filter="mains" aria-pressed="false" onclick="setMenuFilter('mains')">Món chính</button>
+                        <button type="button" class="menu-filter" data-menu-filter="hotpot" aria-pressed="false" onclick="setMenuFilter('hotpot')">Lẩu (10)</button>
+                        <button type="button" class="menu-filter" data-menu-filter="vegetables" aria-pressed="false" onclick="setMenuFilter('vegetables')">Rau xào (5)</button>
+                        <button type="button" class="menu-filter" data-menu-filter="drinks" aria-pressed="false" onclick="setMenuFilter('drinks')">Nước uống (10)</button>
+                        <button type="button" class="menu-filter" data-menu-filter="sides" aria-pressed="false" onclick="setMenuFilter('sides')">Món khai vị</button>
                         <button type="button" class="menu-filter" data-menu-filter="combo2" aria-pressed="false" onclick="setMenuFilter('combo2')">Combo 2 người</button>
                         <button type="button" class="menu-filter" data-menu-filter="combo3" aria-pressed="false" onclick="setMenuFilter('combo3')">Combo 3 người</button>
                     </div>
@@ -857,25 +864,54 @@
     const MAX_SLOTS_PER_CHEF = 5;
 
     const MENU_ITEMS = [
-      { id: 1, name: "Phở Bò Tái Lăn", price: 55000, bestSeller: true, image: "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=600&q=80" },
-      { id: 2, name: "Bún Chả Hà Nội", price: 50000, bestSeller: true, image: "https://images.unsplash.com/photo-1529042410759-befb1204b468?auto=format&fit=crop&w=600&q=80" },
-      { id: 3, name: "Cơm Tấm Sườn Bì", price: 60000, bestSeller: true, image: "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=600&q=80" },
-      { id: 4, name: "Bánh Mì Thịt Nướng", price: 35000, image: "https://images.unsplash.com/photo-1600454309261-3dc9b7597637?auto=format&fit=crop&w=600&q=80" },
-      { id: 5, name: "Gỏi Cuốn Tôm Thịt", price: 40000, bestSeller: true, image: "https://images.unsplash.com/photo-1553621042-f6e147245754?auto=format&fit=crop&w=600&q=80" },
-      { id: 6, name: "Bún Bò Huế", price: 60000, image: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=600&q=80" },
-      { id: 7, name: "Mì Xào Hải Sản", price: 65000, image: "https://images.unsplash.com/photo-1612929633738-8fe44f7ec841?auto=format&fit=crop&w=600&q=80" },
-      { id: 8, name: "Cơm Chiên Dương Châu", price: 50000, image: "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=600&q=80" },
-      { id: 9, name: "Cà Ri Gà Nước Cốt Dừa", price: 70000, image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" },
-      { id: 10, name: "Sườn Xào Chua Ngọt", price: 75000, image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80" },
-      { id: 11, name: "Combo 2 người - Bún Chả & Gỏi Cuốn", price: 82000, people: 2, description: "Bún chả Hà Nội, gỏi cuốn tôm thịt. Giá lẻ 90.000 ₫.", image: "https://images.unsplash.com/photo-1529042410759-befb1204b468?auto=format&fit=crop&w=600&q=80" },
-      { id: 12, name: "Combo 3 người - Cơm Tấm, Bún Bò & Gỏi Cuốn", price: 145000, people: 3, description: "Cơm tấm sườn bì, bún bò Huế, gỏi cuốn tôm thịt. Giá lẻ 160.000 ₫.", image: "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=600&q=80" }
+      { id: 1, name: "Phở Bò Tái Lăn", price: 55000, category: "pho", bestSeller: true, image: "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=600&q=80" },
+      { id: 2, name: "Bún Chả Hà Nội", price: 50000, category: "pho", bestSeller: true, image: "https://images.unsplash.com/photo-1529042410759-befb1204b468?auto=format&fit=crop&w=600&q=80" },
+      { id: 3, name: "Cơm Tấm Sườn Bì", price: 60000, category: "rice", bestSeller: true, image: "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=600&q=80" },
+      { id: 4, name: "Bánh Mì Thịt Nướng", price: 35000, category: "mains", image: "https://images.unsplash.com/photo-1600454309261-3dc9b7597637?auto=format&fit=crop&w=600&q=80" },
+      { id: 5, name: "Gỏi Cuốn Tôm Thịt", price: 40000, category: "sides", bestSeller: true, image: "https://images.unsplash.com/photo-1553621042-f6e147245754?auto=format&fit=crop&w=600&q=80" },
+      { id: 6, name: "Bún Bò Huế", price: 60000, category: "pho", image: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=600&q=80" },
+      { id: 7, name: "Mì Xào Hải Sản", price: 65000, category: "pho", image: "https://images.unsplash.com/photo-1612929633738-8fe44f7ec841?auto=format&fit=crop&w=600&q=80" },
+      { id: 8, name: "Cơm Chiên Dương Châu", price: 50000, category: "rice", image: "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=600&q=80" },
+      { id: 9, name: "Cà Ri Gà Nước Cốt Dừa", price: 70000, category: "mains", image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" },
+      { id: 10, name: "Sườn Xào Chua Ngọt", price: 75000, category: "mains", image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80" },
+      { id: 11, name: "Combo 2 người - Bún Chả & Gỏi Cuốn", price: 82000, category: "combo", people: 2, description: "Bún chả Hà Nội, gỏi cuốn tôm thịt. Giá lẻ 90.000 ₫.", image: "https://images.unsplash.com/photo-1529042410759-befb1204b468?auto=format&fit=crop&w=600&q=80" },
+      { id: 12, name: "Combo 3 người - Cơm Tấm, Bún Bò & Gỏi Cuốn", price: 145000, category: "combo", people: 3, description: "Cơm tấm sườn bì, bún bò Huế, gỏi cuốn tôm thịt. Giá lẻ 160.000 ₫.", image: "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=600&q=80" },
+      { id: 13, name: "Bò Lúc Lắc", price: 95000, category: "mains", image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80" },
+      { id: 14, name: "Gà Nướng Mật Ong", price: 110000, category: "mains", image: "https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=600&q=80" },
+      { id: 15, name: "Hủ Tiếu Nam Vang", price: 60000, category: "pho", image: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=600&q=80" },
+      { id: 16, name: "Bún Riêu Cua", price: 55000, category: "pho", image: "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=600&q=80" },
+      { id: 17, name: "Cá Kho Tộ", price: 85000, category: "mains", image: "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=600&q=80" },
+      { id: 18, name: "Trà Đào Cam Sả", price: 35000, category: "drinks", bestSeller: true, image: "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=600&q=80" },
+      { id: 19, name: "Trà Tắc Mật Ong", price: 25000, category: "drinks", image: "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=600&q=80" },
+      { id: 20, name: "Cà Phê Sữa Đá", price: 25000, category: "drinks", image: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=600&q=80" },
+      { id: 21, name: "Nước Ép Cam Tươi", price: 35000, category: "drinks", image: "https://images.unsplash.com/photo-1600271886742-f049cd451bba?auto=format&fit=crop&w=600&q=80" },
+      { id: 22, name: "Nước Ép Dưa Hấu", price: 30000, category: "drinks", image: "https://images.unsplash.com/photo-1587049352851-8d4e89133924?auto=format&fit=crop&w=600&q=80" },
+      { id: 23, name: "Nước Ép Ổi", price: 30000, category: "drinks", image: "https://images.unsplash.com/photo-1603569283847-aa295f0d016a?auto=format&fit=crop&w=600&q=80" },
+      { id: 24, name: "Nước Chanh Dây", price: 30000, category: "drinks", image: "https://images.unsplash.com/photo-1513558161293-cdaf765edfd7?auto=format&fit=crop&w=600&q=80" },
+      { id: 25, name: "Soda Chanh", price: 30000, category: "drinks", image: "https://images.unsplash.com/photo-1513558161293-cdaf765edfd7?auto=format&fit=crop&w=600&q=80" },
+      { id: 26, name: "Coca-Cola", price: 20000, category: "drinks", image: "https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=600&q=80" },
+      { id: 27, name: "Nước Suối", price: 15000, category: "drinks", image: "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?auto=format&fit=crop&w=600&q=80" },
+      { id: 28, name: "Lẩu Thái Hải Sản", price: 289000, category: "hotpot", bestSeller: true, description: "Nồi lẩu chua cay hải sản, phù hợp 2–3 người.", image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" },
+      { id: 29, name: "Lẩu Gà Lá É", price: 249000, category: "hotpot", description: "Nồi lẩu gà lá é thơm cay, phù hợp 2–3 người.", image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" },
+      { id: 30, name: "Lẩu Bò Nhúng Dấm", price: 299000, category: "hotpot", description: "Bò nhúng nước dấm thanh vị, phù hợp 2–3 người.", image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80" },
+      { id: 31, name: "Lẩu Riêu Cua Bắp Bò", price: 289000, category: "hotpot", description: "Riêu cua đồng, bắp bò và rau ăn kèm.", image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" },
+      { id: 32, name: "Lẩu Nấm Thập Cẩm", price: 239000, category: "hotpot", description: "Nấm tươi nhiều loại với nước dùng thanh ngọt.", image: "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=600&q=80" },
+      { id: 33, name: "Lẩu Cá Kèo Lá Giang", price: 269000, category: "hotpot", description: "Cá kèo tươi nấu lá giang chua dịu.", image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" },
+      { id: 34, name: "Lẩu Mắm Miền Tây", price: 299000, category: "hotpot", description: "Nước lẩu mắm đậm vị, ăn cùng rau miền Tây.", image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" },
+      { id: 35, name: "Lẩu Gà Ớt Hiểm", price: 269000, category: "hotpot", description: "Gà hầm ớt hiểm cay thơm, phù hợp 2–3 người.", image: "https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=600&q=80" },
+      { id: 36, name: "Lẩu Hải Sản Chua Cay", price: 319000, category: "hotpot", description: "Tôm, mực và cá cùng nước lẩu chua cay.", image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" },
+      { id: 37, name: "Lẩu Chay Rau Nấm", price: 229000, category: "hotpot", description: "Rau củ và nấm tươi trong nước dùng chay.", image: "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=600&q=80" },
+      { id: 38, name: "Rau Muống Xào Tỏi", price: 45000, category: "vegetables", bestSeller: true, image: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80" },
+      { id: 39, name: "Cải Thìa Xào Nấm", price: 55000, category: "vegetables", image: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80" },
+      { id: 40, name: "Bông Cải Xào Dầu Hào", price: 65000, category: "vegetables", image: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80" },
+      { id: 41, name: "Đậu Que Xào Tỏi", price: 50000, category: "vegetables", image: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80" },
+      { id: 42, name: "Rau Củ Xào Thập Cẩm", price: 55000, category: "vegetables", image: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80" }
     ];
 
     let activeMenuFilter = 'all';
     let menuSearchQuery = '';
 
     let cart = {};
-    let batchLocked = false;
     let paidBanner = false;
     let paymentMessage = '';
     let orders = [];
@@ -887,6 +923,7 @@
     ];
     let logs = [];
     let sharedKitchenRunning = false;
+    let orderSubmissionInProgress = false;
     let sharedKitchenChefCount = 3;
     let sharedKitchenActiveCount = 0;
     let sharedKitchenCounts = { waiting: 0, cooking: 0, done: 0, total: 0 };
@@ -899,7 +936,6 @@
         const saved = JSON.parse(localStorage.getItem(ORDER_STATE_KEY) || 'null');
         if (!saved || typeof saved !== 'object') return;
         if (saved.cart && typeof saved.cart === 'object') cart = saved.cart;
-        if (typeof saved.batchLocked === 'boolean') batchLocked = saved.batchLocked;
         if (typeof saved.paidBanner === 'boolean') paidBanner = saved.paidBanner;
         if (Array.isArray(saved.orders)) orders = saved.orders;
         if (Number.isInteger(saved.orderSeq) && saved.orderSeq > 0) orderSeq = saved.orderSeq;
@@ -913,7 +949,7 @@
     function saveOrderState() {
       if (document.body.dataset.adminMode === 'true') return;
       localStorage.setItem(ORDER_STATE_KEY, JSON.stringify({
-        cart, batchLocked, paidBanner, orders, orderSeq, chefs, logs
+        cart, paidBanner, orders, orderSeq, chefs, logs
       }));
     }
 
@@ -1052,7 +1088,6 @@
     }
 
     function updateCartQty(dishId, delta) {
-      if (batchLocked) return;
       paidBanner = false;
       const current = cart[dishId] || 0;
       const next = current + delta;
@@ -1097,8 +1132,8 @@
         ? '<div class="menu-empty">Không tìm thấy món phù hợp.</div>'
         : visibleItems.map(item => {
           const qty = cart[item.id] || 0;
-          const disablePlus = batchLocked || qty >= MAX_QTY_PER_DISH;
-          const disableMinus = batchLocked || qty === 0;
+          const disablePlus = orderSubmissionInProgress || qty >= MAX_QTY_PER_DISH;
+          const disableMinus = orderSubmissionInProgress || qty === 0;
           const itemTag = item.people
             ? `<span class="dish-tag combo">Combo ${item.people} người</span>`
             : item.bestSeller ? '<span class="dish-tag">Best seller</span>' : '';
@@ -1128,7 +1163,7 @@
 
     async function submitOrder() {
       const entries = Object.entries(cart);
-      if (entries.length === 0 || batchLocked) return;
+      if (entries.length === 0 || orderSubmissionInProgress || sharedKitchenRunning) return;
 
       const orderIds = entries.map(() => createOrderId());
       const requestedItems = entries.map(([dishId, qty], index) => {
@@ -1142,6 +1177,8 @@
           tableSessionId: currentTableSessionId
         };
       });
+      orderSubmissionInProgress = true;
+      renderAll();
       try {
         const response = await fetch('/api/customer/orders', {
           method: 'POST',
@@ -1161,6 +1198,9 @@
       } catch (error) {
         alert('Không kết nối được với nhà bếp. Vui lòng thử lại.');
         return;
+      } finally {
+        orderSubmissionInProgress = false;
+        renderAll();
       }
 
       paidBanner = false;
@@ -1180,7 +1220,6 @@
         });
       });
       cart = {};
-      batchLocked = true;
       addLog(`Khách hàng đã gửi ${entries.reduce((sum, [, qty]) => sum + Number(qty), 0)} món mới. Đơn đang chờ bếp nhận.`);
       renderAll();
     }
@@ -1234,7 +1273,6 @@
       const removed = orders[idx];
       orders.splice(idx, 1);
       addLog(`Khách hàng đã hủy món ${removed.name} (${removed.id}).`);
-      if (orders.length === 0) batchLocked = false;
       renderAll();
     }
 
@@ -1289,7 +1327,6 @@
 
         cart = {};
         orders = [];
-        batchLocked = false;
         paidBanner = false;
         paymentMessage = '';
         logs = [];
@@ -1335,6 +1372,28 @@
           showPaymentModalMessage(paymentMessage);
           return;
         }
+        const paymentOrderIds = Array.isArray(payment.orderIds) ? payment.orderIds : [];
+        const invoiceItems = paymentOrderIds
+          .map(orderId => orders.find(order => order.id === orderId))
+          .filter(Boolean)
+          .map(order => ({
+            id: order.id,
+            name: order.name,
+            qty: Number(order.qty),
+            unitPriceVnd: Number(order.price),
+            amountVnd: Number(order.price) * Number(order.qty)
+          }));
+        const invoiceTotalVnd = invoiceItems.reduce((sum, item) => sum + item.amountVnd, 0);
+        if (invoiceItems.length === paymentOrderIds.length && invoiceTotalVnd === Number(payment.amountVnd)) {
+          try {
+            sessionStorage.setItem(`restaurant-paid-invoice-v1:${payment.transactionRef}`, JSON.stringify({
+              amountVnd: Number(payment.amountVnd),
+              items: invoiceItems
+            }));
+          } catch (storageError) {
+            // Payment should proceed even if browser storage is unavailable.
+          }
+        }
         clearPaymentModalMessage();
         window.location.assign(payment.paymentUrl);
       } catch (error) {
@@ -1366,10 +1425,7 @@
             const paidCount = orders.filter(order => paidOrderIds.has(order.id))
               .reduce((sum, order) => sum + order.qty, 0);
             orders = orders.filter(order => !paidOrderIds.has(order.id));
-            if (orders.length === 0) {
-              cart = {};
-              batchLocked = false;
-            }
+            if (orders.length === 0) cart = {};
             paidBanner = true;
             paymentMessage = '';
             addLog(`VNPay đã xác nhận thanh toán ${paidCount} món, giao dịch ${transactionRef}.`);
@@ -1524,10 +1580,8 @@
         alertBox.innerHTML = `<div class="alert alert-success"><i data-lucide="check-circle-2" style="width:16px;height:16px;"></i><span><strong>Thanh toán thành công!</strong> Bàn đã được trả tự động.</span></div>`;
       } else if (allCompleted) {
         alertBox.innerHTML = `<div class="alert alert-success"><i data-lucide="check-circle-2" style="width:16px;height:16px;"></i><span>Tất cả món đã hoàn thành. Vui lòng nhấn <strong>Thanh toán</strong> khi dùng bữa xong.</span></div>`;
-      } else if (batchLocked) {
-        alertBox.innerHTML = `<div class="alert alert-warning"><i data-lucide="lock" style="width:16px;height:16px;"></i><span>Đơn đang chờ bếp nhận. Sau khi bếp bắt đầu nấu, bạn không thể hủy món.</span></div>`;
       } else if (sharedKitchenRunning) {
-        alertBox.innerHTML = `<div class="alert alert-info"><i data-lucide="clock" style="width:16px;height:16px;"></i><span>Bếp đang xử lý phiên hiện tại. Vui lòng chờ phiên nấu kết thúc rồi gửi lượt mới.</span></div>`;
+        alertBox.innerHTML = `<div class="alert alert-info"><i data-lucide="clock" style="width:16px;height:16px;"></i><span>Bếp đang xử lý đơn. Bạn vẫn có thể chọn thêm món, rồi gửi khi bếp sẵn sàng.</span></div>`;
       } else {
         alertBox.innerHTML = '';
       }
@@ -1549,8 +1603,8 @@
 
       const entries = Object.entries(cart);
       const badge = document.getElementById('cartBatchStatus');
-      badge.className = batchLocked ? 'badge badge-warning' : 'badge badge-info';
-      badge.textContent = batchLocked ? 'Đã gửi bếp' : 'Đang chọn món';
+      badge.className = entries.length > 0 ? 'badge badge-info' : orders.length > 0 ? 'badge badge-warning' : 'badge badge-neutral';
+      badge.textContent = entries.length > 0 ? 'Đang chọn món' : orders.length > 0 ? 'Đơn đang xử lý' : 'Chưa có đơn';
 
       if (entries.length === 0) {
         document.getElementById('cartItemsContainer').innerHTML = `<div class="empty-state">Chưa có món nào trong lượt chọn này.</div>`;
@@ -1564,7 +1618,7 @@
           return `<div class="order-item-row"><div><div style="font-weight:500;">${dish.name}</div><div style="font-size:12px;color:var(--text-secondary);">SL: ${qty}</div></div><div style="font-weight:600;font-size:13px;">${formatVND(dish.price * qty)}</div></div>`;
         }).join('');
         document.getElementById('cartTotalAmount').textContent = formatVND(total);
-        document.getElementById('btnSubmitOrder').disabled = batchLocked || sharedKitchenRunning;
+        document.getElementById('btnSubmitOrder').disabled = orderSubmissionInProgress || sharedKitchenRunning;
       }
 
       const totalOrderItems = orders.reduce((sum, order) => sum + order.qty, 0);
@@ -1706,17 +1760,7 @@
             const tableOrders = await tableOrdersResponse.json();
             const paymentConfirmedFromServer = tableOrders.some(order => order.paymentStatus === 'PAID');
             orders = tableOrders.filter(order => order.paymentStatus !== 'PAID');
-            if (paymentConfirmedFromServer) {
-              paidBanner = orders.length === 0;
-              if (orders.length === 0) {
-                cart = {};
-                batchLocked = false;
-              } else {
-                batchLocked = true;
-              }
-            } else if (orders.length > 0) {
-              batchLocked = true;
-            }
+            if (paymentConfirmedFromServer) paidBanner = orders.length === 0;
           }
 
           const summaryResponse = await fetch('/api/customer/status', { cache: 'no-store' });
@@ -1768,20 +1812,14 @@
           });
           if (missingOrderIds.size > 0 && !paymentConfirmed) {
             if (orders.length === 0) {
-              cart = {};
-              batchLocked = false;
               paidBanner = false;
-              paymentMessage = 'Đơn hàng cũ không còn trên máy chủ. Đã dọn dữ liệu lưu trên trình duyệt; bạn có thể gửi đơn mới.';
+              paymentMessage = 'Một số đơn cũ không còn trên máy chủ. Các món bạn đang chọn vẫn được giữ lại.';
             } else {
               paymentMessage = 'Một số đơn cũ không còn trên máy chủ và đã được xóa khỏi danh sách.';
             }
           }
           if (paymentConfirmed) {
             paidBanner = true;
-            if (orders.length === 0) {
-              cart = {};
-              batchLocked = false;
-            }
           }
 
           const activeOrders = orders.filter(order => order.status === 'cooking');
