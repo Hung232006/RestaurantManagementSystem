@@ -31,6 +31,7 @@ public class SecurityConfig {
                 .requestMatchers("/admin/**", "/api/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
+            .csrf(csrf -> csrf.ignoringRequestMatchers("/api/customer/payments/vnpay"))
             .formLogin(form -> form
                 .loginPage("/login")
                 .loginProcessingUrl("/login")
