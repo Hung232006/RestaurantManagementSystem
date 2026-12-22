@@ -41,8 +41,10 @@ public class DiningTableApiController {
         try {
             return ResponseEntity.ok(diningTableService.startUse(
                     tableId,
-                    request == null ? null : request.reservationToken()
+                    request == null ? null : request.customerPhone()
             ));
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", e.getMessage()));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         } catch (IllegalStateException e) {
@@ -60,6 +62,14 @@ public class DiningTableApiController {
             return ResponseEntity.badRequest().body(Map.of("message", "Nhập mã bàn gồm đúng 3 chữ số."));
         }
         try {
+            String activeSessionId = diningTableService.getActiveSessionId(tableId);
+            if (activeSessionId == null
+                    || request.sessionId() != null && !activeSessionId.equals(request.sessionId())) {
+                return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                        "code", "TABLE_SESSION_EXPIRED",
+                        "message", "Phiên sử dụng bàn đã kết thúc. Vui lòng chọn bàn khác."
+                ));
+            }
             String sessionId = diningTableService.verifyAccessCodeForEntry(
                     tableId, request.sessionId(), request.accessCode());
             if (sessionId == null) {
@@ -83,7 +93,9 @@ public class DiningTableApiController {
             }
             return ResponseEntity.ok(diningTableService.reserve(
                     tableId,
-                    request.appointmentAtMillis()
+                    request.appointmentAtMillis(),
+                    request.customerName(),
+                    request.customerPhone()
             ));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
@@ -135,12 +147,12 @@ public class DiningTableApiController {
         return tables;
     }
 
-    public record TableUseRequest(String reservationToken) {
+    public record TableUseRequest(String customerPhone) {
     }
 
     public record TableAccessRequest(String sessionId, String accessCode) {
     }
 
-    public record ReserveTableRequest(Long appointmentAtMillis) {
+    public record ReserveTableRequest(Long appointmentAtMillis, String customerName, String customerPhone) {
     }
 }

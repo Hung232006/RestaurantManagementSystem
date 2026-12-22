@@ -28,7 +28,7 @@ public class KitchenController {
         materializeCsrfToken(request);
         model.addAttribute("showAdmin", authentication != null && authentication.getAuthorities().stream()
                 .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority())));
-        model.addAttribute("showPublicApprovals", true);
+        model.addAttribute("showPublicApprovals", false);
         return "tables";
     }
 
