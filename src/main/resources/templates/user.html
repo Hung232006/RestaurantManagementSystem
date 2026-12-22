@@ -598,7 +598,7 @@
 
         <div class="panel" style="margin-bottom:18px;" th:if="${tableId != null}">
             <div class="panel-body" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-                <div><strong id="currentTableLabel" th:text="|Bàn ${tableId}|">Bàn</strong><span style="color:var(--text-secondary);"> · Thời gian sử dụng </span><strong id="tableUseTimer">00:00:00</strong></div>
+                <div><strong id="currentTableLabel" th:text="${'Bàn ' + tableId}">Bàn</strong><span style="color:var(--text-secondary);"> · Thời gian sử dụng </span><strong id="tableUseTimer">00:00:00</strong></div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                     <a class="btn btn-secondary btn-sm" href="/" style="text-decoration:none;">Quay lại chọn bàn</a>
                     <button class="btn btn-danger btn-sm" id="btnRequestTableUnlock" onclick="requestCurrentTableUnlock()">Yêu cầu trả bàn khi dùng xong</button>
