@@ -118,6 +118,7 @@
     const adminMode = document.body.dataset.adminMode === 'true';
     const showApprovalPanel = document.getElementById('unlockRequests') !== null;
     const reservationTokenKey = tableId => `restaurant-table-reservation-${tableId}`;
+    const activeTableSessionKey = tableId => `restaurant-active-table-session-v1:${tableId}`;
     let selectedReservationTableId = null;
     let lastTables = [];
     const openingTables = new Set();
@@ -151,6 +152,13 @@
     function renderTable(table) {
       const cssStatus = table.status === 'RESERVED' ? 'reserved' : table.status === 'IN_USE' ? 'in-use' : 'free';
       const reservationToken = localStorage.getItem(reservationTokenKey(table.id));
+      const storedSessionId = localStorage.getItem(activeTableSessionKey(table.id));
+      const sessionKnown = table.status !== 'IN_USE' || typeof table.sessionId === 'string';
+      const activeSessionId = !adminMode && table.status === 'IN_USE' && storedSessionId === table.sessionId
+        ? storedSessionId : null;
+      if (storedSessionId && sessionKnown && !activeSessionId) {
+        localStorage.removeItem(activeTableSessionKey(table.id));
+      }
       const opening = openingTables.has(table.id);
       let detail = 'Sẵn sàng đón khách.';
       if (table.status === 'RESERVED') detail = `Đã hẹn lúc ${formatDateTime(table.reservationAtMillis)}. Bàn tự trống nếu chưa nhận sau 10 giây.`;
@@ -161,12 +169,14 @@
         actions = `<button class="btn btn-primary" ${opening ? 'disabled' : ''} onclick="startTableUse(${table.id}, this)">${opening ? 'Đang mở bàn…' : 'Mở bàn & gọi món'}</button>
           <button class="btn" onclick="openReservationModal(${table.id})">Đặt trước</button>`;
       } else if (!adminMode) {
+        const resumeAction = activeSessionId
+          ? `<button class="btn btn-primary" onclick="resumeTableUse(${table.id}, '${activeSessionId}')">Quay lại bàn</button>` : '';
         const ownerAction = table.status === 'RESERVED' && reservationToken
           ? `<button class="btn" ${opening ? 'disabled' : ''} onclick="startTableUse(${table.id}, this)">${opening ? 'Đang mở bàn…' : 'Mở bàn & gọi món'}</button>` : '';
         const requestAction = table.unlockRequestPending
           ? `<button class="btn btn-request" disabled>Đã gửi yêu cầu</button>`
           : `<button class="btn btn-request" onclick="requestUnlock(${table.id})">Yêu cầu trả bàn</button>`;
-        actions = `${ownerAction}${requestAction}`;
+        actions = `${resumeAction}${ownerAction}${requestAction}`;
       }
 
       const invoiceDetail = Number(table.invoiceOrderCount || 0) > 0
@@ -187,10 +197,29 @@
           startTableUse(tableId);
           return;
         }
+        const activeSessionId = localStorage.getItem(activeTableSessionKey(tableId));
+        if (table.status === 'IN_USE' && activeSessionId === table.sessionId) {
+          resumeTableUse(tableId, activeSessionId);
+          return;
+        }
         showAlert(`Bàn ${tableId} đang ${table.status === 'RESERVED' ? 'được đặt' : 'được sử dụng'}, không thể nhận bàn lúc này.`);
         return;
       }
       if (!adminMode) startTableUse(tableId);
+    }
+
+    function resumeTableUse(tableId, sessionId) {
+      const table = lastTables.find(item => item.id === tableId);
+      if (!table || table.status !== 'IN_USE' || table.sessionId !== sessionId) {
+        localStorage.removeItem(activeTableSessionKey(tableId));
+        showAlert(`Phiên của Bàn ${tableId} đã kết thúc. Vui lòng chọn bàn đang trống.`);
+        refreshTables();
+        return;
+      }
+      const orderUrl = new URL('/user.html', window.location.origin);
+      orderUrl.searchParams.set('tableId', String(tableId));
+      orderUrl.searchParams.set('sessionId', sessionId);
+      window.location.assign(orderUrl.toString());
     }
 
     async function startTableUse(tableId, button = null) {
@@ -217,6 +246,7 @@
           throw new Error('Máy chủ chưa trả về phiên bàn. Hãy thử nhận bàn lại.');
         }
         localStorage.removeItem(reservationTokenKey(tableId));
+        localStorage.setItem(activeTableSessionKey(tableId), result.sessionId);
         const orderUrl = new URL('/user.html', window.location.origin);
         orderUrl.searchParams.set('tableId', String(tableId));
         orderUrl.searchParams.set('sessionId', result.sessionId);
