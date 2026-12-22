@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -29,7 +30,7 @@ public class DiningTableApiController {
 
     @GetMapping
     public List<Map<String, Object>> listTables() {
-        return withInvoices(diningTableService.getTables());
+        return withoutSessionIds(diningTableService.getTables());
     }
 
     @PostMapping("/{tableId}/use")
@@ -46,6 +47,28 @@ public class DiningTableApiController {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         } catch (IllegalStateException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/{tableId}/access")
+    public ResponseEntity<?> verifyTableAccess(
+            @PathVariable int tableId,
+            @RequestBody TableAccessRequest request
+    ) {
+        if (request == null || request.accessCode() == null
+                || !request.accessCode().matches("\\d{3}")) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Nhập mã bàn gồm đúng 3 chữ số."));
+        }
+        try {
+            String sessionId = diningTableService.verifyAccessCodeForEntry(
+                    tableId, request.sessionId(), request.accessCode());
+            if (sessionId == null) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("message", "Mã bàn không đúng hoặc đã tạm khóa. Hãy thử lại sau."));
+            }
+            return ResponseEntity.ok(Map.of("verified", true, "sessionId", sessionId));
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(Map.of("message", exception.getMessage()));
         }
     }
 
@@ -70,8 +93,16 @@ public class DiningTableApiController {
     }
 
     @PostMapping("/{tableId}/unlock-requests")
-    public ResponseEntity<?> requestUnlock(@PathVariable int tableId) {
+    public ResponseEntity<?> requestUnlock(
+            @PathVariable int tableId,
+            @RequestParam String sessionId,
+            @RequestHeader(name = "X-Table-Access-Code", required = false) String accessCode
+    ) {
         try {
+            if (!diningTableService.verifyAccessCode(tableId, sessionId, accessCode)) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("message", "Mã bàn không hợp lệ hoặc phiên bàn đã kết thúc."));
+            }
             return ResponseEntity.ok(diningTableService.requestUnlock(tableId));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
@@ -83,12 +114,13 @@ public class DiningTableApiController {
     @GetMapping("/{tableId}/orders")
     public ResponseEntity<?> tableOrders(
             @PathVariable int tableId,
-            @RequestParam String sessionId
+            @RequestParam String sessionId,
+            @RequestHeader(name = "X-Table-Access-Code", required = false) String accessCode
     ) {
         try {
-            if (!diningTableService.isActiveSession(tableId, sessionId)) {
+            if (!diningTableService.verifyAccessCode(tableId, sessionId, accessCode)) {
                 return ResponseEntity.status(HttpStatus.CONFLICT)
-                        .body(Map.of("message", "Bàn này không còn thuộc phiên sử dụng hiện tại."));
+                        .body(Map.of("message", "Mã bàn không hợp lệ hoặc phiên bàn đã kết thúc."));
             }
             return ResponseEntity.ok(kitchenService.getTableOrderSummaries(tableId, sessionId));
         } catch (IllegalArgumentException e) {
@@ -96,26 +128,17 @@ public class DiningTableApiController {
         }
     }
 
-    private List<Map<String, Object>> withInvoices(List<Map<String, Object>> tables) {
+    private List<Map<String, Object>> withoutSessionIds(List<Map<String, Object>> tables) {
         for (Map<String, Object> table : tables) {
-            Integer tableId = (Integer) table.get("id");
-            String sessionId = diningTableService.getActiveSessionId(tableId);
-            List<Map<String, Object>> orders = sessionId == null
-                    ? List.of() : kitchenService.getTableOrderSummaries(tableId, sessionId);
-            long totalVnd = orders.stream()
-                    .filter(order -> "UNPAID".equals(order.get("paymentStatus")))
-                    .mapToLong(order -> ((Number) order.get("price")).longValue()
-                            * ((Number) order.get("qty")).longValue())
-                    .sum();
-            table.put("invoiceOrderCount", orders.stream()
-                    .filter(order -> "UNPAID".equals(order.get("paymentStatus"))).count());
-            table.put("invoiceTotalVnd", totalVnd);
             table.remove("sessionId");
         }
         return tables;
     }
 
     public record TableUseRequest(String reservationToken) {
+    }
+
+    public record TableAccessRequest(String sessionId, String accessCode) {
     }
 
     public record ReserveTableRequest(Long appointmentAtMillis) {

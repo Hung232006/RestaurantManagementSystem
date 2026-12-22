@@ -127,6 +127,7 @@
     const showApprovalPanel = document.getElementById('unlockRequests') !== null;
     const reservationTokenKey = tableId => `restaurant-table-reservation-${tableId}`;
     const activeTableSessionKey = tableId => `restaurant-active-table-session-v1:${tableId}`;
+    const tableEntryCodeKey = (tableId, sessionId) => `restaurant-table-entry-code-v1:${tableId}:${sessionId}`;
     let selectedReservationTableId = null;
     let lastTables = [];
     const openingTables = new Set();
@@ -170,28 +171,28 @@
       const opening = openingTables.has(table.id);
       let detail = 'Sẵn sàng đón khách.';
       if (table.status === 'RESERVED') detail = `Đã hẹn lúc ${formatDateTime(table.reservationAtMillis)}. Bàn tự trống nếu chưa nhận sau 10 giây.`;
-      if (table.status === 'IN_USE') detail = `Đang sử dụng ${formatDuration(table.elapsedSeconds)}. Hóa đơn: ${Number(table.invoiceTotalVnd || 0).toLocaleString('vi-VN')} ₫.`;
+      if (table.status === 'IN_USE') detail = `Đang sử dụng ${formatDuration(table.elapsedSeconds)}.`;
 
       let actions = '';
       if (table.status === 'FREE') {
         actions = `<button class="btn btn-primary" ${opening ? 'disabled' : ''} onclick="startTableUse(${table.id}, this)">${opening ? 'Đang mở bàn…' : 'Mở bàn & gọi món'}</button>
           <button class="btn" onclick="openReservationModal(${table.id})">Đặt trước</button>`;
       } else if (!adminMode) {
-        const resumeAction = activeSessionId
-          ? `<button class="btn btn-primary" onclick="resumeTableUse(${table.id}, '${activeSessionId}')">Quay lại bàn</button>` : '';
+        const resumeAction = table.status === 'IN_USE'
+          ? `<button class="btn btn-primary" onclick="resumeTableUse(${table.id})">${activeSessionId ? 'Quay lại bàn' : 'Vào bàn bằng mã'}</button>` : '';
         const ownerAction = table.status === 'RESERVED' && reservationToken
           ? `<button class="btn" ${opening ? 'disabled' : ''} onclick="startTableUse(${table.id}, this)">${opening ? 'Đang mở bàn…' : 'Mở bàn & gọi món'}</button>` : '';
-        const requestAction = table.unlockRequestPending
-          ? `<button class="btn btn-request" disabled>Đã gửi yêu cầu</button>`
-          : `<button class="btn btn-request" onclick="requestUnlock(${table.id})">Yêu cầu trả bàn</button>`;
+        const requestAction = activeSessionId
+          ? table.unlockRequestPending
+            ? `<button class="btn btn-request" disabled>Đã gửi yêu cầu</button>`
+            : `<button class="btn btn-request" onclick="requestUnlock(${table.id})">Yêu cầu trả bàn</button>`
+          : '';
         actions = `${resumeAction}${ownerAction}${requestAction}`;
       }
 
-      const invoiceDetail = Number(table.invoiceOrderCount || 0) > 0
-        ? `<div style="margin-top:6px">${table.invoiceOrderCount} nhóm món · ${Number(table.invoiceTotalVnd).toLocaleString('vi-VN')} ₫</div>` : '';
       return `<article class="table-card ${cssStatus}" onclick="onTableCardClick(${table.id})">
         <div class="card-top"><span class="table-name">Bàn ${table.id}</span><span class="status ${cssStatus}">${statusLabel(table.status)}</span></div>
-        <div class="table-detail">${detail}${invoiceDetail}${table.unlockRequestPending ? '<div style="margin-top:6px;color:#a13434;font-weight:600">Có yêu cầu trả bàn đang chờ</div>' : ''}</div>
+        <div class="table-detail">${detail}${table.unlockRequestPending ? '<div style="margin-top:6px;color:#a13434;font-weight:600">Có yêu cầu trả bàn đang chờ</div>' : ''}</div>
         <div class="card-actions" onclick="event.stopPropagation()">${actions}</div>
       </article>`;
     }
@@ -205,9 +206,8 @@
           startTableUse(tableId);
           return;
         }
-        const activeSessionId = localStorage.getItem(activeTableSessionKey(tableId));
-        if (table.status === 'IN_USE' && activeSessionId) {
-          resumeTableUse(tableId, activeSessionId);
+        if (table.status === 'IN_USE') {
+          resumeTableUse(tableId);
           return;
         }
         showAlert(`Bàn ${tableId} đang ${table.status === 'RESERVED' ? 'được đặt' : 'được sử dụng'}, không thể nhận bàn lúc này.`);
@@ -216,7 +216,7 @@
       if (!adminMode) startTableUse(tableId);
     }
 
-    function resumeTableUse(tableId, sessionId) {
+    function resumeTableUse(tableId) {
       const table = lastTables.find(item => item.id === tableId);
       if (!table || table.status !== 'IN_USE') {
         localStorage.removeItem(activeTableSessionKey(tableId));
@@ -224,21 +224,26 @@
         refreshTables();
         return;
       }
-      fetch(`/api/tables/${tableId}/orders?sessionId=${encodeURIComponent(sessionId)}`, { cache: 'no-store' })
-        .then(response => {
-          if (response.status === 409) {
-            localStorage.removeItem(activeTableSessionKey(tableId));
-            showAlert(`Phiên của Bàn ${tableId} đã kết thúc. Vui lòng chọn bàn đang trống.`);
-            refreshTables();
-            return;
-          }
-          if (!response.ok) throw new Error('Không thể kiểm tra phiên bàn. Vui lòng thử lại.');
-          const orderUrl = new URL('/user.html', window.location.origin);
-          orderUrl.searchParams.set('tableId', String(tableId));
-          orderUrl.searchParams.set('sessionId', sessionId);
-          window.location.assign(orderUrl.toString());
-        })
-        .catch(error => showAlert(error.message || 'Không thể quay lại bàn. Vui lòng thử lại.'));
+      const accessCode = window.prompt(`Nhập mã 3 chữ số của Bàn ${tableId} để quay lại bàn:`);
+      if (accessCode === null) return;
+      if (!/^\d{3}$/.test(accessCode)) {
+        showAlert('Mã bàn phải gồm đúng 3 chữ số.');
+        return;
+      }
+      fetch(`/api/tables/${tableId}/access`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
+        body: JSON.stringify({ sessionId: null, accessCode })
+      }).then(async response => {
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || 'Mã bàn không đúng.');
+        localStorage.setItem(activeTableSessionKey(tableId), result.sessionId);
+        sessionStorage.setItem(tableEntryCodeKey(tableId, result.sessionId), accessCode);
+        const orderUrl = new URL('/user.html', window.location.origin);
+        orderUrl.searchParams.set('tableId', String(tableId));
+        orderUrl.searchParams.set('sessionId', result.sessionId);
+        window.location.assign(orderUrl.toString());
+      }).catch(error => showAlert(error.message || 'Không thể quay lại bàn. Vui lòng thử lại.'));
     }
 
     async function startTableUse(tableId, button = null) {
@@ -264,8 +269,12 @@
         if (typeof result.sessionId !== 'string' || !result.sessionId.trim()) {
           throw new Error('Máy chủ chưa trả về phiên bàn. Hãy thử nhận bàn lại.');
         }
+        if (typeof result.accessCode !== 'string' || !/^\d{3}$/.test(result.accessCode)) {
+          throw new Error('Máy chủ chưa trả về mã vào bàn hợp lệ. Hãy thử nhận bàn lại.');
+        }
         localStorage.removeItem(reservationTokenKey(tableId));
         localStorage.setItem(activeTableSessionKey(tableId), result.sessionId);
+        sessionStorage.setItem(tableEntryCodeKey(tableId, result.sessionId), result.accessCode);
         const orderUrl = new URL('/user.html', window.location.origin);
         orderUrl.searchParams.set('tableId', String(tableId));
         orderUrl.searchParams.set('sessionId', result.sessionId);
@@ -316,9 +325,20 @@
     }
 
     async function requestUnlock(tableId) {
+      const sessionId = localStorage.getItem(activeTableSessionKey(tableId));
+      if (!sessionId) {
+        showAlert('Chỉ người đang dùng bàn mới có thể gửi yêu cầu trả bàn.');
+        return;
+      }
+      const accessCode = window.prompt(`Nhập mã 3 chữ số của Bàn ${tableId} để gửi yêu cầu trả bàn:`);
+      if (accessCode === null) return;
+      if (!/^\d{3}$/.test(accessCode)) {
+        showAlert('Mã bàn phải gồm đúng 3 chữ số.');
+        return;
+      }
       try {
-        const response = await fetch(`/api/tables/${tableId}/unlock-requests`, {
-          method: 'POST', headers: { [csrfHeaderName]: csrfToken }
+        const response = await fetch(`/api/tables/${tableId}/unlock-requests?sessionId=${encodeURIComponent(sessionId)}`, {
+          method: 'POST', headers: { [csrfHeaderName]: csrfToken, 'X-Table-Access-Code': accessCode }
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.message || 'Không gửi được yêu cầu trả bàn.');

@@ -27,7 +27,7 @@ public class AdminDiningTableApiController {
     @GetMapping
     public Map<String, Object> overview() {
         return Map.of(
-                "tables", withInvoices(diningTableService.getTables()),
+                "tables", withoutSessionIds(diningTableService.getTables()),
                 "unlockRequests", diningTableService.getUnlockRequests()
         );
     }
@@ -53,20 +53,8 @@ public class AdminDiningTableApiController {
         }
     }
 
-    private java.util.List<Map<String, Object>> withInvoices(java.util.List<Map<String, Object>> tables) {
+    private java.util.List<Map<String, Object>> withoutSessionIds(java.util.List<Map<String, Object>> tables) {
         for (Map<String, Object> table : tables) {
-            Integer tableId = (Integer) table.get("id");
-            String sessionId = diningTableService.getActiveSessionId(tableId);
-            java.util.List<Map<String, Object>> orders = sessionId == null
-                    ? java.util.List.of() : kitchenService.getTableOrderSummaries(tableId, sessionId);
-            long totalVnd = orders.stream()
-                    .filter(order -> "UNPAID".equals(order.get("paymentStatus")))
-                    .mapToLong(order -> ((Number) order.get("price")).longValue()
-                            * ((Number) order.get("qty")).longValue())
-                    .sum();
-            table.put("invoiceOrderCount", orders.stream()
-                    .filter(order -> "UNPAID".equals(order.get("paymentStatus"))).count());
-            table.put("invoiceTotalVnd", totalVnd);
             table.remove("sessionId");
         }
         return tables;
