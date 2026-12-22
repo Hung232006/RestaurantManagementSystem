@@ -461,6 +461,11 @@
           z-index: 60;
         }
 
+        .table-access-backdrop {
+          background-color: var(--bg-main);
+          z-index: 100;
+        }
+
         .modal {
           background-color: var(--surface);
           border: 1px solid var(--border);
@@ -598,7 +603,11 @@
 
         <div class="panel" style="margin-bottom:18px;" th:if="${tableId != null}">
             <div class="panel-body" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-                <div><strong id="currentTableLabel" th:text="${'Bàn ' + tableId}">Bàn</strong><span style="color:var(--text-secondary);"> · Thời gian sử dụng </span><strong id="tableUseTimer">00:00:00</strong></div>
+                <div>
+                    <strong id="currentTableLabel" th:text="${'Bàn ' + tableId}">Bàn</strong>
+                    <span style="color:var(--text-secondary);"> · Thời gian sử dụng </span><strong id="tableUseTimer">00:00:00</strong>
+                    <span style="margin-left:10px;color:var(--text-secondary);">· Mã vào bàn </span><strong id="tableAccessCodeDisplay">•••</strong>
+                </div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                     <a class="btn btn-secondary btn-sm" href="/" style="text-decoration:none;">Quay lại chọn bàn</a>
                     <button class="btn btn-danger btn-sm" id="btnRequestTableUnlock" onclick="requestCurrentTableUnlock()">Yêu cầu trả bàn khi dùng xong</button>
@@ -762,6 +771,18 @@
     </section>
 </main>
 
+<div id="tableAccessModal" class="modal-backdrop table-access-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tableAccessTitle" th:if="${tableId != null}">
+    <form class="modal" onsubmit="submitTableAccessCode(event)">
+        <h2 id="tableAccessTitle">Nhập mã vào bàn</h2>
+        <p id="tableAccessPrompt">Nhập mã 3 chữ số để xem thực đơn và hóa đơn của bàn này.</p>
+        <label class="field">Mã bàn
+            <input id="tableAccessCodeInput" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="3" pattern="[0-9]{3}" required />
+        </label>
+        <div id="tableAccessError" class="alert alert-warning hidden" role="alert"></div>
+        <div class="modal-actions"><button class="btn btn-primary" id="tableAccessSubmit" type="submit">Vào bàn</button></div>
+    </form>
+</div>
+
 <!-- PAYMENT MODAL -->
 <div id="paymentModal" class="modal-backdrop hidden">
     <div class="modal">
@@ -792,6 +813,12 @@
     const csrfToken = document.querySelector('meta[name="_csrf"]').content;
     const currentTableId = Number(document.body.dataset.tableId || 0);
     const currentTableSessionId = document.body.dataset.tableSessionId || '';
+    const tableEntryCodeStorageKey = `restaurant-table-entry-code-v1:${currentTableId}:${currentTableSessionId}`;
+    let initialTableEntryCode = currentTableId > 0
+      ? sessionStorage.getItem(tableEntryCodeStorageKey) : null;
+    if (currentTableId > 0) sessionStorage.removeItem(tableEntryCodeStorageKey);
+    let tableAccessCode = '';
+    let tableAccessGranted = document.body.dataset.adminMode === 'true';
     if (currentTableId > 0 && currentTableSessionId) {
       localStorage.setItem(`restaurant-active-table-session-v1:${currentTableId}`, currentTableSessionId);
     }
@@ -893,7 +920,8 @@
       try {
         const response = await fetch(`/api/tables/${currentTableId}/unlock-requests`, {
           method: 'POST',
-          headers: { [csrfHeaderName]: csrfToken }
+          headers: { [csrfHeaderName]: csrfToken, 'X-Table-Access-Code': tableAccessCode },
+          body: new URLSearchParams({ sessionId: currentTableSessionId })
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.message || 'Không gửi được yêu cầu trả bàn.');
@@ -902,6 +930,70 @@
       } catch (error) {
         if (button) button.disabled = false;
         alert(error.message);
+      }
+    }
+
+    async function verifyTableAccessCode(code) {
+      const response = await fetch(`/api/tables/${currentTableId}/access`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
+        body: JSON.stringify({ sessionId: currentTableSessionId, accessCode: code })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message || 'Mã bàn không chính xác.');
+
+      tableAccessCode = code;
+      tableAccessGranted = true;
+      document.getElementById('tableAccessCodeDisplay').textContent = code;
+      document.getElementById('tableAccessModal').classList.add('hidden');
+      await pollSharedKitchen();
+    }
+
+    async function submitTableAccessCode(event) {
+      event.preventDefault();
+      const input = document.getElementById('tableAccessCodeInput');
+      const button = document.getElementById('tableAccessSubmit');
+      const errorBox = document.getElementById('tableAccessError');
+      const code = input.value.trim();
+      errorBox.classList.add('hidden');
+      if (!/^\d{3}$/.test(code)) {
+        errorBox.textContent = 'Mã bàn phải gồm đúng 3 chữ số.';
+        errorBox.classList.remove('hidden');
+        return;
+      }
+      button.disabled = true;
+      try {
+        await verifyTableAccessCode(code);
+      } catch (error) {
+        errorBox.textContent = error.message || 'Mã bàn không chính xác.';
+        errorBox.classList.remove('hidden');
+        input.select();
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function initializeTableAccess() {
+      if (tableAccessGranted || currentTableId < 1) return;
+      document.getElementById('tableAccessModal').classList.remove('hidden');
+      const input = document.getElementById('tableAccessCodeInput');
+      const pendingEntryCode = initialTableEntryCode
+        || sessionStorage.getItem(tableEntryCodeStorageKey);
+      if (pendingEntryCode) {
+        input.value = pendingEntryCode;
+        initialTableEntryCode = null;
+        sessionStorage.removeItem(tableEntryCodeStorageKey);
+        try {
+          await verifyTableAccessCode(pendingEntryCode);
+        } catch (error) {
+          const errorBox = document.getElementById('tableAccessError');
+          errorBox.textContent = error.message || 'Không thể xác minh mã bàn.';
+          errorBox.classList.remove('hidden');
+          input.value = '';
+          input.focus();
+        }
+      } else {
+        input.focus();
       }
     }
 
@@ -952,7 +1044,7 @@
       try {
         const response = await fetch('/api/customer/orders', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
+          headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken, 'X-Table-Access-Code': tableAccessCode },
           body: JSON.stringify(requestedItems)
         });
         if (!response.ok) {
@@ -1027,7 +1119,7 @@
       try {
         const response = await fetch(`/api/customer/orders/${encodeURIComponent(orderId)}?tableId=${currentTableId}&sessionId=${encodeURIComponent(currentTableSessionId)}`, {
           method: 'DELETE',
-          headers: { [csrfHeaderName]: csrfToken }
+          headers: { [csrfHeaderName]: csrfToken, 'X-Table-Access-Code': tableAccessCode }
         });
         if (!response.ok) {
           const error = await response.json().catch(() => ({}));
@@ -1162,7 +1254,7 @@
       try {
         const response = await fetch('/api/customer/payments/vnpay', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
+          headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken, 'X-Table-Access-Code': tableAccessCode },
           body: JSON.stringify({ orderIds, tableId: currentTableId, tableSessionId: currentTableSessionId })
         });
         const payment = await response.json().catch(() => ({}));
@@ -1541,6 +1633,7 @@
     async function pollSharedKitchen() {
       try {
         const adminMode = document.body.dataset.adminMode === 'true';
+        if (!adminMode && !tableAccessGranted) return;
         if (!adminMode) {
           if (currentTableId < 1 || !currentTableSessionId) {
             window.location.replace('/');
@@ -1566,7 +1659,7 @@
 
           const tableOrdersResponse = await fetch(
             `/api/tables/${currentTableId}/orders?sessionId=${encodeURIComponent(currentTableSessionId)}`,
-            { cache: 'no-store' }
+            { cache: 'no-store', headers: { 'X-Table-Access-Code': tableAccessCode } }
           );
           if (tableOrdersResponse.status === 409) {
             window.location.replace('/');
@@ -1598,7 +1691,9 @@
           }
           const statusResults = await Promise.all(orders.map(async order => {
             try {
-              const response = await fetch(`/api/customer/orders/${encodeURIComponent(order.id)}?tableId=${currentTableId}&sessionId=${encodeURIComponent(currentTableSessionId)}`, { cache: 'no-store' });
+              const response = await fetch(`/api/customer/orders/${encodeURIComponent(order.id)}?tableId=${currentTableId}&sessionId=${encodeURIComponent(currentTableSessionId)}`, {
+                cache: 'no-store', headers: { 'X-Table-Access-Code': tableAccessCode }
+              });
               if (!response.ok) return [order.id, null];
               return [order.id, await response.json()];
             } catch (error) {
@@ -1761,7 +1856,17 @@
     addLog("Hệ thống sẵn sàng: 3 đầu bếp, tối đa 5 món đồng thời/đầu bếp, tích hợp tổng tiền & thanh toán hóa đơn.");
     renderAll();
     if (document.body.dataset.adminMode === 'true') switchTab('admin');
+    window.addEventListener('pagehide', () => {
+      if (document.body.dataset.adminMode !== 'true') {
+        tableAccessGranted = false;
+        tableAccessCode = '';
+      }
+    });
+    window.addEventListener('pageshow', event => {
+      if (event.persisted && document.body.dataset.adminMode !== 'true') initializeTableAccess();
+    });
     handlePaymentReturn();
+    initializeTableAccess();
     pollSharedKitchen();
     setInterval(pollSharedKitchen, 1000);
     refreshMonthlyRevenue();

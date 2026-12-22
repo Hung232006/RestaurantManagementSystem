@@ -5,6 +5,7 @@ import com.example.restaurantmanagementsystem.payment.dto.VnPayCreateRequest;
 import com.example.restaurantmanagementsystem.payment.service.VnPayPaymentService;
 import com.example.restaurantmanagementsystem.payment.service.VnPayPaymentService.CallbackResult;
 import com.example.restaurantmanagementsystem.payment.dto.VnPayResponse;
+import com.example.restaurantmanagementsystem.service.DiningTableService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -27,15 +29,22 @@ public class VnPayController {
 
     private final VnPayPaymentService paymentService;
     private final VnPayConfig config;
+    private final DiningTableService diningTableService;
 
-    public VnPayController(VnPayPaymentService paymentService, VnPayConfig config) {
+    public VnPayController(
+            VnPayPaymentService paymentService,
+            VnPayConfig config,
+            DiningTableService diningTableService
+    ) {
         this.paymentService = paymentService;
         this.config = config;
+        this.diningTableService = diningTableService;
     }
 
     @PostMapping("/customer/payments/vnpay")
     public ResponseEntity<?> createPayment(
             @RequestBody VnPayCreateRequest request,
+            @RequestHeader(name = "X-Table-Access-Code", required = false) String accessCode,
             HttpServletRequest httpRequest
     ) {
         if (!config.isConfigured()) {
@@ -45,6 +54,9 @@ public class VnPayController {
         if (request == null || request.tableId() == null || request.tableSessionId() == null
                 || request.tableSessionId().isBlank()) {
             return ResponseEntity.badRequest().body(message("Thanh toán phải thuộc hóa đơn của một bàn đang sử dụng."));
+        }
+        if (!diningTableService.verifyAccessCode(request.tableId(), request.tableSessionId(), accessCode)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(message("Mã bàn không hợp lệ hoặc phiên bàn đã kết thúc."));
         }
         try {
             VnPayResponse payment = paymentService.createPayment(

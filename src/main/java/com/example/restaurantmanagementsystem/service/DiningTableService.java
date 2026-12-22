@@ -2,13 +2,16 @@ package com.example.restaurantmanagementsystem.service;
 
 import org.springframework.stereotype.Service;
 
+import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -16,6 +19,9 @@ public class DiningTableService {
 
     public static final int TABLE_COUNT = 10;
     private static final long RESERVATION_GRACE_MILLIS = 10_000L;
+    private static final long ACCESS_CODE_LOCKOUT_MILLIS = 30_000L;
+    private static final int MAX_ACCESS_CODE_FAILURES = 5;
+    private static final SecureRandom ACCESS_CODE_RANDOM = new SecureRandom();
     private static final DateTimeFormatter VIETNAM_TIME = DateTimeFormatter
             .ofPattern("dd/MM/yyyy HH:mm")
             .withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
@@ -51,11 +57,16 @@ public class DiningTableService {
 
         table.status = TableStatus.IN_USE;
         table.activeSessionId = UUID.randomUUID().toString();
+        table.accessCode = String.format(Locale.ROOT, "%03d", ACCESS_CODE_RANDOM.nextInt(1_000));
+        table.failedAccessCodeAttempts = 0;
+        table.accessCodeLockedUntilMillis = 0;
         table.startedAtMillis = now;
         clearReservation(table);
         table.unlockRequestId = null;
         table.unlockRequestedAtMillis = null;
-        return toMap(table);
+        Map<String, Object> result = toMap(table);
+        result.put("accessCode", table.accessCode);
+        return result;
     }
 
     public synchronized Map<String, Object> reserve(int tableId, long appointmentAtMillis) {
@@ -128,6 +139,30 @@ public class DiningTableService {
         return table.status == TableStatus.IN_USE && sessionId.equals(table.activeSessionId);
     }
 
+    public synchronized boolean verifyAccessCode(int tableId, String sessionId, String accessCode) {
+        return verifyAccessCodeForEntry(tableId, sessionId, accessCode) != null;
+    }
+
+    public synchronized String verifyAccessCodeForEntry(int tableId, String sessionId, String accessCode) {
+        expireReservations(Instant.now().toEpochMilli());
+        DiningTable table = getTable(tableId);
+        long now = Instant.now().toEpochMilli();
+        if (table.status != TableStatus.IN_USE
+                || sessionId != null && !Objects.equals(table.activeSessionId, sessionId)) return null;
+        if (now < table.accessCodeLockedUntilMillis) return null;
+        if (accessCode != null && accessCode.equals(table.accessCode)) {
+            table.failedAccessCodeAttempts = 0;
+            table.accessCodeLockedUntilMillis = 0;
+            return table.activeSessionId;
+        }
+        table.failedAccessCodeAttempts++;
+        if (table.failedAccessCodeAttempts >= MAX_ACCESS_CODE_FAILURES) {
+            table.failedAccessCodeAttempts = 0;
+            table.accessCodeLockedUntilMillis = now + ACCESS_CODE_LOCKOUT_MILLIS;
+        }
+        return null;
+    }
+
     public synchronized String getActiveSessionId(int tableId) {
         DiningTable table = getTable(tableId);
         return table.status == TableStatus.IN_USE ? table.activeSessionId : null;
@@ -177,6 +212,9 @@ public class DiningTableService {
         table.status = TableStatus.FREE;
         clearReservation(table);
         table.activeSessionId = null;
+        table.accessCode = null;
+        table.failedAccessCodeAttempts = 0;
+        table.accessCodeLockedUntilMillis = 0;
         table.startedAtMillis = 0;
         table.unlockRequestId = null;
         table.unlockRequestedAtMillis = null;
@@ -194,6 +232,9 @@ public class DiningTableService {
         private String reservationToken;
         private long reservationAtMillis;
         private String activeSessionId;
+        private String accessCode;
+        private int failedAccessCodeAttempts;
+        private long accessCodeLockedUntilMillis;
         private long startedAtMillis;
         private Long unlockRequestId;
         private Long unlockRequestedAtMillis;

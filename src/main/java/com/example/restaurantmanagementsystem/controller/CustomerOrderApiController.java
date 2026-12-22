@@ -21,17 +21,20 @@ public class CustomerOrderApiController {
 
     // Nhận danh sách món khi khách gửi đơn hoặc bấm "+ Thêm 12 món giả lập"
     @PostMapping
-    public ResponseEntity<?> addOrders(@RequestBody List<CustomerOrderItemRequest> items) {
+    public ResponseEntity<?> addOrders(
+            @RequestBody List<CustomerOrderItemRequest> items,
+            @RequestHeader(name = "X-Table-Access-Code", required = false) String accessCode
+    ) {
         try {
             if (items == null || items.isEmpty() || items.stream().anyMatch(item -> item == null
                     || item.tableId() == null || item.tableSessionId() == null || item.tableSessionId().isBlank())) {
                 throw new IllegalArgumentException("Mỗi đơn hàng phải gắn với một bàn đang sử dụng.");
             }
             CustomerOrderItemRequest firstItem = items.get(0);
-            if (!diningTableService.isActiveSession(firstItem.tableId(), firstItem.tableSessionId())) {
+            if (!diningTableService.verifyAccessCode(firstItem.tableId(), firstItem.tableSessionId(), accessCode)) {
                 return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT).body(Map.of(
                         "code", "TABLE_SESSION_EXPIRED",
-                        "message", "Phiên bàn đã hết hạn hoặc bàn đã được mở lại. Vui lòng quay lại trang chọn bàn."
+                        "message", "Mã bàn không hợp lệ hoặc phiên bàn đã kết thúc. Vui lòng quay lại trang chọn bàn."
                 ));
             }
             return ResponseEntity.ok(kitchenService.addCustomerOrder(items));
@@ -48,8 +51,13 @@ public class CustomerOrderApiController {
     public ResponseEntity<?> cancelOrder(
             @PathVariable String orderId,
             @RequestParam Integer tableId,
-            @RequestParam String sessionId
+            @RequestParam String sessionId,
+            @RequestHeader(name = "X-Table-Access-Code", required = false) String accessCode
     ) {
+        if (!diningTableService.verifyAccessCode(tableId, sessionId, accessCode)) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Mã bàn không hợp lệ hoặc phiên bàn đã kết thúc."));
+        }
         boolean canceled = kitchenService.cancelCustomerOrder(orderId, tableId, sessionId);
         if (!canceled) {
             return ResponseEntity.badRequest().body(Map.of("message", "Không thể hủy món sau khi bếp đã bắt đầu nấu."));
@@ -62,12 +70,13 @@ public class CustomerOrderApiController {
     public ResponseEntity<?> getOrderStatus(
             @PathVariable String orderId,
             @RequestParam Integer tableId,
-            @RequestParam String sessionId
+            @RequestParam String sessionId,
+            @RequestHeader(name = "X-Table-Access-Code", required = false) String accessCode
     ) {
         try {
-            if (!diningTableService.isActiveSession(tableId, sessionId)) {
+            if (!diningTableService.verifyAccessCode(tableId, sessionId, accessCode)) {
                 return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT)
-                        .body(Map.of("message", "Bàn không còn thuộc phiên sử dụng hiện tại."));
+                        .body(Map.of("message", "Mã bàn không hợp lệ hoặc phiên bàn đã kết thúc."));
             }
             Map<String, Object> status = kitchenService.getCustomerOrderStatus(orderId);
             if (Boolean.TRUE.equals(status.get("found"))
