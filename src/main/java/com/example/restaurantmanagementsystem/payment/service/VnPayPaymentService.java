@@ -150,7 +150,12 @@ public class VnPayPaymentService {
                     transaction.tableSessionId,
                     transaction.paidAt
             ));
-            kitchenService.markCustomerOrdersPaid(transaction.orderIds);
+            if (transaction.tableId != null && transaction.tableSessionId != null) {
+                kitchenService.markCustomerOrdersPaidAndReleaseTable(
+                        transaction.orderIds, transaction.tableId, transaction.tableSessionId);
+            } else {
+                kitchenService.markCustomerOrdersPaid(transaction.orderIds);
+            }
             transaction.status = PaymentStatus.PAID;
         } else {
             transaction.status = PaymentStatus.FAILED;

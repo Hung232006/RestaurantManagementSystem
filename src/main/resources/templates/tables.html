@@ -116,6 +116,8 @@
     <form class="modal" onsubmit="submitReservation(event)">
       <h2 id="reservationTitle">Đặt trước bàn</h2>
       <p id="reservationTableLabel">Bàn tự trở lại trạng thái trống nếu khách không nhận bàn trong 10 giây sau giờ hẹn.</p>
+      <label class="field">Tên khách<input id="reservationCustomerName" type="text" maxlength="100" autocomplete="name" required /></label>
+      <label class="field">Số điện thoại<input id="reservationCustomerPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="09xxxxxxxx" pattern="[0-9+() .-]{9,16}" title="Nhập số điện thoại Việt Nam gồm 10 chữ số" required /></label>
       <label class="field">Ngày và giờ<input id="appointmentAt" type="datetime-local" required /></label>
       <div class="modal-actions"><button class="btn" type="button" onclick="closeReservationModal()">Đóng</button><button class="btn btn-primary" type="submit">Xác nhận đặt bàn</button></div>
     </form>
@@ -125,7 +127,6 @@
     const csrfToken = document.querySelector('meta[name="_csrf"]').content;
     const adminMode = document.body.dataset.adminMode === 'true';
     const showApprovalPanel = document.getElementById('unlockRequests') !== null;
-    const reservationTokenKey = tableId => `restaurant-table-reservation-${tableId}`;
     const activeTableSessionKey = tableId => `restaurant-active-table-session-v1:${tableId}`;
     const tableEntryCodeKey = (tableId, sessionId) => `restaurant-table-entry-code-v1:${tableId}:${sessionId}`;
     let selectedReservationTableId = null;
@@ -160,7 +161,6 @@
 
     function renderTable(table) {
       const cssStatus = table.status === 'RESERVED' ? 'reserved' : table.status === 'IN_USE' ? 'in-use' : 'free';
-      const reservationToken = localStorage.getItem(reservationTokenKey(table.id));
       const storedSessionId = localStorage.getItem(activeTableSessionKey(table.id));
       const activeSessionId = !adminMode && table.status === 'IN_USE' && storedSessionId
         ? storedSessionId : null;
@@ -180,8 +180,8 @@
       } else if (!adminMode) {
         const resumeAction = table.status === 'IN_USE'
           ? `<button class="btn btn-primary" onclick="resumeTableUse(${table.id})">${activeSessionId ? 'Quay lại bàn' : 'Vào bàn bằng mã'}</button>` : '';
-        const ownerAction = table.status === 'RESERVED' && reservationToken
-          ? `<button class="btn" ${opening ? 'disabled' : ''} onclick="startTableUse(${table.id}, this)">${opening ? 'Đang mở bàn…' : 'Mở bàn & gọi món'}</button>` : '';
+        const ownerAction = table.status === 'RESERVED'
+          ? `<button class="btn" ${opening ? 'disabled' : ''} onclick="startTableUse(${table.id}, this)">${opening ? 'Đang xác nhận…' : 'Nhận bàn bằng số điện thoại'}</button>` : '';
         const requestAction = activeSessionId
           ? table.unlockRequestPending
             ? `<button class="btn btn-request" disabled>Đã gửi yêu cầu</button>`
@@ -201,12 +201,11 @@
       const table = lastTables.find(item => item.id === tableId);
       if (!table) return;
       if (table.status !== 'FREE') {
-        const token = localStorage.getItem(reservationTokenKey(tableId));
-        if (table.status === 'RESERVED' && token) {
+        if (table.status === 'RESERVED' && !adminMode) {
           startTableUse(tableId);
           return;
         }
-        if (table.status === 'IN_USE') {
+        if (table.status === 'IN_USE' && !adminMode) {
           resumeTableUse(tableId);
           return;
         }
@@ -247,12 +246,18 @@
     }
 
     async function startTableUse(tableId, button = null) {
+      if (adminMode) return;
       if (openingTables.has(tableId)) return;
       const table = lastTables.find(item => item.id === tableId);
-      const token = localStorage.getItem(reservationTokenKey(tableId));
-      if (table && table.status !== 'FREE' && !(table.status === 'RESERVED' && token)) {
+      if (table && table.status !== 'FREE' && table.status !== 'RESERVED') {
         showAlert(`Bàn ${tableId} đang bận, không thể sử dụng.`);
         return;
+      }
+      let customerPhone = null;
+      if (table?.status === 'RESERVED') {
+        customerPhone = window.prompt(`Nhập số điện thoại đã dùng đặt Bàn ${tableId} để nhận bàn:`);
+        if (customerPhone === null) return;
+        customerPhone = customerPhone.trim();
       }
       openingTables.add(tableId);
       if (button) {
@@ -262,7 +267,7 @@
       try {
         const response = await fetch(`/api/tables/${tableId}/use`, {
           method: 'POST', headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
-          body: JSON.stringify({ reservationToken: token })
+          body: JSON.stringify({ customerPhone })
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.message || 'Không thể nhận bàn.');
@@ -272,7 +277,6 @@
         if (typeof result.accessCode !== 'string' || !/^\d{3}$/.test(result.accessCode)) {
           throw new Error('Máy chủ chưa trả về mã vào bàn hợp lệ. Hãy thử nhận bàn lại.');
         }
-        localStorage.removeItem(reservationTokenKey(tableId));
         localStorage.setItem(activeTableSessionKey(tableId), result.sessionId);
         sessionStorage.setItem(tableEntryCodeKey(tableId, result.sessionId), result.accessCode);
         const orderUrl = new URL('/user.html', window.location.origin);
@@ -294,6 +298,8 @@
       selectedReservationTableId = tableId;
       document.getElementById('reservationTableLabel').textContent = `Bàn ${tableId}: bàn tự trống nếu chưa nhận sau 10 giây kể từ giờ hẹn.`;
       const appointment = document.getElementById('appointmentAt');
+      document.getElementById('reservationCustomerName').value = '';
+      document.getElementById('reservationCustomerPhone').value = '';
       const minimumTime = new Date(Date.now() + 60_000);
       appointment.min = new Date(minimumTime.getTime() - minimumTime.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
       document.getElementById('reservationModal').classList.remove('hidden');
@@ -310,16 +316,17 @@
       const tableId = selectedReservationTableId;
       const appointmentValue = document.getElementById('appointmentAt').value;
       const appointmentAtMillis = new Date(appointmentValue).getTime();
+      const customerName = document.getElementById('reservationCustomerName').value.trim();
+      const customerPhone = document.getElementById('reservationCustomerPhone').value.trim();
       try {
         const response = await fetch(`/api/tables/${tableId}/reservations`, {
           method: 'POST', headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
-          body: JSON.stringify({ appointmentAtMillis })
+          body: JSON.stringify({ appointmentAtMillis, customerName, customerPhone })
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.message || 'Không thể đặt bàn.');
-        localStorage.setItem(reservationTokenKey(tableId), result.reservationToken);
         closeReservationModal();
-        showAlert(`Đã đặt bàn ${tableId}. Bàn sẽ tự trống nếu chưa được nhận trong 10 giây sau giờ hẹn.`);
+        showAlert(`Đã đặt bàn ${tableId}. Khi nhận bàn, hãy nhập đúng số điện thoại đã đăng ký.`);
         await refreshTables();
       } catch (error) { showAlert(error.message); }
     }

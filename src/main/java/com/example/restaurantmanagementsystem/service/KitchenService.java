@@ -35,7 +35,9 @@ public class KitchenService {
         Map.entry("Mì Xào Hải Sản", 65_000L),
         Map.entry("Cơm Chiên Dương Châu", 50_000L),
         Map.entry("Cà Ri Gà Nước Cốt Dừa", 70_000L),
-        Map.entry("Sườn Xào Chua Ngọt", 75_000L)
+        Map.entry("Sườn Xào Chua Ngọt", 75_000L),
+        Map.entry("Combo 2 người - Bún Chả & Gỏi Cuốn", 82_000L),
+        Map.entry("Combo 3 người - Cơm Tấm, Bún Bò & Gỏi Cuốn", 145_000L)
     );
     private static final Map<String, Long> MENU_ALIASES_VND = Map.of(
         "Pho Bo", 55_000L,
@@ -299,6 +301,16 @@ public class KitchenService {
             && Objects.equals(dish.getTableSessionId(), tableSessionId));
     }
 
+    public synchronized boolean releasePaidTableSession(int tableId, String tableSessionId) {
+        if (!tableService.isActiveSession(tableId, tableSessionId)
+                || hasUnpaidOrdersForTableSession(tableId, tableSessionId)) {
+            return false;
+        }
+        if (!tableService.releasePaidSession(tableId, tableSessionId)) return false;
+        clearTableSessionOrders(tableId, tableSessionId);
+        return true;
+    }
+
     public synchronized void approveTableUnlock(int tableId, String tableSessionId, Runnable releaseTable) {
         if (hasUnpaidOrdersForTableSession(tableId, tableSessionId)) {
             throw new IllegalStateException("Bàn còn hóa đơn chưa thanh toán. Cần thanh toán trước khi mở bàn.");
@@ -340,6 +352,24 @@ public class KitchenService {
             throw new IllegalArgumentException("Danh sách đơn hàng thanh toán không hợp lệ.");
         }
 
+        if (tableId != null) {
+            List<Dish> unpaidTableDishes = dishes.stream()
+                    .filter(dish -> Objects.equals(dish.getTableId(), tableId)
+                            && Objects.equals(dish.getTableSessionId(), tableSessionId)
+                            && dish.getCustomerOrderId() != null
+                            && !dish.isCustomerOrderPaid())
+                    .toList();
+            if (unpaidTableDishes.stream().anyMatch(dish -> dish.getStatus() != Dish.Status.DONE)) {
+                throw new IllegalStateException("Chỉ có thể thanh toán sau khi tất cả món trong hóa đơn đã hoàn thành.");
+            }
+            Set<String> unpaidOrderIds = unpaidTableDishes.stream()
+                    .map(Dish::getCustomerOrderId)
+                    .collect(java.util.stream.Collectors.toSet());
+            if (!unpaidOrderIds.equals(new HashSet<>(requestedOrderIds))) {
+                throw new IllegalStateException("Thanh toán cần bao gồm toàn bộ đơn chưa thanh toán của bàn.");
+            }
+        }
+
         long amountVnd = 0;
         for (String orderId : requestedOrderIds) {
             List<Dish> matching = dishes.stream()
@@ -375,6 +405,15 @@ public class KitchenService {
             ordersToMarkPaid.addAll(matching);
         }
         ordersToMarkPaid.forEach(dish -> dish.setCustomerOrderPaid(true));
+    }
+
+    public synchronized boolean markCustomerOrdersPaidAndReleaseTable(
+            List<String> orderIds,
+            int tableId,
+            String tableSessionId
+    ) {
+        markCustomerOrdersPaid(orderIds);
+        return releasePaidTableSession(tableId, tableSessionId);
     }
 
     public synchronized boolean cancelCustomerOrder(String orderId) {

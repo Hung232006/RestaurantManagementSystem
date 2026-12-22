@@ -37,7 +37,7 @@ public class DiningTableService {
         return tables.stream().map(this::toMap).toList();
     }
 
-    public synchronized Map<String, Object> startUse(int tableId, String reservationToken) {
+    public synchronized Map<String, Object> startUse(int tableId, String customerPhone) {
         DiningTable table = getTable(tableId);
         long now = Instant.now().toEpochMilli();
         expireReservations(now);
@@ -46,13 +46,11 @@ public class DiningTableService {
             throw new IllegalStateException("Bàn " + tableId + " đang được sử dụng.");
         }
         if (table.status == TableStatus.RESERVED) {
-            if (reservationToken == null || !reservationToken.equals(table.reservationToken)) {
-                throw new IllegalStateException("Bàn " + tableId + " đã được đặt trước.");
-            }
             if (now < table.reservationAtMillis) {
                 throw new IllegalStateException("Bàn " + tableId + " được đặt lúc "
                         + VIETNAM_TIME.format(Instant.ofEpochMilli(table.reservationAtMillis)) + ".");
             }
+            verifyReservationPhone(table, customerPhone, now);
         }
 
         table.status = TableStatus.IN_USE;
@@ -69,7 +67,12 @@ public class DiningTableService {
         return result;
     }
 
-    public synchronized Map<String, Object> reserve(int tableId, long appointmentAtMillis) {
+    public synchronized Map<String, Object> reserve(
+            int tableId,
+            long appointmentAtMillis,
+            String customerName,
+            String customerPhone
+    ) {
         DiningTable table = getTable(tableId);
         long now = Instant.now().toEpochMilli();
         expireReservations(now);
@@ -82,14 +85,19 @@ public class DiningTableService {
         if (appointmentAtMillis > now + 365L * 24 * 60 * 60 * 1_000) {
             throw new IllegalArgumentException("Chỉ có thể đặt bàn trong vòng 365 ngày tới.");
         }
+        if (customerName == null || customerName.isBlank() || customerName.trim().length() > 100) {
+            throw new IllegalArgumentException("Vui lòng nhập tên khách (tối đa 100 ký tự).");
+        }
+        String normalizedPhone = normalizeVietnamesePhone(customerPhone);
         table.status = TableStatus.RESERVED;
-        table.reservationToken = UUID.randomUUID().toString();
         table.reservationAtMillis = appointmentAtMillis;
+        table.reservationCustomerName = customerName.trim();
+        table.reservationCustomerPhone = normalizedPhone;
+        table.failedReservationPhoneAttempts = 0;
+        table.reservationPhoneLockedUntilMillis = 0;
         table.unlockRequestId = null;
         table.unlockRequestedAtMillis = null;
-        Map<String, Object> result = toMap(table);
-        result.put("reservationToken", table.reservationToken);
-        return result;
+        return toMap(table);
     }
 
     public synchronized Map<String, Object> requestUnlock(int tableId) {
@@ -168,6 +176,16 @@ public class DiningTableService {
         return table.status == TableStatus.IN_USE ? table.activeSessionId : null;
     }
 
+    public synchronized boolean releasePaidSession(int tableId, String sessionId) {
+        expireReservations(Instant.now().toEpochMilli());
+        DiningTable table = getTable(tableId);
+        if (table.status != TableStatus.IN_USE || !Objects.equals(table.activeSessionId, sessionId)) {
+            return false;
+        }
+        clearTable(table);
+        return true;
+    }
+
     public synchronized void resetAll() {
         for (DiningTable table : tables) clearTable(table);
         nextUnlockRequestId = 1;
@@ -204,8 +222,51 @@ public class DiningTableService {
     }
 
     private void clearReservation(DiningTable table) {
-        table.reservationToken = null;
         table.reservationAtMillis = 0;
+        table.reservationCustomerName = null;
+        table.reservationCustomerPhone = null;
+        table.failedReservationPhoneAttempts = 0;
+        table.reservationPhoneLockedUntilMillis = 0;
+    }
+
+    private void verifyReservationPhone(DiningTable table, String customerPhone, long now) {
+        if (now < table.reservationPhoneLockedUntilMillis) {
+            throw new SecurityException("Đã nhập sai số điện thoại nhiều lần. Vui lòng thử lại sau 30 giây.");
+        }
+        String normalizedPhone;
+        try {
+            normalizedPhone = normalizeVietnamesePhone(customerPhone);
+        } catch (IllegalArgumentException exception) {
+            recordReservationPhoneFailure(table, now);
+            throw new SecurityException("Số điện thoại không khớp với thông tin đặt bàn.");
+        }
+        if (!normalizedPhone.equals(table.reservationCustomerPhone)) {
+            recordReservationPhoneFailure(table, now);
+            throw new SecurityException("Số điện thoại không khớp với thông tin đặt bàn.");
+        }
+        table.failedReservationPhoneAttempts = 0;
+        table.reservationPhoneLockedUntilMillis = 0;
+    }
+
+    private void recordReservationPhoneFailure(DiningTable table, long now) {
+        table.failedReservationPhoneAttempts++;
+        if (table.failedReservationPhoneAttempts >= MAX_ACCESS_CODE_FAILURES) {
+            table.failedReservationPhoneAttempts = 0;
+            table.reservationPhoneLockedUntilMillis = now + ACCESS_CODE_LOCKOUT_MILLIS;
+        }
+    }
+
+    private String normalizeVietnamesePhone(String phone) {
+        if (phone == null) {
+            throw new IllegalArgumentException("Vui lòng nhập số điện thoại.");
+        }
+        String normalized = phone.trim().replaceAll("[\\s().-]", "");
+        if (normalized.startsWith("+84")) normalized = "0" + normalized.substring(3);
+        else if (normalized.startsWith("84")) normalized = "0" + normalized.substring(2);
+        if (!normalized.matches("0\\d{9}")) {
+            throw new IllegalArgumentException("Số điện thoại phải có 10 chữ số ở Việt Nam.");
+        }
+        return normalized;
     }
 
     private void clearTable(DiningTable table) {
@@ -229,8 +290,11 @@ public class DiningTableService {
     private static final class DiningTable {
         private final int id;
         private TableStatus status = TableStatus.FREE;
-        private String reservationToken;
         private long reservationAtMillis;
+        private String reservationCustomerName;
+        private String reservationCustomerPhone;
+        private int failedReservationPhoneAttempts;
+        private long reservationPhoneLockedUntilMillis;
         private String activeSessionId;
         private String accessCode;
         private int failedAccessCodeAttempts;
