@@ -328,6 +328,32 @@
           margin-bottom: 24px;
         }
 
+        .invoice-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+          gap: 14px;
+        }
+
+        .invoice-card {
+          border: 1px solid var(--border);
+          border-radius: var(--radius-card);
+          background: var(--surface);
+          padding: 16px;
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+
+        .invoice-card-head, .invoice-card-total {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+        }
+
+        .invoice-items { display: flex; flex-direction: column; gap: 8px; }
+        .invoice-item { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+
         .chef-card {
           background-color: var(--surface);
           border: 1px solid var(--border);
@@ -653,10 +679,6 @@
                     <i data-lucide="plus-circle" style="width:16px;height:16px;"></i>
                     + Thêm 12 món giả lập
                 </button>
-                <button class="btn btn-primary" id="btnStartAll" onclick="startAllPending()" disabled>
-                    <i data-lucide="play" style="width:16px;height:16px;"></i>
-                    Bếp nhận đơn & bắt đầu nấu
-                </button>
                 <button class="btn btn-danger" id="btnResetKitchen" onclick="resetKitchenState()">
                     <i data-lucide="trash-2" style="width:16px;height:16px;"></i>
                     Xóa trắng bếp
@@ -680,6 +702,16 @@
             <div class="stat-card">
                 <div class="stat-label">Công suất bếp (slot trống)</div>
                 <div class="stat-value" id="statAvailableSlots">15 / 15</div>
+            </div>
+        </div>
+
+        <div class="panel" style="margin:0 0 24px;">
+            <div class="panel-header">
+                <h2 class="panel-title">Hóa đơn chờ nấu theo bàn</h2>
+                <span class="badge badge-neutral">Mỗi lượt nấu xử lý một hóa đơn</span>
+            </div>
+            <div class="invoice-grid" id="tableInvoices">
+                <div class="empty-state">Chưa có hóa đơn nào chờ nấu.</div>
             </div>
         </div>
 
@@ -1195,21 +1227,15 @@
       renderAll();
     }
 
-    async function startSharedSimulation() {
-      const response = await fetch('/api/start?chefs=3', {
-        method: 'POST',
-        headers: { [csrfHeaderName]: csrfToken }
-      });
-      if (!response.ok && response.status !== 409) {
-        throw new Error('Không thể khởi chạy mô phỏng bếp.');
-      }
-    }
-
-    async function startAllPending() {
-      const pending = orders.filter(o => o.status === 'preparing');
-      if (pending.length === 0) return;
+    async function startTableInvoice(tableId, tableSessionId) {
       try {
-        await startSharedSimulation();
+        const response = await fetch('/api/admin/kitchen/start-invoice', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
+          body: JSON.stringify({ tableId, tableSessionId })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || 'Không thể bắt đầu nấu hóa đơn.');
       } catch (error) {
         alert(error.message);
         return;
@@ -1221,6 +1247,77 @@
       if (status === 'preparing') return `<span class="badge badge-warning">Chờ bếp nhận</span>`;
       if (status === 'cooking') return `<span class="badge badge-info">Đang nấu · còn ${Math.max(0, Number(remaining) || 0)} giây</span>`;
       return `<span class="badge badge-success">Hoàn thành</span>`;
+    }
+
+    function renderTableInvoices() {
+      const container = document.getElementById('tableInvoices');
+      if (!container) return;
+
+      const invoiceMap = new Map();
+      orders.filter(order => !order.paid).forEach(order => {
+        const tableId = order.tableId == null ? null : Number(order.tableId);
+        const tableSessionId = tableId == null ? null : order.tableSessionId;
+        const key = tableId == null ? 'NO_TABLE' : `${tableId}:${tableSessionId || ''}`;
+        if (!invoiceMap.has(key)) invoiceMap.set(key, { key, tableId, tableSessionId, orders: [] });
+        invoiceMap.get(key).orders.push(order);
+      });
+
+      const invoices = [...invoiceMap.values()].map(invoice => ({
+        ...invoice,
+        firstPendingIndex: orders.findIndex(order => !order.paid
+          && invoice.orders.includes(order) && order.status === 'preparing')
+      })).sort((left, right) => {
+        const leftIndex = left.firstPendingIndex < 0 ? Number.MAX_SAFE_INTEGER : left.firstPendingIndex;
+        const rightIndex = right.firstPendingIndex < 0 ? Number.MAX_SAFE_INTEGER : right.firstPendingIndex;
+        return leftIndex - rightIndex;
+      });
+
+      if (invoices.length === 0) {
+        container.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">Chưa có hóa đơn nào chờ nấu.</div>';
+        return;
+      }
+
+      const nextInvoice = invoices.find(invoice => invoice.firstPendingIndex >= 0);
+      container.innerHTML = invoices.map(invoice => {
+        const pendingCount = invoice.orders.filter(order => order.status === 'preparing').length;
+        const cookingCount = invoice.orders.filter(order => order.status === 'cooking').length;
+        const total = invoice.orders.reduce((sum, order) => sum + order.price * order.qty, 0);
+        const isNext = nextInvoice?.key === invoice.key;
+        const disabled = sharedKitchenRunning || pendingCount === 0 || !isNext;
+        const buttonText = pendingCount === 0
+          ? cookingCount > 0 ? 'Đang nấu' : 'Đã hoàn thành'
+          : sharedKitchenRunning ? 'Bếp đang nấu hóa đơn khác'
+            : isNext ? 'Bắt đầu nấu hóa đơn' : 'Chờ hóa đơn trước';
+        const title = invoice.tableId == null ? 'Đơn không gắn bàn' : `Hóa đơn Bàn ${invoice.tableId}`;
+        const itemsHtml = invoice.orders.map(order => `
+          <div class="invoice-item">
+            <span>${order.name} × ${order.qty}</span>
+            <span style="white-space:nowrap;">${getStatusBadge(order.status, order.remaining)}</span>
+          </div>`).join('');
+        const sessionArg = JSON.stringify(invoice.tableSessionId);
+        return `
+          <article class="invoice-card">
+            <div class="invoice-card-head">
+              <div>
+                <div style="font-size:15px;font-weight:600;">${title}</div>
+                <div style="font-size:12px;color:var(--text-secondary);margin-top:3px;">${invoice.orders.length} dòng món</div>
+              </div>
+              <span class="badge ${pendingCount > 0 ? 'badge-warning' : cookingCount > 0 ? 'badge-info' : 'badge-success'}">
+                ${pendingCount > 0 ? `${pendingCount} món chờ` : cookingCount > 0 ? 'Đang nấu' : 'Hoàn thành'}
+              </span>
+            </div>
+            <div class="invoice-items">${itemsHtml}</div>
+            <div class="invoice-card-total" style="border-top:1px solid var(--border);padding-top:10px;">
+              <span style="font-size:13px;color:var(--text-secondary);">Tổng hóa đơn</span>
+              <strong>${formatVND(total)}</strong>
+            </div>
+            <button class="btn ${isNext && pendingCount > 0 ? 'btn-primary' : 'btn-secondary'}" type="button"
+              onclick='startTableInvoice(${invoice.tableId == null ? 'null' : invoice.tableId}, ${sessionArg})'
+              ${disabled ? 'disabled' : ''}>
+              <i data-lucide="play" style="width:15px;height:15px;"></i>${buttonText}
+            </button>
+          </article>`;
+      }).join('');
     }
 
     function renderChefTasksHtml(chef) {
@@ -1386,7 +1483,7 @@
         document.getElementById('statCompleted').textContent = completed;
         document.getElementById('statAvailableSlots').textContent = `${availableSlots} / ${totalCapacity}`;
         document.getElementById('adminQueueTotal').textContent = `${sharedKitchenCounts.total} món`;
-        document.getElementById('btnStartAll').disabled = pending === 0 || availableSlots === 0 || sharedKitchenRunning;
+        renderTableInvoices();
 
         document.getElementById('chefsGrid').innerHTML = chefs.map(c => {
           const isFull = c.tasks.length >= MAX_SLOTS_PER_CHEF;
@@ -1614,11 +1711,13 @@
             : COOK_TIME_SECONDS;
           return {
             id: orderId,
-            tableId: firstDish.tableId || null,
+            tableId: firstDish.tableId ?? null,
+            tableSessionId: firstDish.tableSessionId ?? null,
             dishId: menuItem?.id || 0,
             name: firstDish.name,
             qty: linkedDishes.length,
-            price: menuItem?.price || 0,
+            price: Number(firstDish.priceVnd) || menuItem?.price || 0,
+            paid: linkedDishes.every(dish => dish.customerOrderPaid),
             status: allDone ? 'completed' : cookingDishes.length ? 'cooking' : 'preparing',
             chefId: chefNames.length === 1 ? chefNames[0].replace('Đầu bếp ', '') : null,
             chefLabel: chefNames.length > 1 ? `${chefNames.length} đầu bếp` : chefNames[0] || null,

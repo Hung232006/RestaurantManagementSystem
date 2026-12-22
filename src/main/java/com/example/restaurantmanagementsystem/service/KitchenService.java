@@ -406,6 +406,11 @@ public class KitchenService {
             return false;
         }
 
+        if (dishes.stream().anyMatch(dish -> dish.getTableId() != null
+                && dish.getStatus() == Dish.Status.WAITING)) {
+            throw new IllegalStateException("Đơn của bàn phải được bắt đầu từ hóa đơn riêng của bàn.");
+        }
+
         chefCount = requestedChefCount;
         for (Dish dish : dishes) {
             if (dish.getCustomerOrderId() == null) {
@@ -414,13 +419,60 @@ public class KitchenService {
                 dish.setCookingStartedAtMillis(0);
             }
         }
+        return startCooking(dishes.stream()
+                .filter(dish -> dish.getStatus() == Dish.Status.WAITING)
+                .toList(), chefCount);
+    }
+
+    public synchronized boolean startTableInvoice(
+            Integer tableId,
+            String tableSessionId,
+            int requestedChefCount
+    ) {
+        if (requestedChefCount < 1 || requestedChefCount > 30) {
+            throw new IllegalArgumentException("Số đầu bếp phải nằm trong khoảng 1 đến 30.");
+        }
+        if ((tableId == null) != (tableSessionId == null)
+                || tableSessionId != null && tableSessionId.isBlank()) {
+            throw new IllegalArgumentException("Thông tin hóa đơn của bàn không hợp lệ.");
+        }
+        if (running || comparing) {
+            return false;
+        }
+        if (tableId != null && !tableService.isActiveSession(tableId, tableSessionId)) {
+            throw new IllegalStateException("Bàn đã được khóa hoặc chuyển sang lượt sử dụng khác.");
+        }
+
+        Dish firstWaitingDish = dishes.stream()
+                .filter(dish -> dish.getStatus() == Dish.Status.WAITING)
+                .findFirst()
+                .orElse(null);
+        if (firstWaitingDish == null) return false;
+        if (!Objects.equals(firstWaitingDish.getTableId(), tableId)
+                || !Objects.equals(firstWaitingDish.getTableSessionId(), tableSessionId)) {
+            String earlierInvoice = firstWaitingDish.getTableId() == null
+                    ? "đơn không gắn bàn"
+                    : "hóa đơn Bàn " + firstWaitingDish.getTableId();
+            throw new IllegalStateException("Vui lòng bắt đầu " + earlierInvoice + " trước.");
+        }
+
+        List<Dish> invoiceDishes = dishes.stream()
+                .filter(dish -> dish.getStatus() == Dish.Status.WAITING
+                        && Objects.equals(dish.getTableId(), tableId)
+                        && Objects.equals(dish.getTableSessionId(), tableSessionId))
+                .toList();
+        if (invoiceDishes.isEmpty()) return false;
+        return startCooking(invoiceDishes, requestedChefCount);
+    }
+
+    private boolean startCooking(List<Dish> dishesToCook, int requestedChefCount) {
+        if (dishesToCook.isEmpty()) return false;
+        chefCount = requestedChefCount;
         List<String> names = chefNames(chefCount);
         ChefStat.StatsStore runStats = new ChefStat.StatsStore();
         runStats.reset(names);
         statsStore = runStats;
-        queue = new ConcurrentLinkedQueue<>(dishes.stream()
-            .filter(dish -> dish.getStatus() == Dish.Status.WAITING)
-            .toList());
+        queue = new ConcurrentLinkedQueue<>(dishesToCook);
         finished = false;
         running = true;
         startedAtNanos = System.nanoTime();

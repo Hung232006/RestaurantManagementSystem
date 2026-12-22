@@ -66,6 +66,25 @@ public class KitchenApiController {
         }
     }
 
+    @PostMapping("/api/admin/kitchen/start-invoice")
+    public ResponseEntity<?> startInvoice(@RequestBody StartInvoiceRequest request) {
+        try {
+            if (request == null) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Thiếu thông tin hóa đơn cần nấu."));
+            }
+            boolean started = kitchenService.startTableInvoice(request.tableId(), request.tableSessionId(), 3);
+            return started
+                    ? ResponseEntity.ok(kitchenService.getStatus())
+                    : ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                            "message", "Bếp đang nấu hoặc hóa đơn này không còn món chờ nấu."
+                    ));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
     @PostMapping("/api/start")
     public ResponseEntity<?> start(@RequestParam(defaultValue = "3") int chefs) {
         try {
@@ -78,6 +97,9 @@ public class KitchenApiController {
         } catch (IllegalStateException e) {
             return ResponseEntity.status(409).body(Map.of("message", e.getMessage()));
         }
+    }
+
+    public record StartInvoiceRequest(Integer tableId, String tableSessionId) {
     }
 
     @PostMapping("/api/menu")
