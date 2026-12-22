@@ -1123,7 +1123,8 @@
         const matchesFilter = activeMenuFilter === 'all'
           || (activeMenuFilter === 'bestSeller' && item.bestSeller)
           || (activeMenuFilter === 'combo2' && item.people === 2)
-          || (activeMenuFilter === 'combo3' && item.people === 3);
+          || (activeMenuFilter === 'combo3' && item.people === 3)
+          || item.category === activeMenuFilter;
         const matchesQuery = !query || normalizeMenuSearch(`${item.name} ${item.description || ''}`).includes(query);
         return matchesFilter && matchesQuery;
       });
@@ -1139,7 +1140,10 @@
             : item.bestSeller ? '<span class="dish-tag">Best seller</span>' : '';
           const itemMeta = item.people
             ? `${item.people} người · Combo trọn bữa`
-            : `${COOK_TIME_SECONDS} giây / món`;
+            : item.category === 'drinks' ? 'Nước uống · Pha chế'
+              : item.category === 'hotpot' ? 'Lẩu · Dùng chung'
+                : item.category === 'vegetables' ? 'Rau xào · Món ăn kèm'
+                  : `${COOK_TIME_SECONDS} giây / món`;
           return `
             <div class="dish-card ${qty > 0 ? 'selected' : ''}">
               <img src="${item.image}" alt="${item.name}" class="dish-image" />
