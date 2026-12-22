@@ -83,12 +83,18 @@ public class VnPayController {
                 status = "invalid";
             }
         }
-        String target = "/user.html?payment=" + status;
-        if (transactionRef != null) {
-            target += "&transactionRef=" + URLEncoder.encode(transactionRef, StandardCharsets.UTF_8);
+        String target;
+        if ("paid".equals(status) && transactionRef != null) {
+            target = "/thanhtoanthanhcong.html?transactionRef="
+                    + URLEncoder.encode(transactionRef, StandardCharsets.UTF_8);
+        } else {
+            target = "/user.html?payment=" + status;
+            if (transactionRef != null) {
+                target += "&transactionRef=" + URLEncoder.encode(transactionRef, StandardCharsets.UTF_8);
+            }
         }
         if (payment != null && payment.tableId() != null && payment.tableSessionId() != null) {
-            target += "&tableId=" + payment.tableId()
+            target += (target.contains("?") ? "&" : "?") + "tableId=" + payment.tableId()
                     + "&sessionId=" + URLEncoder.encode(payment.tableSessionId(), StandardCharsets.UTF_8);
         }
         return new RedirectView(target, true);

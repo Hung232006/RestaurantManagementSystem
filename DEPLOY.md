@@ -30,6 +30,8 @@ Nếu package GHCR đang để private, đăng nhập `ghcr.io` trên máy chủ
 
 `restaurant_simulation.sql` chỉ được nạp khi volume PostgreSQL còn trống lần đầu. Nếu volume đã có database, Compose giữ nguyên dữ liệu hiện tại.
 
+Khi deploy phiên bản có lưu doanh thu, Flyway tự tạo bảng giao dịch thanh toán trên PostgreSQL lúc ứng dụng khởi động. Với database đã có sẵn, Flyway tạo baseline ở phiên bản `0` rồi chạy migration mới; database Docker mới đã có bảng trong `restaurant_simulation.sql`.
+
 Để đưa lên internet, trỏ DNS của tên miền về máy chủ và đặt ứng dụng sau reverse proxy có HTTPS. Nếu bật VNPay, đặt `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` và `VNPAY_RETURN_URL` trong `.env`; khai báo endpoint `https://<tên-miền>/api/payments/vnpay/ipn` trong cấu hình IPN của merchant VNPay.
 
 ### VNPay Sandbox trên Render

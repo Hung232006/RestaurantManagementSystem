@@ -20,7 +20,7 @@ public class SecurityConfig {
         http
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
-                    "/", "/tables", "/user", "/user.html", "/login", "/register", "/error", "/favicon.ico",
+                    "/", "/tables", "/user", "/user.html", "/thanhtoanthanhcong.html", "/login", "/register", "/error", "/favicon.ico",
                     "/api/customer/**",
                     "/api/tables/**",
                     "/api/admin/tables",

@@ -683,6 +683,17 @@
             </div>
         </div>
 
+        <div class="panel" style="margin:0 0 24px;padding:20px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;">
+            <div>
+                <div class="stat-label">Tổng doanh thu tháng này</div>
+                <div class="stat-value" id="monthlyRevenueAmount">Đang tải...</div>
+                <div style="font-size:13px;color:var(--text-secondary);margin-top:4px;">
+                    <span id="monthlyRevenueMonth">Tháng hiện tại</span> · <span id="monthlyRevenueCount">0 giao dịch</span>
+                </div>
+            </div>
+            <i data-lucide="wallet" style="width:28px;height:28px;color:var(--primary);"></i>
+        </div>
+
         <div class="chefs-grid" id="chefsGrid"></div>
 
         <div class="panel" style="margin-bottom:24px;">
@@ -813,6 +824,20 @@
     loadOrderState();
 
     const formatVND = (num) => num.toLocaleString('vi-VN') + ' ₫';
+
+    async function refreshMonthlyRevenue() {
+      if (document.body.dataset.adminMode !== 'true') return;
+      try {
+        const response = await fetch('/api/admin/revenue/monthly', { cache: 'no-store' });
+        if (!response.ok) return;
+        const revenue = await response.json();
+        document.getElementById('monthlyRevenueAmount').textContent = formatVND(revenue.amountVnd || 0);
+        document.getElementById('monthlyRevenueMonth').textContent = `Tháng ${revenue.month}/${revenue.year}`;
+        document.getElementById('monthlyRevenueCount').textContent = `${revenue.transactionCount || 0} giao dịch`;
+      } catch (error) {
+        document.getElementById('monthlyRevenueAmount').textContent = 'Chưa tải được';
+      }
+    }
     const calcOrdersTotal = () => orders.reduce((sum, o) => sum + (o.price * o.qty), 0);
     const createOrderId = () => `ORD-${(crypto.randomUUID
       ? crypto.randomUUID()
@@ -1637,6 +1662,8 @@
     handlePaymentReturn();
     pollSharedKitchen();
     setInterval(pollSharedKitchen, 1000);
+    refreshMonthlyRevenue();
+    if (document.body.dataset.adminMode === 'true') setInterval(refreshMonthlyRevenue, 30000);
 </script>
 </body>
 </html>

@@ -1,0 +1,305 @@
+<!DOCTYPE html><html lang="vi"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thanh toán thành công — Bếp Lửa Đêm</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config" data-stitch-original-src="830cdc91826e45c7===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#52B788',
+        'success': '#006C48',
+        'on-success': '#FFFFFF',
+        'success-container': '#BFFFDA',
+        'on-success-container': '#003823',
+        'light-primary': '#16182C',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#2B2D42',
+        'light-on-primary-container': '#E0E0FC',
+        'light-secondary': '#006C48',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#92F7C3',
+        'light-on-secondary-container': '#003823',
+        'light-tertiary': '#695D3C',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#F2E1B7',
+        'light-on-tertiary-container': '#393012',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#690005',
+        'light-background': '#FAF9F6',
+        'light-on-background': '#1A1C1A',
+        'light-surface': '#FAF9F6',
+        'light-surface-dim': '#DBDAD7',
+        'light-surface-bright': '#FAF9F6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F4F3F0',
+        'light-surface-container': '#EFEEEB',
+        'light-surface-container-high': '#E9E8E5',
+        'light-surface-container-highest': '#E3E2DF',
+        'light-on-surface': '#1A1C1A',
+        'light-surface-variant': '#E4E1E9',
+        'light-on-surface-variant': '#46464D',
+        'light-outline': '#77767D',
+        'light-outline-variant': '#C7C5CD',
+        'light-inverse-surface': '#2F312F',
+        'light-inverse-on-surface': '#F2F1EE',
+        'light-inverse-primary': '#C4C4DF',
+        'dark-primary': '#C4C4DF',
+        'dark-on-primary': '#2D2F44',
+        'dark-primary-container': '#2B2D42',
+        'dark-on-primary-container': '#E0E0FC',
+        'dark-secondary': '#75DAA8',
+        'dark-on-secondary': '#003823',
+        'dark-secondary-container': '#005235',
+        'dark-on-secondary-container': '#D1FFE3',
+        'dark-tertiary': '#D5C59D',
+        'dark-on-tertiary': '#393012',
+        'dark-tertiary-container': '#514627',
+        'dark-on-tertiary-container': '#F2E1B7',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121412',
+        'dark-on-background': '#E3E2DF',
+        'dark-surface': '#121412',
+        'dark-surface-dim': '#121412',
+        'dark-surface-bright': '#383938',
+        'dark-surface-container-lowest': '#0D0F0D',
+        'dark-surface-container-low': '#1A1C1A',
+        'dark-surface-container': '#1F201E',
+        'dark-surface-container-high': '#292A29',
+        'dark-surface-container-highest': '#343533',
+        'dark-on-surface': '#E3E2DF',
+        'dark-surface-variant': '#46464D',
+        'dark-on-surface-variant': '#C7C5CD',
+        'dark-outline': '#919097',
+        'dark-outline-variant': '#46464D',
+        'dark-inverse-surface': '#E3E2DF',
+        'dark-inverse-on-surface': '#2F312F',
+        'dark-inverse-primary': '#5B5D74',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+    <style>
+        .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+          display: inline-block;
+          width: 1em;
+          height: 1em;
+          line-height: 1 !important;
+          box-sizing: content-box;
+          overflow: hidden;
+          white-space: nowrap;
+          direction: ltr;
+          vertical-align: middle;
+        }
+        [hidden] { display: none !important; }
+    </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-secondary-container selection:text-light-on-secondary-container">
+<div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Minimal Brand Header -->
+    <header class="w-full px-page-margin py-gutter-lg flex items-center justify-center">
+        <div class="flex items-center gap-gutter-sm">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT bg-light-primary text-light-on-primary">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">outdoor_grill</span>
+        </span>
+            <span class="font-headline text-title-lg text-light-on-surface">Bếp Lửa Đêm</span>
+        </div>
+    </header>
+
+    <!-- Centered Payment Success Card -->
+    <main class="flex-1 flex items-center justify-center px-page-margin pb-section">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full max-w-lg bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg lg:p-gutter-xl shadow-[0_4px_20px_rgba(26,28,26,0.04)] flex flex-col gap-gutter-lg">
+            <!-- Status Icon & Heading -->
+            <header class="flex flex-col items-center text-center gap-gutter-md">
+                <div class="w-16 h-16 rounded-full bg-success-container text-on-success-container flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[36px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+                </div>
+
+                <div class="flex flex-col items-center gap-gutter-xs">
+                    <h1 data-component-id="typography-headline" data-component-type="typography" data-component-variant="headline" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface text-balance">Thanh toán thành công!</h1>
+
+                    <p id="payment-detail" data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">Giao dịch đã được hệ thống xác nhận.</p>
+                </div>
+            </header>
+
+            <!-- Amount Paid Box -->
+            <div class="bg-light-surface-container-low rounded-md p-gutter-lg flex flex-col items-center text-center gap-gutter-xs">
+                <span class="font-label text-label-sm text-light-on-surface-variant">Số tiền đã thanh toán</span>
+                <span id="paid-amount" data-component-id="typography-mono" data-component-type="typography" data-component-variant="mono" data-design-text-token="display-lg-mobile" class="font-mono text-display-lg-mobile text-light-primary tabular-nums">Đang tải...</span>
+            </div>
+
+            <!-- Concise Transaction Details -->
+            <dl class="flex flex-col gap-gutter-sm border-t border-b border-light-outline-variant py-gutter-md">
+                <div class="flex items-center justify-between gap-gutter-md">
+                    <dt class="font-body text-body-md text-light-on-surface-variant">Mã giao dịch</dt>
+                    <dd class="flex items-center gap-gutter-xs">
+                        <span id="transaction-ref" class="font-mono text-mono-md text-light-on-surface tabular-nums">Đang tải...</span>
+                        <button id="copy-tx-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Sao chép mã giao dịch" class="inline-flex items-center justify-center w-7 h-7 rounded-DEFAULT text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change">
+                            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>
+                        </button>
+                        <span id="copy-tx-feedback" class="hidden font-label text-label-sm text-success">Đã chép</span>
+                    </dd>
+                </div>
+
+                <div class="flex items-center justify-between gap-gutter-md">
+                    <dt class="font-body text-body-md text-light-on-surface-variant">Phương thức</dt>
+                    <dd class="font-title text-title-md text-light-on-surface">VNPay</dd>
+                </div>
+
+                <div class="flex items-center justify-between gap-gutter-md">
+                    <dt class="font-body text-body-md text-light-on-surface-variant">Thời gian</dt>
+                    <dd id="paid-at" class="font-mono text-mono-md text-light-on-surface tabular-nums">Đang tải...</dd>
+                </div>
+
+                <div class="flex items-center justify-between gap-gutter-md">
+                    <dt class="font-body text-body-md text-light-on-surface-variant">Trạng thái</dt>
+                    <dd>
+                        <!-- COMPONENT: badge-success -->
+                        <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+                <span id="payment-status" data-design-text-token="label-sm">Đang xác minh</span>
+              </span>
+                    </dd>
+                </div>
+            </dl>
+
+            <!-- Primary & Secondary Actions -->
+            <footer class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                <!-- COMPONENT: button-secondary -->
+                <button id="home-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2">
+                    <span data-design-text-token="label-lg">Về trang chủ</span>
+                </button>
+
+                <!-- COMPONENT: button-primary -->
+                <button id="order-details-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded-md bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2">
+                    <span data-design-text-token="label-lg">Xem chi tiết đơn</span>
+                </button>
+            </footer>
+        </article>
+    </main>
+</div>
+
+<script>
+    (async function () {
+      var params = new URLSearchParams(window.location.search);
+      var transactionRef = params.get('transactionRef');
+      var amount = document.getElementById('paid-amount');
+      var ref = document.getElementById('transaction-ref');
+      var paidAt = document.getElementById('paid-at');
+      var detail = document.getElementById('payment-detail');
+      var status = document.getElementById('payment-status');
+      var payment = null;
+      if (transactionRef) {
+        try {
+          var response = await fetch('/api/customer/payments/vnpay/' + encodeURIComponent(transactionRef), { cache: 'no-store' });
+          if (response.ok) payment = await response.json();
+        } catch (error) {}
+      }
+      if (!payment || payment.status !== 'PAID') {
+        document.querySelector('h1').textContent = 'Chưa xác nhận được thanh toán';
+        detail.textContent = 'Vui lòng kiểm tra trạng thái giao dịch hoặc liên hệ nhân viên để được hỗ trợ.';
+        amount.textContent = '—';
+        ref.textContent = transactionRef || '—';
+        status.textContent = 'Chưa xác nhận';
+        document.getElementById('copy-tx-btn').hidden = true;
+        return;
+      }
+      ref.textContent = payment.transactionRef;
+      amount.textContent = new Intl.NumberFormat('vi-VN').format(payment.amountVnd) + ' ₫';
+      detail.textContent = 'Giao dịch cho đơn hàng đã được hệ thống xác nhận.';
+      status.textContent = 'Hoàn tất';
+      paidAt.textContent = payment.paidAt
+        ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(payment.paidAt))
+        : 'Đã xác nhận';
+      document.getElementById('home-btn').addEventListener('click', function () { window.location.assign('/'); });
+      document.getElementById('order-details-btn').addEventListener('click', function () {
+        var destination = payment.tableId && payment.tableSessionId
+          ? '/user.html?tableId=' + encodeURIComponent(payment.tableId) + '&sessionId=' + encodeURIComponent(payment.tableSessionId)
+          : '/';
+        window.location.assign(destination);
+      });
+      var copyBtn = document.getElementById('copy-tx-btn');
+      var feedback = document.getElementById('copy-tx-feedback');
+      if (copyBtn && feedback) {
+        copyBtn.addEventListener('click', function () {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(payment.transactionRef).catch(function () {});
+          }
+          feedback.classList.remove('hidden');
+          setTimeout(function () {
+            feedback.classList.add('hidden');
+          }, 2000);
+        });
+      }
+    })();
+</script>
+
+
+</body></html>

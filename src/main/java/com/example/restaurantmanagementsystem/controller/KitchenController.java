@@ -47,6 +47,11 @@ public class KitchenController {
         return "user";
     }
 
+    @GetMapping("/thanhtoanthanhcong.html")
+    public String paymentSuccess() {
+        return "thanhtoanthanhcong";
+    }
+
     @GetMapping("/dishes.html")
     public String dishes() {
         return "dishes";

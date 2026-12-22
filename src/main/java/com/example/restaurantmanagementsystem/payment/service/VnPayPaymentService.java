@@ -2,12 +2,16 @@ package com.example.restaurantmanagementsystem.payment.service;
 
 import com.example.restaurantmanagementsystem.payment.config.VnPayConfig;
 import com.example.restaurantmanagementsystem.payment.dto.VnPayResponse;
+import com.example.restaurantmanagementsystem.entity.PaymentTransactionEntity;
+import com.example.restaurantmanagementsystem.repository.PaymentTransactionRepository;
 import com.example.restaurantmanagementsystem.service.KitchenService;
 import org.springframework.stereotype.Service;
 
 import java.util.HashSet;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -21,17 +25,20 @@ public class VnPayPaymentService {
     private final VnPayService vnPayService;
     private final VnPayConfig config;
     private final KitchenService kitchenService;
+    private final PaymentTransactionRepository paymentTransactionRepository;
     private final Map<String, PaymentTransaction> transactions = new ConcurrentHashMap<>();
     private final Set<String> reservedOrderIds = new HashSet<>();
 
     public VnPayPaymentService(
             VnPayService vnPayService,
             VnPayConfig config,
-            KitchenService kitchenService
+            KitchenService kitchenService,
+            PaymentTransactionRepository paymentTransactionRepository
     ) {
         this.vnPayService = vnPayService;
         this.config = config;
         this.kitchenService = kitchenService;
+        this.paymentTransactionRepository = paymentTransactionRepository;
     }
 
     public synchronized VnPayResponse createPayment(List<String> orderIds, String ipAddress) {
@@ -75,7 +82,20 @@ public class VnPayPaymentService {
         expirePendingTransactions();
         PaymentTransaction transaction = transactions.get(transactionRef);
         if (transaction == null) {
-            throw new IllegalArgumentException("Không tìm thấy giao dịch thanh toán.");
+            PaymentTransactionEntity persisted = paymentTransactionRepository.findById(transactionRef)
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy giao dịch thanh toán."));
+            return new VnPayResponse(
+                    persisted.getTransactionRef(),
+                    persisted.getAmountVnd(),
+                    PaymentStatus.PAID.name(),
+                    "Thanh toán thành công.",
+                    null,
+                    List.of(),
+                    persisted.getTableId(),
+                    persisted.getTableSessionId(),
+                    persisted.getVnpTransactionNo(),
+                    persisted.getPaidAt()
+            );
         }
         return toResponse(transaction, null);
     }
@@ -121,6 +141,15 @@ public class VnPayPaymentService {
         String transactionStatus = params.get("vnp_TransactionStatus");
         transaction.vnpTransactionNo = params.get("vnp_TransactionNo");
         if ("00".equals(responseCode) && "00".equals(transactionStatus)) {
+            transaction.paidAt = OffsetDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+            paymentTransactionRepository.save(new PaymentTransactionEntity(
+                    transaction.transactionRef,
+                    transaction.amountVnd,
+                    transaction.vnpTransactionNo,
+                    transaction.tableId,
+                    transaction.tableSessionId,
+                    transaction.paidAt
+            ));
             kitchenService.markCustomerOrdersPaid(transaction.orderIds);
             transaction.status = PaymentStatus.PAID;
         } else {
@@ -157,7 +186,9 @@ public class VnPayPaymentService {
             paymentUrl,
             transaction.orderIds,
             transaction.tableId,
-            transaction.tableSessionId
+            transaction.tableSessionId,
+            transaction.vnpTransactionNo,
+            transaction.paidAt
         );
     }
 
@@ -176,6 +207,7 @@ public class VnPayPaymentService {
         private final Instant expiresAt = Instant.now().plus(Duration.ofMinutes(17));
         private volatile PaymentStatus status = PaymentStatus.PENDING;
         private volatile String vnpTransactionNo;
+        private volatile OffsetDateTime paidAt;
         private volatile boolean callbackProcessed;
 
         private PaymentTransaction(
