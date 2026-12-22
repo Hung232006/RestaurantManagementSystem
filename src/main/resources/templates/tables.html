@@ -86,6 +86,14 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand"><span class="brand-mark"><i data-lucide="utensils" width="18"></i></span><span>RestoOS — Quản lý bàn</span></div>
+      <nav class="nav" th:if="${showAdmin}" aria-label="Điều hướng quản trị">
+        <a href="/index.html">Tổng quan</a>
+        <a href="/admin/tables">Quản lý bàn</a>
+        <a href="/admin/orders">Điều phối bếp</a>
+        <form method="post" th:action="@{/logout}" style="margin:0;">
+          <button class="logout" type="submit">Đăng xuất</button>
+        </form>
+      </nav>
     </div>
   </header>
   <main>
@@ -153,10 +161,10 @@
       const cssStatus = table.status === 'RESERVED' ? 'reserved' : table.status === 'IN_USE' ? 'in-use' : 'free';
       const reservationToken = localStorage.getItem(reservationTokenKey(table.id));
       const storedSessionId = localStorage.getItem(activeTableSessionKey(table.id));
-      const sessionKnown = table.status !== 'IN_USE' || typeof table.sessionId === 'string';
-      const activeSessionId = !adminMode && table.status === 'IN_USE' && storedSessionId === table.sessionId
+      const activeSessionId = !adminMode && table.status === 'IN_USE' && storedSessionId
         ? storedSessionId : null;
-      if (storedSessionId && sessionKnown && !activeSessionId) {
+      if (storedSessionId && (table.status !== 'IN_USE'
+              || typeof table.sessionId === 'string' && storedSessionId !== table.sessionId)) {
         localStorage.removeItem(activeTableSessionKey(table.id));
       }
       const opening = openingTables.has(table.id);
@@ -198,7 +206,7 @@
           return;
         }
         const activeSessionId = localStorage.getItem(activeTableSessionKey(tableId));
-        if (table.status === 'IN_USE' && activeSessionId === table.sessionId) {
+        if (table.status === 'IN_USE' && activeSessionId) {
           resumeTableUse(tableId, activeSessionId);
           return;
         }
@@ -210,16 +218,27 @@
 
     function resumeTableUse(tableId, sessionId) {
       const table = lastTables.find(item => item.id === tableId);
-      if (!table || table.status !== 'IN_USE' || table.sessionId !== sessionId) {
+      if (!table || table.status !== 'IN_USE') {
         localStorage.removeItem(activeTableSessionKey(tableId));
         showAlert(`Phiên của Bàn ${tableId} đã kết thúc. Vui lòng chọn bàn đang trống.`);
         refreshTables();
         return;
       }
-      const orderUrl = new URL('/user.html', window.location.origin);
-      orderUrl.searchParams.set('tableId', String(tableId));
-      orderUrl.searchParams.set('sessionId', sessionId);
-      window.location.assign(orderUrl.toString());
+      fetch(`/api/tables/${tableId}/orders?sessionId=${encodeURIComponent(sessionId)}`, { cache: 'no-store' })
+        .then(response => {
+          if (response.status === 409) {
+            localStorage.removeItem(activeTableSessionKey(tableId));
+            showAlert(`Phiên của Bàn ${tableId} đã kết thúc. Vui lòng chọn bàn đang trống.`);
+            refreshTables();
+            return;
+          }
+          if (!response.ok) throw new Error('Không thể kiểm tra phiên bàn. Vui lòng thử lại.');
+          const orderUrl = new URL('/user.html', window.location.origin);
+          orderUrl.searchParams.set('tableId', String(tableId));
+          orderUrl.searchParams.set('sessionId', sessionId);
+          window.location.assign(orderUrl.toString());
+        })
+        .catch(error => showAlert(error.message || 'Không thể quay lại bàn. Vui lòng thử lại.'));
     }
 
     async function startTableUse(tableId, button = null) {
