@@ -16,6 +16,23 @@ services:
       retries: 12
       start_period: 10s
 
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-restaurant}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    ports:
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
   app:
     image: ${APP_IMAGE:-ghcr.io/hung232006/restaurantmanagementsystem:latest}
     build:
@@ -25,12 +42,26 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     ports:
       - "${APP_PORT:-8080}:8080"
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-database_rs}
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      APP_RUNTIME_ROLE: api
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-restaurant}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+      KITCHEN_CONCURRENCY: ${KITCHEN_CONCURRENCY:-3}
+      KITCHEN_RETRY_MAX_ATTEMPTS: ${KITCHEN_RETRY_MAX_ATTEMPTS:-4}
+      KITCHEN_RETRY_INITIAL_INTERVAL_MS: ${KITCHEN_RETRY_INITIAL_INTERVAL_MS:-1000}
+      KITCHEN_RETRY_MULTIPLIER: ${KITCHEN_RETRY_MULTIPLIER:-2.0}
+      KITCHEN_RETRY_MAX_INTERVAL_MS: ${KITCHEN_RETRY_MAX_INTERVAL_MS:-10000}
+      SHUTDOWN_TIMEOUT: ${SHUTDOWN_TIMEOUT:-30s}
+      OUTBOX_POLL_DELAY_MS: ${OUTBOX_POLL_DELAY_MS:-500}
       SPRING_JPA_SHOW_SQL: ${SPRING_JPA_SHOW_SQL:-false}
       REMEMBER_ME_KEY: ${REMEMBER_ME_KEY:?Set REMEMBER_ME_KEY in .env}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
@@ -39,5 +70,34 @@ services:
       VNPAY_PAYMENT_URL: ${VNPAY_PAYMENT_URL:-https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
       VNPAY_RETURN_URL: ${VNPAY_RETURN_URL:-http://localhost:8080/api/payments/vnpay/return}
 
+  kitchen-worker:
+    image: ${APP_IMAGE:-ghcr.io/hung232006/restaurantmanagementsystem:latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    command: ["--spring.main.web-application-type=none", "--app.runtime.role=worker"]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-database_rs}
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      APP_RUNTIME_ROLE: worker
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-restaurant}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+      KITCHEN_CONCURRENCY: ${KITCHEN_CONCURRENCY:-3}
+      KITCHEN_RETRY_MAX_ATTEMPTS: ${KITCHEN_RETRY_MAX_ATTEMPTS:-4}
+      KITCHEN_RETRY_INITIAL_INTERVAL_MS: ${KITCHEN_RETRY_INITIAL_INTERVAL_MS:-1000}
+      KITCHEN_RETRY_MULTIPLIER: ${KITCHEN_RETRY_MULTIPLIER:-2.0}
+      KITCHEN_RETRY_MAX_INTERVAL_MS: ${KITCHEN_RETRY_MAX_INTERVAL_MS:-10000}
+      SHUTDOWN_TIMEOUT: ${SHUTDOWN_TIMEOUT:-30s}
+
 volumes:
   postgres_data:
+  rabbitmq_data:

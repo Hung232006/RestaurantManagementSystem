@@ -1,233 +1,196 @@
 package com.example.restaurantmanagementsystem.payment.service;
 
+import com.example.restaurantmanagementsystem.entity.PaymentOrderReservationEntity;
+import com.example.restaurantmanagementsystem.entity.PaymentTransactionEntity;
 import com.example.restaurantmanagementsystem.payment.config.VnPayConfig;
 import com.example.restaurantmanagementsystem.payment.dto.VnPayResponse;
-import com.example.restaurantmanagementsystem.entity.PaymentTransactionEntity;
+import com.example.restaurantmanagementsystem.repository.PaymentOrderReservationRepository;
 import com.example.restaurantmanagementsystem.repository.PaymentTransactionRepository;
-import com.example.restaurantmanagementsystem.service.KitchenService;
+import com.example.restaurantmanagementsystem.service.CustomerOrderService;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashSet;
 import java.time.Duration;
-import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class VnPayPaymentService {
 
+    private static final Duration PAYMENT_EXPIRY = Duration.ofMinutes(17);
+    private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+
     private final VnPayService vnPayService;
     private final VnPayConfig config;
-    private final KitchenService kitchenService;
-    private final PaymentTransactionRepository paymentTransactionRepository;
-    private final Map<String, PaymentTransaction> transactions = new ConcurrentHashMap<>();
-    private final Set<String> reservedOrderIds = new HashSet<>();
+    private final CustomerOrderService customerOrders;
+    private final PaymentTransactionRepository paymentTransactions;
+    private final PaymentOrderReservationRepository orderReservations;
 
     public VnPayPaymentService(
             VnPayService vnPayService,
             VnPayConfig config,
-            KitchenService kitchenService,
-            PaymentTransactionRepository paymentTransactionRepository
+            CustomerOrderService customerOrders,
+            PaymentTransactionRepository paymentTransactions,
+            PaymentOrderReservationRepository orderReservations
     ) {
         this.vnPayService = vnPayService;
         this.config = config;
-        this.kitchenService = kitchenService;
-        this.paymentTransactionRepository = paymentTransactionRepository;
+        this.customerOrders = customerOrders;
+        this.paymentTransactions = paymentTransactions;
+        this.orderReservations = orderReservations;
     }
 
-    public synchronized VnPayResponse createPayment(List<String> orderIds, String ipAddress) {
+    @Transactional
+    public VnPayResponse createPayment(List<String> orderIds, String ipAddress) {
         return createPayment(orderIds, null, null, ipAddress);
     }
 
-    public synchronized VnPayResponse createPayment(
+    @Transactional
+    public VnPayResponse createPayment(
             List<String> orderIds,
             Integer tableId,
             String tableSessionId,
             String ipAddress
     ) {
         expirePendingTransactions();
-        KitchenService.CustomerPaymentQuote quote = kitchenService.prepareCustomerPayment(
+        CustomerOrderService.PaymentQuote quote = customerOrders.prepareCustomerPayment(
                 orderIds, tableId, tableSessionId);
-        if (quote.orderIds().stream().anyMatch(reservedOrderIds::contains)) {
+        if (orderReservations.existsByOrderIdIn(quote.orderIds())) {
             throw new IllegalStateException("Đơn hàng đang có giao dịch thanh toán chờ xử lý.");
         }
 
         String transactionRef = UUID.randomUUID().toString().replace("-", "").toUpperCase(Locale.ROOT);
+        OffsetDateTime expiresAt = OffsetDateTime.now(BUSINESS_ZONE).plus(PAYMENT_EXPIRY);
         String paymentUrl = vnPayService.createPaymentUrl(
-            quote.amountVnd(),
-            "Thanh toan don hang " + transactionRef,
-            ipAddress,
-            transactionRef
-        );
+                quote.amountVnd(),
+                "Thanh toan don hang " + transactionRef,
+                ipAddress,
+                transactionRef);
+        PaymentTransactionEntity transaction = paymentTransactions.saveAndFlush(new PaymentTransactionEntity(
+                transactionRef,
+                quote.amountVnd(),
+                null,
+                tableId,
+                tableSessionId,
+                null,
+                "PENDING",
+                String.join(",", quote.orderIds()),
+                expiresAt,
+                false));
 
-        PaymentTransaction transaction = new PaymentTransaction(
-            transactionRef,
-            quote.amountVnd(),
-            quote.orderIds(),
-            tableId,
-            tableSessionId
-        );
-        transactions.put(transactionRef, transaction);
-        reservedOrderIds.addAll(quote.orderIds());
+        try {
+            orderReservations.saveAllAndFlush(quote.orderIds().stream()
+                    .map(orderId -> new PaymentOrderReservationEntity(orderId, transaction, expiresAt))
+                    .toList());
+        } catch (DataIntegrityViolationException exception) {
+            throw new IllegalStateException("Đơn hàng đang có giao dịch thanh toán chờ xử lý.");
+        }
         return toResponse(transaction, paymentUrl);
     }
 
-    public synchronized VnPayResponse getStatus(String transactionRef) {
+    @Transactional
+    public VnPayResponse getStatus(String transactionRef) {
         expirePendingTransactions();
-        PaymentTransaction transaction = transactions.get(transactionRef);
-        if (transaction == null) {
-            PaymentTransactionEntity persisted = paymentTransactionRepository.findById(transactionRef)
-                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy giao dịch thanh toán."));
-            return new VnPayResponse(
-                    persisted.getTransactionRef(),
-                    persisted.getAmountVnd(),
-                    PaymentStatus.PAID.name(),
-                    "Thanh toán thành công.",
-                    null,
-                    List.of(),
-                    persisted.getTableId(),
-                    persisted.getTableSessionId(),
-                    persisted.getVnpTransactionNo(),
-                    persisted.getPaidAt()
-            );
-        }
+        PaymentTransactionEntity transaction = paymentTransactions.findById(transactionRef)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy giao dịch thanh toán."));
         return toResponse(transaction, null);
     }
 
-    public synchronized boolean hasPendingTransactions() {
+    @Transactional
+    public boolean hasPendingTransactions() {
         expirePendingTransactions();
-        return transactions.values().stream().anyMatch(transaction -> transaction.status == PaymentStatus.PENDING);
+        return paymentTransactions.existsByStatus("PENDING");
     }
 
-    public synchronized CallbackResult processCallback(Map<String, String> params) {
+    @Transactional
+    public CallbackResult processCallback(Map<String, String> params) {
         if (!vnPayService.verifySignature(params)) {
             return new CallbackResult(false, false, "97", "Invalid signature", null);
         }
-
         if (!config.getTmnCode().equals(params.get("vnp_TmnCode"))) {
-            return new CallbackResult(false, false, "99", "Merchant code mismatch", null);
+            return new CallbackResult(true, false, "99", "Merchant code mismatch", null);
         }
-
         String transactionRef = params.get("vnp_TxnRef");
         if (transactionRef == null || transactionRef.isBlank()) {
             return new CallbackResult(true, false, "01", "Transaction reference missing", null);
         }
-        PaymentTransaction transaction = transactions.get(transactionRef);
+
+        expirePendingTransactions();
+        PaymentTransactionEntity transaction = paymentTransactions.findForUpdate(transactionRef).orElse(null);
         if (transaction == null) {
             return new CallbackResult(true, false, "01", "Transaction not found", transactionRef);
         }
-
         long receivedAmount;
         try {
             receivedAmount = Long.parseLong(params.getOrDefault("vnp_Amount", ""));
-        } catch (NumberFormatException exception) {
+            if (receivedAmount != Math.multiplyExact(transaction.getAmountVnd(), 100L)) {
+                return new CallbackResult(true, false, "99", "Amount mismatch", transactionRef);
+            }
+        } catch (NumberFormatException | ArithmeticException exception) {
             return new CallbackResult(true, false, "99", "Invalid amount", transactionRef);
         }
-        if (receivedAmount != Math.multiplyExact(transaction.amountVnd, 100L)) {
-            return new CallbackResult(true, false, "99", "Amount mismatch", transactionRef);
-        }
-
-        if (transaction.callbackProcessed) {
+        if (transaction.isCallbackProcessed()) {
             return new CallbackResult(true, false, "02", "Already processed", transactionRef);
         }
 
-        String responseCode = params.get("vnp_ResponseCode");
-        String transactionStatus = params.get("vnp_TransactionStatus");
-        transaction.vnpTransactionNo = params.get("vnp_TransactionNo");
-        if ("00".equals(responseCode) && "00".equals(transactionStatus)) {
-            transaction.paidAt = OffsetDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
-            paymentTransactionRepository.save(new PaymentTransactionEntity(
-                    transaction.transactionRef,
-                    transaction.amountVnd,
-                    transaction.vnpTransactionNo,
-                    transaction.tableId,
-                    transaction.tableSessionId,
-                    transaction.paidAt
-            ));
-            if (transaction.tableId != null && transaction.tableSessionId != null) {
-                kitchenService.markCustomerOrdersPaidAndReleaseTable(
-                        transaction.orderIds, transaction.tableId, transaction.tableSessionId);
+        transaction.setVnpTransactionNo(params.get("vnp_TransactionNo"));
+        if ("00".equals(params.get("vnp_ResponseCode"))
+                && "00".equals(params.get("vnp_TransactionStatus"))) {
+            List<String> orderIds = parseOrderIds(transaction.getOrderIds());
+            if (transaction.getTableId() != null && transaction.getTableSessionId() != null) {
+                customerOrders.markCustomerOrdersPaidAndReleaseTable(
+                        orderIds, transaction.getTableId(), transaction.getTableSessionId());
             } else {
-                kitchenService.markCustomerOrdersPaid(transaction.orderIds);
+                customerOrders.markCustomerOrdersPaid(orderIds);
             }
-            transaction.status = PaymentStatus.PAID;
+            transaction.setPaidAt(OffsetDateTime.now(BUSINESS_ZONE));
+            transaction.setStatus("PAID");
         } else {
-            transaction.status = PaymentStatus.FAILED;
+            transaction.setStatus("FAILED");
         }
-        transaction.callbackProcessed = true;
-        reservedOrderIds.removeAll(transaction.orderIds);
+        transaction.setCallbackProcessed(true);
+        orderReservations.deleteAllByTransaction_TransactionRef(transactionRef);
         return new CallbackResult(true, true, "00", "Confirm Success", transactionRef);
     }
 
     private void expirePendingTransactions() {
-        Instant now = Instant.now();
-        transactions.values().stream()
-            .filter(transaction -> transaction.status == PaymentStatus.PENDING
-                && now.isAfter(transaction.expiresAt))
-            .forEach(transaction -> {
-                transaction.status = PaymentStatus.FAILED;
-                transaction.callbackProcessed = true;
-                reservedOrderIds.removeAll(transaction.orderIds);
-            });
+        OffsetDateTime now = OffsetDateTime.now(BUSINESS_ZONE);
+        for (PaymentTransactionEntity transaction : paymentTransactions.findAllByStatusAndExpiresAtBefore("PENDING", now)) {
+            transaction.setStatus("FAILED");
+            transaction.setCallbackProcessed(true);
+            orderReservations.deleteAllByTransaction_TransactionRef(transaction.getTransactionRef());
+        }
+        orderReservations.deleteAllByExpiresAtBefore(now);
     }
 
-    private VnPayResponse toResponse(PaymentTransaction transaction, String paymentUrl) {
-        String statusMessage = switch (transaction.status) {
-            case PENDING -> "Đang chờ VNPay xác nhận giao dịch.";
-            case PAID -> "Thanh toán thành công.";
-            case FAILED -> "Giao dịch chưa thành công. Bạn có thể thử thanh toán lại.";
+    private List<String> parseOrderIds(String storedOrderIds) {
+        if (storedOrderIds == null || storedOrderIds.isBlank()) return List.of();
+        return Arrays.stream(storedOrderIds.split(",")).filter(value -> !value.isBlank()).toList();
+    }
+
+    private VnPayResponse toResponse(PaymentTransactionEntity transaction, String paymentUrl) {
+        String message = switch (transaction.getStatus()) {
+            case "PENDING" -> "Đang chờ VNPay xác nhận giao dịch.";
+            case "PAID" -> "Thanh toán thành công.";
+            default -> "Giao dịch chưa thành công. Bạn có thể thử thanh toán lại.";
         };
         return new VnPayResponse(
-            transaction.transactionRef,
-            transaction.amountVnd,
-            transaction.status.name(),
-            statusMessage,
-            paymentUrl,
-            transaction.orderIds,
-            transaction.tableId,
-            transaction.tableSessionId,
-            transaction.vnpTransactionNo,
-            transaction.paidAt
-        );
-    }
-
-    private enum PaymentStatus {
-        PENDING,
-        PAID,
-        FAILED
-    }
-
-    private static final class PaymentTransaction {
-        private final String transactionRef;
-        private final long amountVnd;
-        private final List<String> orderIds;
-        private final Integer tableId;
-        private final String tableSessionId;
-        private final Instant expiresAt = Instant.now().plus(Duration.ofMinutes(17));
-        private volatile PaymentStatus status = PaymentStatus.PENDING;
-        private volatile String vnpTransactionNo;
-        private volatile OffsetDateTime paidAt;
-        private volatile boolean callbackProcessed;
-
-        private PaymentTransaction(
-                String transactionRef,
-                long amountVnd,
-                List<String> orderIds,
-                Integer tableId,
-                String tableSessionId
-        ) {
-            this.transactionRef = transactionRef;
-            this.amountVnd = amountVnd;
-            this.orderIds = List.copyOf(orderIds);
-            this.tableId = tableId;
-            this.tableSessionId = tableSessionId;
-        }
+                transaction.getTransactionRef(),
+                transaction.getAmountVnd(),
+                transaction.getStatus(),
+                message,
+                paymentUrl,
+                parseOrderIds(transaction.getOrderIds()),
+                transaction.getTableId(),
+                transaction.getTableSessionId(),
+                transaction.getVnpTransactionNo(),
+                transaction.getPaidAt());
     }
 
     public record CallbackResult(

@@ -1167,7 +1167,7 @@
 
     async function submitOrder() {
       const entries = Object.entries(cart);
-      if (entries.length === 0 || orderSubmissionInProgress || sharedKitchenRunning) return;
+      if (entries.length === 0 || orderSubmissionInProgress) return;
 
       const orderIds = entries.map(() => createOrderId());
       const requestedItems = entries.map(([dishId, qty], index) => {
@@ -1622,7 +1622,7 @@
           return `<div class="order-item-row"><div><div style="font-weight:500;">${dish.name}</div><div style="font-size:12px;color:var(--text-secondary);">SL: ${qty}</div></div><div style="font-weight:600;font-size:13px;">${formatVND(dish.price * qty)}</div></div>`;
         }).join('');
         document.getElementById('cartTotalAmount').textContent = formatVND(total);
-        document.getElementById('btnSubmitOrder').disabled = orderSubmissionInProgress || sharedKitchenRunning;
+        document.getElementById('btnSubmitOrder').disabled = orderSubmissionInProgress;
       }
 
       const totalOrderItems = orders.reduce((sum, order) => sum + order.qty, 0);

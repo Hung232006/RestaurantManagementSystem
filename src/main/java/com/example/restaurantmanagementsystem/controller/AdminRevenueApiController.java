@@ -4,6 +4,7 @@ import com.example.restaurantmanagementsystem.repository.PaymentTransactionRepos
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -11,6 +12,7 @@ import java.time.ZoneId;
 
 @RestController
 @RequestMapping("/api/admin/revenue")
+@ConditionalOnProperty(name = "app.runtime.role", havingValue = "api", matchIfMissing = true)
 public class AdminRevenueApiController {
 
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");

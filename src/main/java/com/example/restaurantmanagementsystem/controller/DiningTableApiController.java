@@ -1,7 +1,7 @@
 package com.example.restaurantmanagementsystem.controller;
 
 import com.example.restaurantmanagementsystem.service.DiningTableService;
-import com.example.restaurantmanagementsystem.service.KitchenService;
+import com.example.restaurantmanagementsystem.service.CustomerOrderService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,20 +12,22 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/tables")
+@ConditionalOnProperty(name = "app.runtime.role", havingValue = "api", matchIfMissing = true)
 public class DiningTableApiController {
 
     private final DiningTableService diningTableService;
-    private final KitchenService kitchenService;
+    private final CustomerOrderService customerOrderService;
 
-    public DiningTableApiController(DiningTableService diningTableService, KitchenService kitchenService) {
+    public DiningTableApiController(DiningTableService diningTableService, CustomerOrderService customerOrderService) {
         this.diningTableService = diningTableService;
-        this.kitchenService = kitchenService;
+        this.customerOrderService = customerOrderService;
     }
 
     @GetMapping
@@ -134,7 +136,7 @@ public class DiningTableApiController {
                 return ResponseEntity.status(HttpStatus.CONFLICT)
                         .body(Map.of("message", "Mã bàn không hợp lệ hoặc phiên bàn đã kết thúc."));
             }
-            return ResponseEntity.ok(kitchenService.getTableOrderSummaries(tableId, sessionId));
+            return ResponseEntity.ok(customerOrderService.getTableOrderSummaries(tableId, sessionId));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }

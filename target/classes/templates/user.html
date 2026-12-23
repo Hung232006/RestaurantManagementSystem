@@ -146,6 +146,18 @@
         .page-title { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
         .page-subtitle { font-size: 14px; color: var(--text-secondary); margin-top: 4px; }
 
+        .menu-discovery { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+        .menu-search { display: flex; align-items: center; gap: 9px; min-height: 42px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); color: var(--text-secondary); }
+        .menu-search input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--text-primary); font: inherit; }
+        .menu-filter-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+        .menu-filter { min-height: 34px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-secondary); white-space: nowrap; font: inherit; cursor: pointer; }
+        .menu-filter.active { border-color: var(--primary); background: var(--info-bg); color: var(--primary); font-weight: 600; }
+        .dish-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+        .dish-tag { padding: 2px 7px; border-radius: 999px; background: var(--warning-bg); color: var(--warning); font-size: 10px; font-weight: 700; white-space: nowrap; }
+        .dish-tag.combo { background: var(--success-bg); color: var(--success); }
+        .dish-description { color: var(--text-secondary); font-size: 12px; line-height: 1.45; }
+        .menu-empty { grid-column: 1 / -1; padding: 24px; border: 1px dashed var(--border); border-radius: var(--radius-card); color: var(--text-secondary); text-align: center; }
+
         .btn {
           display: inline-flex;
           align-items: center;
@@ -328,6 +340,32 @@
           margin-bottom: 24px;
         }
 
+        .invoice-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+          gap: 14px;
+        }
+
+        .invoice-card {
+          border: 1px solid var(--border);
+          border-radius: var(--radius-card);
+          background: var(--surface);
+          padding: 16px;
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+
+        .invoice-card-head, .invoice-card-total {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+        }
+
+        .invoice-items { display: flex; flex-direction: column; gap: 8px; }
+        .invoice-item { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+
         .chef-card {
           background-color: var(--surface);
           border: 1px solid var(--border);
@@ -435,6 +473,18 @@
           z-index: 60;
         }
 
+        .table-access-backdrop {
+          background-color: var(--bg-main);
+          z-index: 100;
+        }
+
+        .table-session-card { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+        .table-code-card { min-width: 180px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--info-border); border-radius: var(--radius-control); background: var(--info-bg); }
+        .table-code-copy { display: flex; flex-direction: column; gap: 1px; }
+        .table-code-label { color: var(--primary); font-size: 11px; font-weight: 700; letter-spacing: .08em; }
+        .table-code-value { color: var(--primary); font-size: 28px; font-weight: 800; letter-spacing: .2em; line-height: 1.1; }
+        .table-code-help { color: var(--text-secondary); font-size: 11px; }
+
         .modal {
           background-color: var(--surface);
           border: 1px solid var(--border);
@@ -533,7 +583,7 @@
             <button class="nav-tab active" data-tab="customer" onclick="switchTab('customer')">
                 <i data-lucide="shopping-bag" style="width:16px;height:16px;"></i>
                 Khách hàng
-                <span class="tab-count" id="tabCartCount">0/5</span>
+                <span class="tab-count" id="tabCartCount">0</span>
             </button>
             <button class="nav-tab" data-tab="admin" onclick="switchTab('admin')" th:if="${showAdmin}">
                 <i data-lucide="chef-hat" style="width:16px;height:16px;"></i>
@@ -555,27 +605,30 @@
         <div class="page-header">
             <div>
                 <h1 class="page-title">Thực đơn gọi món</h1>
-                <p class="page-subtitle">Tối đa 5 món khác nhau/lượt, tối đa 4 phần/món. Mỗi đầu bếp nấu song song tối đa 5 món (5 giây/món).</p>
+                <p class="page-subtitle">Tìm món yêu thích, chọn tối đa 4 phần cho mỗi món và gửi đơn vào bếp.</p>
             </div>
             <div class="customer-header-actions" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end;">
-                <span class="badge badge-neutral" id="selectionLimitBadge">Đã chọn: 0 / 5 món</span>
-                <button class="btn btn-secondary btn-sm" id="btnNewBatch" onclick="startNewBatch()" disabled>
-                    <i data-lucide="rotate-ccw" style="width:14px;height:14px;"></i>
-                    Làm mới lượt tiếp theo
-                </button>
-                <button class="btn btn-danger btn-sm" id="btnResetOrders" onclick="resetCustomerOrderState()" title="Chỉ xóa dữ liệu đơn hàng đã lưu trên trình duyệt này" th:unless="${showAdmin}">
-                    <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
-                    Xóa dữ liệu trên thiết bị
-                </button>
+                <span class="badge badge-neutral" id="selectionCountBadge">0 món đã chọn</span>
             </div>
         </div>
 
         <div class="panel" style="margin-bottom:18px;" th:if="${tableId != null}">
-            <div class="panel-body" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-                <div><strong id="currentTableLabel">Bàn</strong><span style="color:var(--text-secondary);"> · Thời gian sử dụng </span><strong id="tableUseTimer">00:00:00</strong></div>
+            <div class="panel-body table-session-card">
+                <div>
+                    <strong id="currentTableLabel" th:text="${'Bàn ' + tableId}">Bàn</strong>
+                    <span style="color:var(--text-secondary);"> · Thời gian sử dụng </span><strong id="tableUseTimer">00:00:00</strong>
+                </div>
+                <div class="table-code-card" aria-live="polite">
+                    <i data-lucide="key-round" style="width:22px;height:22px;color:var(--primary);"></i>
+                    <div class="table-code-copy">
+                        <span class="table-code-label">MÃ VÀO BÀN</span>
+                        <strong class="table-code-value" id="tableAccessCodeDisplay">•••</strong>
+                        <span class="table-code-help">Dùng mã này khi quay lại bàn</span>
+                    </div>
+                </div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                     <a class="btn btn-secondary btn-sm" href="/" style="text-decoration:none;">Quay lại chọn bàn</a>
-                    <button class="btn btn-danger btn-sm" id="btnRequestTableUnlock" onclick="requestCurrentTableUnlock()">Yêu cầu trả bàn khi dùng xong</button>
+                    <button class="btn btn-danger btn-sm" id="btnRequestTableUnlock" onclick="requestCurrentTableUnlock()">Yêu cầu trả bàn</button>
                 </div>
             </div>
         </div>
@@ -584,6 +637,25 @@
 
         <div class="customer-grid">
             <div>
+                <div class="menu-discovery" aria-label="Tìm kiếm và lọc thực đơn">
+                    <label class="menu-search">
+                        <i data-lucide="search" style="width:17px;height:17px;flex-shrink:0;"></i>
+                        <input id="menuSearchInput" type="search" aria-label="Tìm món ăn theo tên" placeholder="Tìm món theo tên..." autocomplete="off" oninput="setMenuSearch(this.value)" />
+                    </label>
+                    <div class="menu-filter-bar" role="group" aria-label="Nhóm món ăn">
+                        <button type="button" class="menu-filter active" data-menu-filter="all" aria-pressed="true" onclick="setMenuFilter('all')">Tất cả món</button>
+                        <button type="button" class="menu-filter" data-menu-filter="bestSeller" aria-pressed="false" onclick="setMenuFilter('bestSeller')">Best seller</button>
+                        <button type="button" class="menu-filter" data-menu-filter="pho" aria-pressed="false" onclick="setMenuFilter('pho')">Phở · Bún · Mì</button>
+                        <button type="button" class="menu-filter" data-menu-filter="rice" aria-pressed="false" onclick="setMenuFilter('rice')">Cơm</button>
+                        <button type="button" class="menu-filter" data-menu-filter="mains" aria-pressed="false" onclick="setMenuFilter('mains')">Món chính</button>
+                        <button type="button" class="menu-filter" data-menu-filter="hotpot" aria-pressed="false" onclick="setMenuFilter('hotpot')">Lẩu (10)</button>
+                        <button type="button" class="menu-filter" data-menu-filter="vegetables" aria-pressed="false" onclick="setMenuFilter('vegetables')">Rau xào (5)</button>
+                        <button type="button" class="menu-filter" data-menu-filter="drinks" aria-pressed="false" onclick="setMenuFilter('drinks')">Nước uống (10)</button>
+                        <button type="button" class="menu-filter" data-menu-filter="sides" aria-pressed="false" onclick="setMenuFilter('sides')">Món khai vị</button>
+                        <button type="button" class="menu-filter" data-menu-filter="combo2" aria-pressed="false" onclick="setMenuFilter('combo2')">Combo 2 người</button>
+                        <button type="button" class="menu-filter" data-menu-filter="combo3" aria-pressed="false" onclick="setMenuFilter('combo3')">Combo 3 người</button>
+                    </div>
+                </div>
                 <div class="menu-grid" id="menuGrid"></div>
             </div>
 
@@ -646,16 +718,12 @@
         <div class="page-header">
             <div>
                 <h1 class="page-title">Điều phối nhà bếp (Admin)</h1>
-                <p class="page-subtitle">3 đầu bếp tự động chia tải (cân bằng tải), mỗi đầu bếp nhận tối đa 5 món đồng thời (tổng 15 món song song).</p>
+                <p class="page-subtitle">3 đầu bếp tự động chia tải và cập nhật tiến độ nấu theo từng bàn.</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button class="btn btn-secondary" onclick="simulateRushOrders()">
                     <i data-lucide="plus-circle" style="width:16px;height:16px;"></i>
                     + Thêm 12 món giả lập
-                </button>
-                <button class="btn btn-primary" id="btnStartAll" onclick="startAllPending()" disabled>
-                    <i data-lucide="play" style="width:16px;height:16px;"></i>
-                    Bếp nhận đơn & bắt đầu nấu
                 </button>
                 <button class="btn btn-danger" id="btnResetKitchen" onclick="resetKitchenState()">
                     <i data-lucide="trash-2" style="width:16px;height:16px;"></i>
@@ -681,6 +749,27 @@
                 <div class="stat-label">Công suất bếp (slot trống)</div>
                 <div class="stat-value" id="statAvailableSlots">15 / 15</div>
             </div>
+        </div>
+
+        <div class="panel" style="margin:0 0 24px;">
+            <div class="panel-header">
+                <h2 class="panel-title">Hóa đơn chờ nấu theo bàn</h2>
+                <span class="badge badge-neutral">Mỗi lượt nấu xử lý một hóa đơn</span>
+            </div>
+            <div class="invoice-grid" id="tableInvoices">
+                <div class="empty-state">Chưa có hóa đơn nào chờ nấu.</div>
+            </div>
+        </div>
+
+        <div class="panel" style="margin:0 0 24px;padding:20px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;">
+            <div>
+                <div class="stat-label">Tổng doanh thu tháng này</div>
+                <div class="stat-value" id="monthlyRevenueAmount">Đang tải...</div>
+                <div style="font-size:13px;color:var(--text-secondary);margin-top:4px;">
+                    <span id="monthlyRevenueMonth">Tháng hiện tại</span> · <span id="monthlyRevenueCount">0 giao dịch</span>
+                </div>
+            </div>
+            <i data-lucide="wallet" style="width:28px;height:28px;color:var(--primary);"></i>
         </div>
 
         <div class="chefs-grid" id="chefsGrid"></div>
@@ -719,6 +808,18 @@
     </section>
 </main>
 
+<div id="tableAccessModal" class="modal-backdrop table-access-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tableAccessTitle" th:if="${tableId != null}">
+    <form class="modal" onsubmit="submitTableAccessCode(event)">
+        <h2 id="tableAccessTitle">Nhập mã vào bàn</h2>
+        <p id="tableAccessPrompt">Nhập mã 3 chữ số để xem thực đơn và hóa đơn của bàn này.</p>
+        <label class="field">Mã bàn
+            <input id="tableAccessCodeInput" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="3" pattern="[0-9]{3}" required />
+        </label>
+        <div id="tableAccessError" class="alert alert-warning hidden" role="alert"></div>
+        <div class="modal-actions"><button class="btn btn-primary" id="tableAccessSubmit" type="submit">Vào bàn</button></div>
+    </form>
+</div>
+
 <!-- PAYMENT MODAL -->
 <div id="paymentModal" class="modal-backdrop hidden">
     <div class="modal">
@@ -749,26 +850,68 @@
     const csrfToken = document.querySelector('meta[name="_csrf"]').content;
     const currentTableId = Number(document.body.dataset.tableId || 0);
     const currentTableSessionId = document.body.dataset.tableSessionId || '';
-    const MAX_DISHES_PER_BATCH = 5;
+    const tableEntryCodeStorageKey = `restaurant-table-entry-code-v1:${currentTableId}:${currentTableSessionId}`;
+    let initialTableEntryCode = currentTableId > 0
+      ? sessionStorage.getItem(tableEntryCodeStorageKey) : null;
+    if (currentTableId > 0) sessionStorage.removeItem(tableEntryCodeStorageKey);
+    let tableAccessCode = '';
+    let tableAccessGranted = document.body.dataset.adminMode === 'true';
+    if (currentTableId > 0 && currentTableSessionId) {
+      localStorage.setItem(`restaurant-active-table-session-v1:${currentTableId}`, currentTableSessionId);
+    }
     const MAX_QTY_PER_DISH = 4;
     const COOK_TIME_SECONDS = 5;
     const MAX_SLOTS_PER_CHEF = 5;
 
     const MENU_ITEMS = [
-      { id: 1, name: "Phở Bò Tái Lăn", price: 55000, image: "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=600&q=80" },
-      { id: 2, name: "Bún Chả Hà Nội", price: 50000, image: "https://images.unsplash.com/photo-1529042410759-befb1204b468?auto=format&fit=crop&w=600&q=80" },
-      { id: 3, name: "Cơm Tấm Sườn Bì", price: 60000, image: "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=600&q=80" },
-      { id: 4, name: "Bánh Mì Thịt Nướng", price: 35000, image: "https://images.unsplash.com/photo-1600454309261-3dc9b7597637?auto=format&fit=crop&w=600&q=80" },
-      { id: 5, name: "Gỏi Cuốn Tôm Thịt", price: 40000, image: "https://images.unsplash.com/photo-1553621042-f6e147245754?auto=format&fit=crop&w=600&q=80" },
-      { id: 6, name: "Bún Bò Huế", price: 60000, image: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=600&q=80" },
-      { id: 7, name: "Mì Xào Hải Sản", price: 65000, image: "https://images.unsplash.com/photo-1612929633738-8fe44f7ec841?auto=format&fit=crop&w=600&q=80" },
-      { id: 8, name: "Cơm Chiên Dương Châu", price: 50000, image: "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=600&q=80" },
-      { id: 9, name: "Cà Ri Gà Nước Cốt Dừa", price: 70000, image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" },
-      { id: 10, name: "Sườn Xào Chua Ngọt", price: 75000, image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80" }
+      { id: 1, name: "Phở Bò Tái Lăn", price: 55000, category: "pho", bestSeller: true, image: "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=600&q=80" },
+      { id: 2, name: "Bún Chả Hà Nội", price: 50000, category: "pho", bestSeller: true, image: "https://images.unsplash.com/photo-1529042410759-befb1204b468?auto=format&fit=crop&w=600&q=80" },
+      { id: 3, name: "Cơm Tấm Sườn Bì", price: 60000, category: "rice", bestSeller: true, image: "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=600&q=80" },
+      { id: 4, name: "Bánh Mì Thịt Nướng", price: 35000, category: "mains", image: "https://images.unsplash.com/photo-1600454309261-3dc9b7597637?auto=format&fit=crop&w=600&q=80" },
+      { id: 5, name: "Gỏi Cuốn Tôm Thịt", price: 40000, category: "sides", bestSeller: true, image: "https://images.unsplash.com/photo-1553621042-f6e147245754?auto=format&fit=crop&w=600&q=80" },
+      { id: 6, name: "Bún Bò Huế", price: 60000, category: "pho", image: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=600&q=80" },
+      { id: 7, name: "Mì Xào Hải Sản", price: 65000, category: "pho", image: "https://images.unsplash.com/photo-1612929633738-8fe44f7ec841?auto=format&fit=crop&w=600&q=80" },
+      { id: 8, name: "Cơm Chiên Dương Châu", price: 50000, category: "rice", image: "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=600&q=80" },
+      { id: 9, name: "Cà Ri Gà Nước Cốt Dừa", price: 70000, category: "mains", image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" },
+      { id: 10, name: "Sườn Xào Chua Ngọt", price: 75000, category: "mains", image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80" },
+      { id: 11, name: "Combo 2 người - Bún Chả & Gỏi Cuốn", price: 82000, category: "combo", people: 2, description: "Bún chả Hà Nội, gỏi cuốn tôm thịt. Giá lẻ 90.000 ₫.", image: "https://images.unsplash.com/photo-1529042410759-befb1204b468?auto=format&fit=crop&w=600&q=80" },
+      { id: 12, name: "Combo 3 người - Cơm Tấm, Bún Bò & Gỏi Cuốn", price: 145000, category: "combo", people: 3, description: "Cơm tấm sườn bì, bún bò Huế, gỏi cuốn tôm thịt. Giá lẻ 160.000 ₫.", image: "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=600&q=80" },
+      { id: 13, name: "Bò Lúc Lắc", price: 95000, category: "mains", image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80" },
+      { id: 14, name: "Gà Nướng Mật Ong", price: 110000, category: "mains", image: "https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=600&q=80" },
+      { id: 15, name: "Hủ Tiếu Nam Vang", price: 60000, category: "pho", image: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=600&q=80" },
+      { id: 16, name: "Bún Riêu Cua", price: 55000, category: "pho", image: "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=600&q=80" },
+      { id: 17, name: "Cá Kho Tộ", price: 85000, category: "mains", image: "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=600&q=80" },
+      { id: 18, name: "Trà Đào Cam Sả", price: 35000, category: "drinks", bestSeller: true, image: "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=600&q=80" },
+      { id: 19, name: "Trà Tắc Mật Ong", price: 25000, category: "drinks", image: "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=600&q=80" },
+      { id: 20, name: "Cà Phê Sữa Đá", price: 25000, category: "drinks", image: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=600&q=80" },
+      { id: 21, name: "Nước Ép Cam Tươi", price: 35000, category: "drinks", image: "https://images.unsplash.com/photo-1600271886742-f049cd451bba?auto=format&fit=crop&w=600&q=80" },
+      { id: 22, name: "Nước Ép Dưa Hấu", price: 30000, category: "drinks", image: "https://images.unsplash.com/photo-1587049352851-8d4e89133924?auto=format&fit=crop&w=600&q=80" },
+      { id: 23, name: "Nước Ép Ổi", price: 30000, category: "drinks", image: "https://images.unsplash.com/photo-1603569283847-aa295f0d016a?auto=format&fit=crop&w=600&q=80" },
+      { id: 24, name: "Nước Chanh Dây", price: 30000, category: "drinks", image: "https://images.unsplash.com/photo-1513558161293-cdaf765edfd7?auto=format&fit=crop&w=600&q=80" },
+      { id: 25, name: "Soda Chanh", price: 30000, category: "drinks", image: "https://images.unsplash.com/photo-1513558161293-cdaf765edfd7?auto=format&fit=crop&w=600&q=80" },
+      { id: 26, name: "Coca-Cola", price: 20000, category: "drinks", image: "https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=600&q=80" },
+      { id: 27, name: "Nước Suối", price: 15000, category: "drinks", image: "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?auto=format&fit=crop&w=600&q=80" },
+      { id: 28, name: "Lẩu Thái Hải Sản", price: 289000, category: "hotpot", bestSeller: true, description: "Nồi lẩu chua cay hải sản, phù hợp 2–3 người.", image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" },
+      { id: 29, name: "Lẩu Gà Lá É", price: 249000, category: "hotpot", description: "Nồi lẩu gà lá é thơm cay, phù hợp 2–3 người.", image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" },
+      { id: 30, name: "Lẩu Bò Nhúng Dấm", price: 299000, category: "hotpot", description: "Bò nhúng nước dấm thanh vị, phù hợp 2–3 người.", image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80" },
+      { id: 31, name: "Lẩu Riêu Cua Bắp Bò", price: 289000, category: "hotpot", description: "Riêu cua đồng, bắp bò và rau ăn kèm.", image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" },
+      { id: 32, name: "Lẩu Nấm Thập Cẩm", price: 239000, category: "hotpot", description: "Nấm tươi nhiều loại với nước dùng thanh ngọt.", image: "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=600&q=80" },
+      { id: 33, name: "Lẩu Cá Kèo Lá Giang", price: 269000, category: "hotpot", description: "Cá kèo tươi nấu lá giang chua dịu.", image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" },
+      { id: 34, name: "Lẩu Mắm Miền Tây", price: 299000, category: "hotpot", description: "Nước lẩu mắm đậm vị, ăn cùng rau miền Tây.", image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" },
+      { id: 35, name: "Lẩu Gà Ớt Hiểm", price: 269000, category: "hotpot", description: "Gà hầm ớt hiểm cay thơm, phù hợp 2–3 người.", image: "https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=600&q=80" },
+      { id: 36, name: "Lẩu Hải Sản Chua Cay", price: 319000, category: "hotpot", description: "Tôm, mực và cá cùng nước lẩu chua cay.", image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" },
+      { id: 37, name: "Lẩu Chay Rau Nấm", price: 229000, category: "hotpot", description: "Rau củ và nấm tươi trong nước dùng chay.", image: "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=600&q=80" },
+      { id: 38, name: "Rau Muống Xào Tỏi", price: 45000, category: "vegetables", bestSeller: true, image: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80" },
+      { id: 39, name: "Cải Thìa Xào Nấm", price: 55000, category: "vegetables", image: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80" },
+      { id: 40, name: "Bông Cải Xào Dầu Hào", price: 65000, category: "vegetables", image: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80" },
+      { id: 41, name: "Đậu Que Xào Tỏi", price: 50000, category: "vegetables", image: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80" },
+      { id: 42, name: "Rau Củ Xào Thập Cẩm", price: 55000, category: "vegetables", image: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80" }
     ];
 
+    let activeMenuFilter = 'all';
+    let menuSearchQuery = '';
+
     let cart = {};
-    let batchLocked = false;
     let paidBanner = false;
     let paymentMessage = '';
     let orders = [];
@@ -780,6 +923,7 @@
     ];
     let logs = [];
     let sharedKitchenRunning = false;
+    let orderSubmissionInProgress = false;
     let sharedKitchenChefCount = 3;
     let sharedKitchenActiveCount = 0;
     let sharedKitchenCounts = { waiting: 0, cooking: 0, done: 0, total: 0 };
@@ -792,7 +936,6 @@
         const saved = JSON.parse(localStorage.getItem(ORDER_STATE_KEY) || 'null');
         if (!saved || typeof saved !== 'object') return;
         if (saved.cart && typeof saved.cart === 'object') cart = saved.cart;
-        if (typeof saved.batchLocked === 'boolean') batchLocked = saved.batchLocked;
         if (typeof saved.paidBanner === 'boolean') paidBanner = saved.paidBanner;
         if (Array.isArray(saved.orders)) orders = saved.orders;
         if (Number.isInteger(saved.orderSeq) && saved.orderSeq > 0) orderSeq = saved.orderSeq;
@@ -806,13 +949,27 @@
     function saveOrderState() {
       if (document.body.dataset.adminMode === 'true') return;
       localStorage.setItem(ORDER_STATE_KEY, JSON.stringify({
-        cart, batchLocked, paidBanner, orders, orderSeq, chefs, logs
+        cart, paidBanner, orders, orderSeq, chefs, logs
       }));
     }
 
     loadOrderState();
 
     const formatVND = (num) => num.toLocaleString('vi-VN') + ' ₫';
+
+    async function refreshMonthlyRevenue() {
+      if (document.body.dataset.adminMode !== 'true') return;
+      try {
+        const response = await fetch('/api/admin/revenue/monthly', { cache: 'no-store' });
+        if (!response.ok) return;
+        const revenue = await response.json();
+        document.getElementById('monthlyRevenueAmount').textContent = formatVND(revenue.amountVnd || 0);
+        document.getElementById('monthlyRevenueMonth').textContent = `Tháng ${revenue.month}/${revenue.year}`;
+        document.getElementById('monthlyRevenueCount').textContent = `${revenue.transactionCount || 0} giao dịch`;
+      } catch (error) {
+        document.getElementById('monthlyRevenueAmount').textContent = 'Chưa tải được';
+      }
+    }
     const calcOrdersTotal = () => orders.reduce((sum, o) => sum + (o.price * o.qty), 0);
     const createOrderId = () => `ORD-${(crypto.randomUUID
       ? crypto.randomUUID()
@@ -833,7 +990,8 @@
       try {
         const response = await fetch(`/api/tables/${currentTableId}/unlock-requests`, {
           method: 'POST',
-          headers: { [csrfHeaderName]: csrfToken }
+          headers: { [csrfHeaderName]: csrfToken, 'X-Table-Access-Code': tableAccessCode },
+          body: new URLSearchParams({ sessionId: currentTableSessionId })
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.message || 'Không gửi được yêu cầu trả bàn.');
@@ -842,6 +1000,74 @@
       } catch (error) {
         if (button) button.disabled = false;
         alert(error.message);
+      }
+    }
+
+    async function verifyTableAccessCode(code) {
+      const response = await fetch(`/api/tables/${currentTableId}/access`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
+        body: JSON.stringify({ sessionId: currentTableSessionId, accessCode: code })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (response.status === 409 && result.code === 'TABLE_SESSION_EXPIRED') {
+        window.location.replace('/');
+        throw new Error(result.message || 'Phiên sử dụng bàn đã kết thúc.');
+      }
+      if (!response.ok) throw new Error(result.message || 'Mã bàn không chính xác.');
+
+      tableAccessCode = code;
+      tableAccessGranted = true;
+      document.getElementById('tableAccessCodeDisplay').textContent = code;
+      document.getElementById('tableAccessModal').classList.add('hidden');
+      await pollSharedKitchen();
+    }
+
+    async function submitTableAccessCode(event) {
+      event.preventDefault();
+      const input = document.getElementById('tableAccessCodeInput');
+      const button = document.getElementById('tableAccessSubmit');
+      const errorBox = document.getElementById('tableAccessError');
+      const code = input.value.trim();
+      errorBox.classList.add('hidden');
+      if (!/^\d{3}$/.test(code)) {
+        errorBox.textContent = 'Mã bàn phải gồm đúng 3 chữ số.';
+        errorBox.classList.remove('hidden');
+        return;
+      }
+      button.disabled = true;
+      try {
+        await verifyTableAccessCode(code);
+      } catch (error) {
+        errorBox.textContent = error.message || 'Mã bàn không chính xác.';
+        errorBox.classList.remove('hidden');
+        input.select();
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function initializeTableAccess() {
+      if (tableAccessGranted || currentTableId < 1) return;
+      document.getElementById('tableAccessModal').classList.remove('hidden');
+      const input = document.getElementById('tableAccessCodeInput');
+      const pendingEntryCode = initialTableEntryCode
+        || sessionStorage.getItem(tableEntryCodeStorageKey);
+      if (pendingEntryCode) {
+        input.value = pendingEntryCode;
+        initialTableEntryCode = null;
+        sessionStorage.removeItem(tableEntryCodeStorageKey);
+        try {
+          await verifyTableAccessCode(pendingEntryCode);
+        } catch (error) {
+          const errorBox = document.getElementById('tableAccessError');
+          errorBox.textContent = error.message || 'Không thể xác minh mã bàn.';
+          errorBox.classList.remove('hidden');
+          input.value = '';
+          input.focus();
+        }
+      } else {
+        input.focus();
       }
     }
 
@@ -862,20 +1088,86 @@
     }
 
     function updateCartQty(dishId, delta) {
-      if (batchLocked) return;
       paidBanner = false;
       const current = cart[dishId] || 0;
       const next = current + delta;
       if (next <= 0) delete cart[dishId];
-      else if (current === 0 && Object.keys(cart).length >= MAX_DISHES_PER_BATCH) return;
       else if (next > MAX_QTY_PER_DISH) return;
       else cart[dishId] = next;
       renderAll();
     }
 
+    function normalizeMenuSearch(value) {
+      return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[đĐ]/g, 'd').toLocaleLowerCase('vi-VN').trim();
+    }
+
+    function setMenuFilter(filter) {
+      activeMenuFilter = filter;
+      document.querySelectorAll('[data-menu-filter]').forEach(button => {
+        const selected = button.dataset.menuFilter === filter;
+        button.classList.toggle('active', selected);
+        button.setAttribute('aria-pressed', String(selected));
+      });
+      renderMenuGrid();
+    }
+
+    function setMenuSearch(value) {
+      menuSearchQuery = value;
+      renderMenuGrid();
+    }
+
+    function renderMenuGrid() {
+      const query = normalizeMenuSearch(menuSearchQuery);
+      const visibleItems = MENU_ITEMS.filter(item => {
+        const matchesFilter = activeMenuFilter === 'all'
+          || (activeMenuFilter === 'bestSeller' && item.bestSeller)
+          || (activeMenuFilter === 'combo2' && item.people === 2)
+          || (activeMenuFilter === 'combo3' && item.people === 3)
+          || item.category === activeMenuFilter;
+        const matchesQuery = !query || normalizeMenuSearch(`${item.name} ${item.description || ''}`).includes(query);
+        return matchesFilter && matchesQuery;
+      });
+
+      document.getElementById('menuGrid').innerHTML = visibleItems.length === 0
+        ? '<div class="menu-empty">Không tìm thấy món phù hợp.</div>'
+        : visibleItems.map(item => {
+          const qty = cart[item.id] || 0;
+          const disablePlus = orderSubmissionInProgress || qty >= MAX_QTY_PER_DISH;
+          const disableMinus = orderSubmissionInProgress || qty === 0;
+          const itemTag = item.people
+            ? `<span class="dish-tag combo">Combo ${item.people} người</span>`
+            : item.bestSeller ? '<span class="dish-tag">Best seller</span>' : '';
+          const itemMeta = item.people
+            ? `${item.people} người · Combo trọn bữa`
+            : item.category === 'drinks' ? 'Nước uống · Pha chế'
+              : item.category === 'hotpot' ? 'Lẩu · Dùng chung'
+                : item.category === 'vegetables' ? 'Rau xào · Món ăn kèm'
+                  : `${COOK_TIME_SECONDS} giây / món`;
+          return `
+            <div class="dish-card ${qty > 0 ? 'selected' : ''}">
+              <img src="${item.image}" alt="${item.name}" class="dish-image" />
+              <div class="dish-content">
+                <div class="dish-heading"><div class="dish-name">${item.name}</div>${itemTag}</div>
+                <div class="dish-meta"><i data-lucide="${item.people ? 'users-round' : 'clock'}" style="width:12px;height:12px;"></i>${itemMeta}</div>
+                ${item.description ? `<p class="dish-description">${item.description}</p>` : ''}
+                <div class="dish-footer">
+                  <span class="dish-price">${formatVND(item.price)}</span>
+                  <div class="qty-control">
+                    <button class="qty-btn" onclick="updateCartQty(${item.id}, -1)" ${disableMinus ? 'disabled' : ''}><i data-lucide="minus" style="width:14px;height:14px;"></i></button>
+                    <span class="qty-value">${qty}</span>
+                    <button class="qty-btn" onclick="updateCartQty(${item.id}, 1)" ${disablePlus ? 'disabled' : ''}><i data-lucide="plus" style="width:14px;height:14px;"></i></button>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+      lucide.createIcons();
+    }
+
     async function submitOrder() {
       const entries = Object.entries(cart);
-      if (entries.length === 0 || batchLocked) return;
+      if (entries.length === 0 || orderSubmissionInProgress) return;
 
       const orderIds = entries.map(() => createOrderId());
       const requestedItems = entries.map(([dishId, qty], index) => {
@@ -889,10 +1181,12 @@
           tableSessionId: currentTableSessionId
         };
       });
+      orderSubmissionInProgress = true;
+      renderAll();
       try {
         const response = await fetch('/api/customer/orders', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
+          headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken, 'X-Table-Access-Code': tableAccessCode },
           body: JSON.stringify(requestedItems)
         });
         if (!response.ok) {
@@ -908,6 +1202,9 @@
       } catch (error) {
         alert('Không kết nối được với nhà bếp. Vui lòng thử lại.');
         return;
+      } finally {
+        orderSubmissionInProgress = false;
+        renderAll();
       }
 
       paidBanner = false;
@@ -927,7 +1224,6 @@
         });
       });
       cart = {};
-      batchLocked = true;
       addLog(`Khách hàng đã gửi ${entries.reduce((sum, [, qty]) => sum + Number(qty), 0)} món mới. Đơn đang chờ bếp nhận.`);
       renderAll();
     }
@@ -967,7 +1263,7 @@
       try {
         const response = await fetch(`/api/customer/orders/${encodeURIComponent(orderId)}?tableId=${currentTableId}&sessionId=${encodeURIComponent(currentTableSessionId)}`, {
           method: 'DELETE',
-          headers: { [csrfHeaderName]: csrfToken }
+          headers: { [csrfHeaderName]: csrfToken, 'X-Table-Access-Code': tableAccessCode }
         });
         if (!response.ok) {
           const error = await response.json().catch(() => ({}));
@@ -981,18 +1277,6 @@
       const removed = orders[idx];
       orders.splice(idx, 1);
       addLog(`Khách hàng đã hủy món ${removed.name} (${removed.id}).`);
-      if (orders.length === 0) batchLocked = false;
-      renderAll();
-    }
-
-    function startNewBatch() {
-      if (!paidBanner || orders.length > 0) return;
-      orders = [];
-      cart = {};
-      batchLocked = false;
-      paidBanner = false;
-      paymentMessage = '';
-      addLog(`Khách hàng đã làm mới lượt gọi món tiếp theo.`);
       renderAll();
     }
 
@@ -1031,31 +1315,6 @@
       messageBox.classList.remove('hidden');
     }
 
-    function resetCustomerOrderState() {
-      if (document.body.dataset.adminMode === 'true') return;
-      const hasSavedState = orders.length > 0 || Object.keys(cart).length > 0
-        || batchLocked || paidBanner;
-      if (!hasSavedState) return;
-      if (!window.confirm('Xóa các đơn hàng và giỏ hàng đã lưu trên trình duyệt này? Thao tác này không hủy món đang có trên bếp.')) return;
-
-      orders = [];
-      cart = {};
-      batchLocked = false;
-      paidBanner = false;
-      paymentMessage = '';
-      orderSeq = 1;
-      chefs = [
-        { id: 1, name: 'Đầu bếp 1', tasks: [] },
-        { id: 2, name: 'Đầu bếp 2', tasks: [] },
-        { id: 3, name: 'Đầu bếp 3', tasks: [] }
-      ];
-      logs = [];
-      closePaymentModal();
-      localStorage.removeItem(ORDER_STATE_KEY);
-      renderLogs();
-      renderAll();
-    }
-
     async function resetKitchenState() {
       if (document.body.dataset.adminMode !== 'true') return;
       if (!window.confirm('Xóa trắng toàn bộ món và đơn hàng đang lưu trong bếp? Thao tác này không thể hoàn tác và chỉ thực hiện khi bếp đã dừng.')) return;
@@ -1072,7 +1331,6 @@
 
         cart = {};
         orders = [];
-        batchLocked = false;
         paidBanner = false;
         paymentMessage = '';
         logs = [];
@@ -1102,7 +1360,7 @@
       try {
         const response = await fetch('/api/customer/payments/vnpay', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
+          headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken, 'X-Table-Access-Code': tableAccessCode },
           body: JSON.stringify({ orderIds, tableId: currentTableId, tableSessionId: currentTableSessionId })
         });
         const payment = await response.json().catch(() => ({}));
@@ -1117,6 +1375,28 @@
           renderAll();
           showPaymentModalMessage(paymentMessage);
           return;
+        }
+        const paymentOrderIds = Array.isArray(payment.orderIds) ? payment.orderIds : [];
+        const invoiceItems = paymentOrderIds
+          .map(orderId => orders.find(order => order.id === orderId))
+          .filter(Boolean)
+          .map(order => ({
+            id: order.id,
+            name: order.name,
+            qty: Number(order.qty),
+            unitPriceVnd: Number(order.price),
+            amountVnd: Number(order.price) * Number(order.qty)
+          }));
+        const invoiceTotalVnd = invoiceItems.reduce((sum, item) => sum + item.amountVnd, 0);
+        if (invoiceItems.length === paymentOrderIds.length && invoiceTotalVnd === Number(payment.amountVnd)) {
+          try {
+            sessionStorage.setItem(`restaurant-paid-invoice-v1:${payment.transactionRef}`, JSON.stringify({
+              amountVnd: Number(payment.amountVnd),
+              items: invoiceItems
+            }));
+          } catch (storageError) {
+            // Payment should proceed even if browser storage is unavailable.
+          }
         }
         clearPaymentModalMessage();
         window.location.assign(payment.paymentUrl);
@@ -1149,10 +1429,7 @@
             const paidCount = orders.filter(order => paidOrderIds.has(order.id))
               .reduce((sum, order) => sum + order.qty, 0);
             orders = orders.filter(order => !paidOrderIds.has(order.id));
-            if (orders.length === 0) {
-              cart = {};
-              batchLocked = false;
-            }
+            if (orders.length === 0) cart = {};
             paidBanner = true;
             paymentMessage = '';
             addLog(`VNPay đã xác nhận thanh toán ${paidCount} món, giao dịch ${transactionRef}.`);
@@ -1170,21 +1447,15 @@
       renderAll();
     }
 
-    async function startSharedSimulation() {
-      const response = await fetch('/api/start?chefs=3', {
-        method: 'POST',
-        headers: { [csrfHeaderName]: csrfToken }
-      });
-      if (!response.ok && response.status !== 409) {
-        throw new Error('Không thể khởi chạy mô phỏng bếp.');
-      }
-    }
-
-    async function startAllPending() {
-      const pending = orders.filter(o => o.status === 'preparing');
-      if (pending.length === 0) return;
+    async function startTableInvoice(tableId, tableSessionId) {
       try {
-        await startSharedSimulation();
+        const response = await fetch('/api/admin/kitchen/start-invoice', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
+          body: JSON.stringify({ tableId, tableSessionId })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || 'Không thể bắt đầu nấu hóa đơn.');
       } catch (error) {
         alert(error.message);
         return;
@@ -1196,6 +1467,77 @@
       if (status === 'preparing') return `<span class="badge badge-warning">Chờ bếp nhận</span>`;
       if (status === 'cooking') return `<span class="badge badge-info">Đang nấu · còn ${Math.max(0, Number(remaining) || 0)} giây</span>`;
       return `<span class="badge badge-success">Hoàn thành</span>`;
+    }
+
+    function renderTableInvoices() {
+      const container = document.getElementById('tableInvoices');
+      if (!container) return;
+
+      const invoiceMap = new Map();
+      orders.filter(order => !order.paid).forEach(order => {
+        const tableId = order.tableId == null ? null : Number(order.tableId);
+        const tableSessionId = tableId == null ? null : order.tableSessionId;
+        const key = tableId == null ? 'NO_TABLE' : `${tableId}:${tableSessionId || ''}`;
+        if (!invoiceMap.has(key)) invoiceMap.set(key, { key, tableId, tableSessionId, orders: [] });
+        invoiceMap.get(key).orders.push(order);
+      });
+
+      const invoices = [...invoiceMap.values()].map(invoice => ({
+        ...invoice,
+        firstPendingIndex: orders.findIndex(order => !order.paid
+          && invoice.orders.includes(order) && order.status === 'preparing')
+      })).sort((left, right) => {
+        const leftIndex = left.firstPendingIndex < 0 ? Number.MAX_SAFE_INTEGER : left.firstPendingIndex;
+        const rightIndex = right.firstPendingIndex < 0 ? Number.MAX_SAFE_INTEGER : right.firstPendingIndex;
+        return leftIndex - rightIndex;
+      });
+
+      if (invoices.length === 0) {
+        container.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">Chưa có hóa đơn nào chờ nấu.</div>';
+        return;
+      }
+
+      const nextInvoice = invoices.find(invoice => invoice.firstPendingIndex >= 0);
+      container.innerHTML = invoices.map(invoice => {
+        const pendingCount = invoice.orders.filter(order => order.status === 'preparing').length;
+        const cookingCount = invoice.orders.filter(order => order.status === 'cooking').length;
+        const total = invoice.orders.reduce((sum, order) => sum + order.price * order.qty, 0);
+        const isNext = nextInvoice?.key === invoice.key;
+        const disabled = sharedKitchenRunning || pendingCount === 0 || !isNext;
+        const buttonText = pendingCount === 0
+          ? cookingCount > 0 ? 'Đang nấu' : 'Đã hoàn thành'
+          : sharedKitchenRunning ? 'Bếp đang nấu hóa đơn khác'
+            : isNext ? 'Bắt đầu nấu hóa đơn' : 'Chờ hóa đơn trước';
+        const title = invoice.tableId == null ? 'Đơn không gắn bàn' : `Hóa đơn Bàn ${invoice.tableId}`;
+        const itemsHtml = invoice.orders.map(order => `
+          <div class="invoice-item">
+            <span>${order.name} × ${order.qty}</span>
+            <span style="white-space:nowrap;">${getStatusBadge(order.status, order.remaining)}</span>
+          </div>`).join('');
+        const sessionArg = JSON.stringify(invoice.tableSessionId);
+        return `
+          <article class="invoice-card">
+            <div class="invoice-card-head">
+              <div>
+                <div style="font-size:15px;font-weight:600;">${title}</div>
+                <div style="font-size:12px;color:var(--text-secondary);margin-top:3px;">${invoice.orders.length} dòng món</div>
+              </div>
+              <span class="badge ${pendingCount > 0 ? 'badge-warning' : cookingCount > 0 ? 'badge-info' : 'badge-success'}">
+                ${pendingCount > 0 ? `${pendingCount} món chờ` : cookingCount > 0 ? 'Đang nấu' : 'Hoàn thành'}
+              </span>
+            </div>
+            <div class="invoice-items">${itemsHtml}</div>
+            <div class="invoice-card-total" style="border-top:1px solid var(--border);padding-top:10px;">
+              <span style="font-size:13px;color:var(--text-secondary);">Tổng hóa đơn</span>
+              <strong>${formatVND(total)}</strong>
+            </div>
+            <button class="btn ${isNext && pendingCount > 0 ? 'btn-primary' : 'btn-secondary'}" type="button"
+              onclick='startTableInvoice(${invoice.tableId == null ? 'null' : invoice.tableId}, ${sessionArg})'
+              ${disabled ? 'disabled' : ''}>
+              <i data-lucide="play" style="width:15px;height:15px;"></i>${buttonText}
+            </button>
+          </article>`;
+      }).join('');
     }
 
     function renderChefTasksHtml(chef) {
@@ -1222,19 +1564,13 @@
       const availableSlots = totalCapacity - totalBusySlots;
 
       const cartTabCount = document.getElementById('tabCartCount');
-      if (cartTabCount) cartTabCount.textContent = `${selectedCount}/${MAX_DISHES_PER_BATCH}`;
+      if (cartTabCount) cartTabCount.textContent = String(selectedCount);
       const queueTabCount = document.getElementById('tabQueueCount');
       if (queueTabCount) queueTabCount.textContent = orders.filter(o => o.status !== 'completed').length;
-      document.getElementById('selectionLimitBadge').textContent = `Đã chọn: ${selectedCount} / ${MAX_DISHES_PER_BATCH} món`;
+      document.getElementById('selectionCountBadge').textContent = `${selectedCount} món đã chọn`;
       document.getElementById('customerCapacityBadge').textContent = `${totalBusySlots}/${totalCapacity} slot`;
 
       const allCompleted = orders.length > 0 && orders.every(o => o.status === 'completed');
-      document.getElementById('btnNewBatch').disabled = !paidBanner || orders.length > 0;
-      const resetButton = document.getElementById('btnResetOrders');
-      if (resetButton) {
-        resetButton.disabled = document.body.dataset.adminMode === 'true'
-          || (orders.length === 0 && Object.keys(cart).length === 0 && !batchLocked && !paidBanner);
-      }
       const kitchenResetButton = document.getElementById('btnResetKitchen');
       if (kitchenResetButton) {
         kitchenResetButton.disabled = sharedKitchenRunning || sharedKitchenCounts.total === 0;
@@ -1245,40 +1581,16 @@
         alertBox.innerHTML = `<div class="alert alert-warning"><i data-lucide="triangle-alert" style="width:16px;height:16px;"></i><span data-payment-message></span></div>`;
         alertBox.querySelector('[data-payment-message]').textContent = paymentMessage;
       } else if (paidBanner) {
-        alertBox.innerHTML = `<div class="alert alert-success"><i data-lucide="check-circle-2" style="width:16px;height:16px;"></i><span><strong>Thanh toán thành công!</strong> Cảm ơn quý khách. Bạn có thể chọn lượt món mới ngay bây giờ.</span></div>`;
+        alertBox.innerHTML = `<div class="alert alert-success"><i data-lucide="check-circle-2" style="width:16px;height:16px;"></i><span><strong>Thanh toán thành công!</strong> Bàn đã được trả tự động.</span></div>`;
       } else if (allCompleted) {
         alertBox.innerHTML = `<div class="alert alert-success"><i data-lucide="check-circle-2" style="width:16px;height:16px;"></i><span>Tất cả món đã hoàn thành. Vui lòng nhấn <strong>Thanh toán</strong> khi dùng bữa xong.</span></div>`;
-      } else if (batchLocked) {
-        alertBox.innerHTML = `<div class="alert alert-warning"><i data-lucide="lock" style="width:16px;height:16px;"></i><span>Đơn đang chờ bếp nhận. Sau khi bếp bắt đầu nấu, bạn không thể hủy món.</span></div>`;
       } else if (sharedKitchenRunning) {
-        alertBox.innerHTML = `<div class="alert alert-info"><i data-lucide="clock" style="width:16px;height:16px;"></i><span>Bếp đang xử lý phiên hiện tại. Vui lòng chờ phiên nấu kết thúc rồi gửi lượt mới.</span></div>`;
-      } else if (selectedCount >= MAX_DISHES_PER_BATCH) {
-        alertBox.innerHTML = `<div class="alert alert-info"><i data-lucide="info" style="width:16px;height:16px;"></i><span>Đã đạt giới hạn 5 món khác nhau cho lượt này.</span></div>`;
+        alertBox.innerHTML = `<div class="alert alert-info"><i data-lucide="clock" style="width:16px;height:16px;"></i><span>Bếp đang xử lý đơn. Bạn vẫn có thể chọn thêm món, rồi gửi khi bếp sẵn sàng.</span></div>`;
       } else {
         alertBox.innerHTML = '';
       }
 
-      document.getElementById('menuGrid').innerHTML = MENU_ITEMS.map(item => {
-        const qty = cart[item.id] || 0;
-        const disablePlus = batchLocked || qty >= MAX_QTY_PER_DISH || (qty === 0 && selectedCount >= MAX_DISHES_PER_BATCH);
-        const disableMinus = batchLocked || qty === 0;
-        return `
-          <div class="dish-card ${qty > 0 ? 'selected' : ''}">
-            <img src="${item.image}" alt="${item.name}" class="dish-image" />
-            <div class="dish-content">
-              <div class="dish-name">${item.name}</div>
-              <div class="dish-meta"><i data-lucide="clock" style="width:12px;height:12px;"></i>${COOK_TIME_SECONDS} giây / món</div>
-              <div class="dish-footer">
-                <span class="dish-price">${formatVND(item.price)}</span>
-                <div class="qty-control">
-                  <button class="qty-btn" onclick="updateCartQty(${item.id}, -1)" ${disableMinus ? 'disabled' : ''}><i data-lucide="minus" style="width:14px;height:14px;"></i></button>
-                  <span class="qty-value">${qty}</span>
-                  <button class="qty-btn" onclick="updateCartQty(${item.id}, 1)" ${disablePlus ? 'disabled' : ''}><i data-lucide="plus" style="width:14px;height:14px;"></i></button>
-                </div>
-              </div>
-            </div>
-          </div>`;
-      }).join('');
+      renderMenuGrid();
 
       document.getElementById('customerChefsContainer').innerHTML = chefs.map(c => {
         const isFull = c.tasks.length >= MAX_SLOTS_PER_CHEF;
@@ -1295,8 +1607,8 @@
 
       const entries = Object.entries(cart);
       const badge = document.getElementById('cartBatchStatus');
-      badge.className = batchLocked ? 'badge badge-warning' : 'badge badge-info';
-      badge.textContent = batchLocked ? 'Đã gửi bếp' : 'Đang chọn món';
+      badge.className = entries.length > 0 ? 'badge badge-info' : orders.length > 0 ? 'badge badge-warning' : 'badge badge-neutral';
+      badge.textContent = entries.length > 0 ? 'Đang chọn món' : orders.length > 0 ? 'Đơn đang xử lý' : 'Chưa có đơn';
 
       if (entries.length === 0) {
         document.getElementById('cartItemsContainer').innerHTML = `<div class="empty-state">Chưa có món nào trong lượt chọn này.</div>`;
@@ -1310,7 +1622,7 @@
           return `<div class="order-item-row"><div><div style="font-weight:500;">${dish.name}</div><div style="font-size:12px;color:var(--text-secondary);">SL: ${qty}</div></div><div style="font-weight:600;font-size:13px;">${formatVND(dish.price * qty)}</div></div>`;
         }).join('');
         document.getElementById('cartTotalAmount').textContent = formatVND(total);
-        document.getElementById('btnSubmitOrder').disabled = batchLocked || sharedKitchenRunning;
+        document.getElementById('btnSubmitOrder').disabled = orderSubmissionInProgress;
       }
 
       const totalOrderItems = orders.reduce((sum, order) => sum + order.qty, 0);
@@ -1361,7 +1673,7 @@
         document.getElementById('statCompleted').textContent = completed;
         document.getElementById('statAvailableSlots').textContent = `${availableSlots} / ${totalCapacity}`;
         document.getElementById('adminQueueTotal').textContent = `${sharedKitchenCounts.total} món`;
-        document.getElementById('btnStartAll').disabled = pending === 0 || availableSlots === 0 || sharedKitchenRunning;
+        renderTableInvoices();
 
         document.getElementById('chefsGrid').innerHTML = chefs.map(c => {
           const isFull = c.tasks.length >= MAX_SLOTS_PER_CHEF;
@@ -1416,6 +1728,7 @@
     async function pollSharedKitchen() {
       try {
         const adminMode = document.body.dataset.adminMode === 'true';
+        if (!adminMode && !tableAccessGranted) return;
         if (!adminMode) {
           if (currentTableId < 1 || !currentTableSessionId) {
             window.location.replace('/');
@@ -1441,7 +1754,7 @@
 
           const tableOrdersResponse = await fetch(
             `/api/tables/${currentTableId}/orders?sessionId=${encodeURIComponent(currentTableSessionId)}`,
-            { cache: 'no-store' }
+            { cache: 'no-store', headers: { 'X-Table-Access-Code': tableAccessCode } }
           );
           if (tableOrdersResponse.status === 409) {
             window.location.replace('/');
@@ -1451,17 +1764,7 @@
             const tableOrders = await tableOrdersResponse.json();
             const paymentConfirmedFromServer = tableOrders.some(order => order.paymentStatus === 'PAID');
             orders = tableOrders.filter(order => order.paymentStatus !== 'PAID');
-            if (paymentConfirmedFromServer) {
-              paidBanner = orders.length === 0;
-              if (orders.length === 0) {
-                cart = {};
-                batchLocked = false;
-              } else {
-                batchLocked = true;
-              }
-            } else if (orders.length > 0) {
-              batchLocked = true;
-            }
+            if (paymentConfirmedFromServer) paidBanner = orders.length === 0;
           }
 
           const summaryResponse = await fetch('/api/customer/status', { cache: 'no-store' });
@@ -1473,7 +1776,9 @@
           }
           const statusResults = await Promise.all(orders.map(async order => {
             try {
-              const response = await fetch(`/api/customer/orders/${encodeURIComponent(order.id)}?tableId=${currentTableId}&sessionId=${encodeURIComponent(currentTableSessionId)}`, { cache: 'no-store' });
+              const response = await fetch(`/api/customer/orders/${encodeURIComponent(order.id)}?tableId=${currentTableId}&sessionId=${encodeURIComponent(currentTableSessionId)}`, {
+                cache: 'no-store', headers: { 'X-Table-Access-Code': tableAccessCode }
+              });
               if (!response.ok) return [order.id, null];
               return [order.id, await response.json()];
             } catch (error) {
@@ -1511,20 +1816,14 @@
           });
           if (missingOrderIds.size > 0 && !paymentConfirmed) {
             if (orders.length === 0) {
-              cart = {};
-              batchLocked = false;
               paidBanner = false;
-              paymentMessage = 'Đơn hàng cũ không còn trên máy chủ. Đã dọn dữ liệu lưu trên trình duyệt; bạn có thể gửi đơn mới.';
+              paymentMessage = 'Một số đơn cũ không còn trên máy chủ. Các món bạn đang chọn vẫn được giữ lại.';
             } else {
               paymentMessage = 'Một số đơn cũ không còn trên máy chủ và đã được xóa khỏi danh sách.';
             }
           }
           if (paymentConfirmed) {
             paidBanner = true;
-            if (orders.length === 0) {
-              cart = {};
-              batchLocked = false;
-            }
           }
 
           const activeOrders = orders.filter(order => order.status === 'cooking');
@@ -1589,11 +1888,13 @@
             : COOK_TIME_SECONDS;
           return {
             id: orderId,
-            tableId: firstDish.tableId || null,
+            tableId: firstDish.tableId ?? null,
+            tableSessionId: firstDish.tableSessionId ?? null,
             dishId: menuItem?.id || 0,
             name: firstDish.name,
             qty: linkedDishes.length,
-            price: menuItem?.price || 0,
+            price: Number(firstDish.priceVnd) || menuItem?.price || 0,
+            paid: linkedDishes.every(dish => dish.customerOrderPaid),
             status: allDone ? 'completed' : cookingDishes.length ? 'cooking' : 'preparing',
             chefId: chefNames.length === 1 ? chefNames[0].replace('Đầu bếp ', '') : null,
             chefLabel: chefNames.length > 1 ? `${chefNames.length} đầu bếp` : chefNames[0] || null,
@@ -1631,12 +1932,24 @@
       }
     }
 
-    addLog("Hệ thống sẵn sàng: 3 đầu bếp, tối đa 5 món đồng thời/đầu bếp, tích hợp tổng tiền & thanh toán hóa đơn.");
+    addLog("Hệ thống sẵn sàng: 3 đầu bếp tự động chia tải, theo dõi món và thanh toán hóa đơn theo bàn.");
     renderAll();
     if (document.body.dataset.adminMode === 'true') switchTab('admin');
+    window.addEventListener('pagehide', () => {
+      if (document.body.dataset.adminMode !== 'true') {
+        tableAccessGranted = false;
+        tableAccessCode = '';
+      }
+    });
+    window.addEventListener('pageshow', event => {
+      if (event.persisted && document.body.dataset.adminMode !== 'true') initializeTableAccess();
+    });
     handlePaymentReturn();
+    initializeTableAccess();
     pollSharedKitchen();
     setInterval(pollSharedKitchen, 1000);
+    refreshMonthlyRevenue();
+    if (document.body.dataset.adminMode === 'true') setInterval(refreshMonthlyRevenue, 30000);
 </script>
 </body>
 </html>
