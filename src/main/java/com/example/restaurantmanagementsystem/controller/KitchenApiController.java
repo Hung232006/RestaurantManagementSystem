@@ -2,7 +2,9 @@ package com.example.restaurantmanagementsystem.controller;
 
 import com.example.restaurantmanagementsystem.dto.CustomerOrderItemRequest;
 import com.example.restaurantmanagementsystem.payment.service.VnPayPaymentService;
+import com.example.restaurantmanagementsystem.service.CustomerOrderService;
 import com.example.restaurantmanagementsystem.service.KitchenService;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -13,27 +15,63 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 @RestController
+@ConditionalOnProperty(name = "app.runtime.role", havingValue = "api", matchIfMissing = true)
 public class KitchenApiController {
 
     private final KitchenService kitchenService;
+    private final CustomerOrderService customerOrderService;
     private final VnPayPaymentService paymentService;
 
-    public KitchenApiController(KitchenService kitchenService, VnPayPaymentService paymentService) {
+    public KitchenApiController(KitchenService kitchenService, CustomerOrderService customerOrderService,
+            VnPayPaymentService paymentService) {
         this.kitchenService = kitchenService;
+        this.customerOrderService = customerOrderService;
         this.paymentService = paymentService;
+    }
+
+    public KitchenApiController(KitchenService kitchenService, VnPayPaymentService paymentService) {
+        this(kitchenService, null, paymentService);
     }
 
     @GetMapping("/api/status")
     public Map<String, Object> status() {
-        return kitchenService.getStatus();
+        Map<String, Object> status = new LinkedHashMap<>(kitchenService.getStatus());
+        List<Map<String, Object>> dishes = new ArrayList<>();
+        Object simulationDishes = status.get("dishes");
+        if (simulationDishes instanceof List<?> list) {
+            for (Object item : list) if (item instanceof Map<?, ?> map) {
+                @SuppressWarnings("unchecked") Map<String, Object> dish = (Map<String, Object>) map;
+                dishes.add(dish);
+            }
+        }
+        if (customerOrderService != null) dishes.addAll(customerOrderService.getKitchenItems());
+        status.put("dishes", dishes);
+        List<Map<String, Object>> chefStats = new ArrayList<>();
+        Object simulationChefStats = status.get("chefStats");
+        if (simulationChefStats instanceof List<?> list) {
+            for (Object item : list) if (item instanceof Map<?, ?> map) {
+                @SuppressWarnings("unchecked") Map<String, Object> chef = (Map<String, Object>) map;
+                chefStats.add(chef);
+            }
+        }
+        if (customerOrderService != null) chefStats.addAll(customerOrderService.getKitchenChefStats());
+        status.put("chefStats", chefStats);
+        status.put("isRunning", Boolean.TRUE.equals(status.get("isRunning"))
+                || customerOrderService != null && customerOrderService.getKitchenItems().stream()
+                        .anyMatch(item -> "COOKING".equals(item.get("status"))));
+        return status;
     }
 
     @GetMapping("/api/customer/status")
     public Map<String, Object> customerStatus() {
-        return kitchenService.getPublicKitchenSummary();
+        int chefCount = ((Number) kitchenService.getStatus().getOrDefault("chefCount", 3)).intValue();
+        return customerOrderService == null ? kitchenService.getPublicKitchenSummary()
+                : customerOrderService.getPublicKitchenSummary(chefCount);
     }
 
     @DeleteMapping("/api/admin/kitchen")
@@ -72,7 +110,7 @@ public class KitchenApiController {
             if (request == null) {
                 return ResponseEntity.badRequest().body(Map.of("message", "Thiếu thông tin hóa đơn cần nấu."));
             }
-            boolean started = kitchenService.startTableInvoice(request.tableId(), request.tableSessionId(), 3);
+            boolean started = customerOrderService.startTableInvoice(request.tableId(), request.tableSessionId());
             return started
                     ? ResponseEntity.ok(kitchenService.getStatus())
                     : ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(

@@ -1,6 +1,9 @@
 package com.example.restaurantmanagementsystem.service;
 
+import com.example.restaurantmanagementsystem.entity.DiningTableEntity;
+import com.example.restaurantmanagementsystem.repository.DiningTableRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.time.Instant;
@@ -25,58 +28,67 @@ public class DiningTableService {
     private static final DateTimeFormatter VIETNAM_TIME = DateTimeFormatter
             .ofPattern("dd/MM/yyyy HH:mm")
             .withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
-    private final List<DiningTable> tables = new ArrayList<>();
-    private long nextUnlockRequestId = 1;
 
-    public DiningTableService() {
-        for (int id = 1; id <= TABLE_COUNT; id++) tables.add(new DiningTable(id));
+    private final DiningTableRepository tables;
+
+    public DiningTableService(DiningTableRepository tables) {
+        this.tables = tables;
     }
 
-    public synchronized List<Map<String, Object>> getTables() {
-        expireReservations(Instant.now().toEpochMilli());
-        return tables.stream().map(this::toMap).toList();
-    }
-
-    public synchronized Map<String, Object> startUse(int tableId, String customerPhone) {
-        DiningTable table = getTable(tableId);
+    @Transactional
+    public List<Map<String, Object>> getTables() {
         long now = Instant.now().toEpochMilli();
-        expireReservations(now);
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (DiningTableEntity snapshot : tables.findAllByOrderByIdAsc()) {
+            DiningTableEntity table = expireIfNeeded(snapshot, now);
+            expireReservation(table, now);
+            result.add(toMap(table));
+        }
+        return result;
+    }
 
-        if (table.status == TableStatus.IN_USE) {
+    @Transactional
+    public Map<String, Object> startUse(int tableId, String customerPhone) {
+        DiningTableEntity table = getTableForUpdate(tableId);
+        long now = Instant.now().toEpochMilli();
+        expireReservation(table, now);
+
+        if ("IN_USE".equals(table.getStatus())) {
             throw new IllegalStateException("Bàn " + tableId + " đang được sử dụng.");
         }
-        if (table.status == TableStatus.RESERVED) {
-            if (now < table.reservationAtMillis) {
+        if ("RESERVED".equals(table.getStatus())) {
+            if (now < value(table.getReservationAtMillis())) {
                 throw new IllegalStateException("Bàn " + tableId + " được đặt lúc "
-                        + VIETNAM_TIME.format(Instant.ofEpochMilli(table.reservationAtMillis)) + ".");
+                        + VIETNAM_TIME.format(Instant.ofEpochMilli(value(table.getReservationAtMillis()))) + ".");
             }
             verifyReservationPhone(table, customerPhone, now);
         }
 
-        table.status = TableStatus.IN_USE;
-        table.activeSessionId = UUID.randomUUID().toString();
-        table.accessCode = String.format(Locale.ROOT, "%03d", ACCESS_CODE_RANDOM.nextInt(1_000));
-        table.failedAccessCodeAttempts = 0;
-        table.accessCodeLockedUntilMillis = 0;
-        table.startedAtMillis = now;
-        clearReservation(table);
-        table.unlockRequestId = null;
-        table.unlockRequestedAtMillis = null;
+        table.setStatus("IN_USE");
+        table.setActiveSessionId(UUID.randomUUID().toString());
+        table.setAccessCode(String.format(Locale.ROOT, "%03d", ACCESS_CODE_RANDOM.nextInt(1_000)));
+        table.setFailedAccessCodeAttempts(0);
+        table.setAccessCodeLockedUntilMillis(0);
+        table.setStartedAtMillis(now);
+        table.clearReservation();
+        table.setUnlockRequestId(null);
+        table.setUnlockRequestedAtMillis(null);
         Map<String, Object> result = toMap(table);
-        result.put("accessCode", table.accessCode);
+        result.put("accessCode", table.getAccessCode());
         return result;
     }
 
-    public synchronized Map<String, Object> reserve(
+    @Transactional
+    public Map<String, Object> reserve(
             int tableId,
             long appointmentAtMillis,
             String customerName,
             String customerPhone
     ) {
-        DiningTable table = getTable(tableId);
+        DiningTableEntity table = getTableForUpdate(tableId);
         long now = Instant.now().toEpochMilli();
-        expireReservations(now);
-        if (table.status != TableStatus.FREE) {
+        expireReservation(table, now);
+        if (!"FREE".equals(table.getStatus())) {
             throw new IllegalStateException("Bàn " + tableId + " đang bận và không thể đặt.");
         }
         if (appointmentAtMillis <= now) {
@@ -89,148 +101,170 @@ public class DiningTableService {
             throw new IllegalArgumentException("Vui lòng nhập tên khách (tối đa 100 ký tự).");
         }
         String normalizedPhone = normalizeVietnamesePhone(customerPhone);
-        table.status = TableStatus.RESERVED;
-        table.reservationAtMillis = appointmentAtMillis;
-        table.reservationCustomerName = customerName.trim();
-        table.reservationCustomerPhone = normalizedPhone;
-        table.failedReservationPhoneAttempts = 0;
-        table.reservationPhoneLockedUntilMillis = 0;
-        table.unlockRequestId = null;
-        table.unlockRequestedAtMillis = null;
+        table.setStatus("RESERVED");
+        table.setReservationAtMillis(appointmentAtMillis);
+        table.setReservationCustomerName(customerName.trim());
+        table.setReservationCustomerPhone(normalizedPhone);
+        table.setFailedReservationPhoneAttempts(0);
+        table.setReservationPhoneLockedUntilMillis(0);
+        table.setActiveSessionId(null);
+        table.setUnlockRequestId(null);
+        table.setUnlockRequestedAtMillis(null);
         return toMap(table);
     }
 
-    public synchronized Map<String, Object> requestUnlock(int tableId) {
-        DiningTable table = getTable(tableId);
-        expireReservations(Instant.now().toEpochMilli());
-        if (table.status == TableStatus.FREE) {
+    @Transactional
+    public Map<String, Object> requestUnlock(int tableId) {
+        DiningTableEntity table = getTableForUpdate(tableId);
+        expireReservation(table, Instant.now().toEpochMilli());
+        if ("FREE".equals(table.getStatus())) {
             throw new IllegalStateException("Bàn " + tableId + " đang trống và có thể sử dụng.");
         }
-        if (table.unlockRequestId == null) {
-            table.unlockRequestId = nextUnlockRequestId++;
-            table.unlockRequestedAtMillis = Instant.now().toEpochMilli();
+        if (table.getUnlockRequestId() == null) {
+            table.setUnlockRequestId(tables.nextUnlockRequestId());
+            table.setUnlockRequestedAtMillis(Instant.now().toEpochMilli());
         }
         return Map.of(
-                "requestId", table.unlockRequestId,
-                "tableId", table.id,
-                "requestedAtMillis", table.unlockRequestedAtMillis
+                "requestId", table.getUnlockRequestId(),
+                "tableId", table.getId(),
+                "requestedAtMillis", table.getUnlockRequestedAtMillis()
         );
     }
 
-    public synchronized List<Map<String, Object>> getUnlockRequests() {
-        expireReservations(Instant.now().toEpochMilli());
-        return tables.stream()
-                .filter(table -> table.unlockRequestId != null)
-                .map(table -> Map.<String, Object>of(
-                        "requestId", table.unlockRequestId,
-                        "tableId", table.id,
-                        "status", table.status.name(),
-                        "requestedAtMillis", table.unlockRequestedAtMillis
-                ))
-                .toList();
+    @Transactional
+    public List<Map<String, Object>> getUnlockRequests() {
+        long now = Instant.now().toEpochMilli();
+        List<Map<String, Object>> requests = new ArrayList<>();
+        for (DiningTableEntity snapshot : tables.findAllByOrderByIdAsc()) {
+            DiningTableEntity table = expireIfNeeded(snapshot, now);
+            expireReservation(table, now);
+            if (table.getUnlockRequestId() != null) {
+                requests.add(Map.of(
+                        "requestId", table.getUnlockRequestId(),
+                        "tableId", table.getId(),
+                        "status", table.getStatus(),
+                        "requestedAtMillis", table.getUnlockRequestedAtMillis()
+                ));
+            }
+        }
+        return requests;
     }
 
-    public synchronized String approveUnlock(int tableId, long requestId) {
-        DiningTable table = getTable(tableId);
-        if (table.unlockRequestId == null || table.unlockRequestId != requestId) {
+    @Transactional
+    public String approveUnlock(int tableId, long requestId) {
+        DiningTableEntity table = getTableForUpdate(tableId);
+        if (table.getUnlockRequestId() == null || table.getUnlockRequestId() != requestId) {
             throw new IllegalArgumentException("Yêu cầu mở bàn không còn tồn tại.");
         }
-        String releasedSessionId = table.activeSessionId;
-        clearTable(table);
+        String releasedSessionId = table.getActiveSessionId();
+        table.clearTable();
         return releasedSessionId;
     }
 
-    public synchronized boolean isActiveSession(int tableId, String sessionId) {
-        expireReservations(Instant.now().toEpochMilli());
+    @Transactional(readOnly = true)
+    public boolean isActiveSession(int tableId, String sessionId) {
         if (sessionId == null || sessionId.isBlank()) return false;
-        DiningTable table = getTable(tableId);
-        return table.status == TableStatus.IN_USE && sessionId.equals(table.activeSessionId);
+        DiningTableEntity table = getTable(tableId);
+        return "IN_USE".equals(table.getStatus()) && sessionId.equals(table.getActiveSessionId());
     }
 
-    public synchronized boolean verifyAccessCode(int tableId, String sessionId, String accessCode) {
+    @Transactional
+    public boolean verifyAccessCode(int tableId, String sessionId, String accessCode) {
         return verifyAccessCodeForEntry(tableId, sessionId, accessCode) != null;
     }
 
-    public synchronized String verifyAccessCodeForEntry(int tableId, String sessionId, String accessCode) {
-        expireReservations(Instant.now().toEpochMilli());
-        DiningTable table = getTable(tableId);
+    @Transactional
+    public String verifyAccessCodeForEntry(int tableId, String sessionId, String accessCode) {
+        DiningTableEntity table = getTableForUpdate(tableId);
+        if (!"IN_USE".equals(table.getStatus())
+                || sessionId != null && !Objects.equals(table.getActiveSessionId(), sessionId)) return null;
         long now = Instant.now().toEpochMilli();
-        if (table.status != TableStatus.IN_USE
-                || sessionId != null && !Objects.equals(table.activeSessionId, sessionId)) return null;
-        if (now < table.accessCodeLockedUntilMillis) return null;
-        if (accessCode != null && accessCode.equals(table.accessCode)) {
-            table.failedAccessCodeAttempts = 0;
-            table.accessCodeLockedUntilMillis = 0;
-            return table.activeSessionId;
+        if (now < table.getAccessCodeLockedUntilMillis()) return null;
+        if (accessCode != null && accessCode.equals(table.getAccessCode())) {
+            table.setFailedAccessCodeAttempts(0);
+            table.setAccessCodeLockedUntilMillis(0);
+            return table.getActiveSessionId();
         }
-        table.failedAccessCodeAttempts++;
-        if (table.failedAccessCodeAttempts >= MAX_ACCESS_CODE_FAILURES) {
-            table.failedAccessCodeAttempts = 0;
-            table.accessCodeLockedUntilMillis = now + ACCESS_CODE_LOCKOUT_MILLIS;
+        int failedAttempts = table.getFailedAccessCodeAttempts() + 1;
+        if (failedAttempts >= MAX_ACCESS_CODE_FAILURES) {
+            table.setFailedAccessCodeAttempts(0);
+            table.setAccessCodeLockedUntilMillis(now + ACCESS_CODE_LOCKOUT_MILLIS);
+        } else {
+            table.setFailedAccessCodeAttempts(failedAttempts);
         }
         return null;
     }
 
-    public synchronized String getActiveSessionId(int tableId) {
-        DiningTable table = getTable(tableId);
-        return table.status == TableStatus.IN_USE ? table.activeSessionId : null;
+    @Transactional(readOnly = true)
+    public String getActiveSessionId(int tableId) {
+        DiningTableEntity table = getTable(tableId);
+        return "IN_USE".equals(table.getStatus()) ? table.getActiveSessionId() : null;
     }
 
-    public synchronized boolean releasePaidSession(int tableId, String sessionId) {
-        expireReservations(Instant.now().toEpochMilli());
-        DiningTable table = getTable(tableId);
-        if (table.status != TableStatus.IN_USE || !Objects.equals(table.activeSessionId, sessionId)) {
+    @Transactional
+    public boolean releasePaidSession(int tableId, String sessionId) {
+        DiningTableEntity table = getTableForUpdate(tableId);
+        if (!"IN_USE".equals(table.getStatus()) || !Objects.equals(table.getActiveSessionId(), sessionId)) {
             return false;
         }
-        clearTable(table);
+        table.clearTable();
         return true;
     }
 
-    public synchronized void resetAll() {
-        for (DiningTable table : tables) clearTable(table);
-        nextUnlockRequestId = 1;
+    @Transactional
+    public void resetAll() {
+        tables.findAllForUpdate().forEach(DiningTableEntity::clearTable);
     }
 
-    private DiningTable getTable(int tableId) {
+    private DiningTableEntity getTableForUpdate(int tableId) {
+        validateTableId(tableId);
+        return tables.findForUpdate(tableId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy bàn " + tableId + "."));
+    }
+
+    private DiningTableEntity getTable(int tableId) {
+        validateTableId(tableId);
+        return tables.findById(tableId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy bàn " + tableId + "."));
+    }
+
+    private void validateTableId(int tableId) {
         if (tableId < 1 || tableId > TABLE_COUNT) {
             throw new IllegalArgumentException("Số bàn phải nằm trong khoảng 1 đến " + TABLE_COUNT + ".");
         }
-        return tables.get(tableId - 1);
     }
 
-    private void expireReservations(long now) {
-        for (DiningTable table : tables) {
-            if (table.status == TableStatus.RESERVED
-                    && now > table.reservationAtMillis + RESERVATION_GRACE_MILLIS) {
-                clearTable(table);
-            }
+    private void expireReservation(DiningTableEntity table, long now) {
+        if ("RESERVED".equals(table.getStatus())
+                && now > value(table.getReservationAtMillis()) + RESERVATION_GRACE_MILLIS) {
+            table.clearTable();
         }
     }
 
-    private Map<String, Object> toMap(DiningTable table) {
+    private DiningTableEntity expireIfNeeded(DiningTableEntity snapshot, long now) {
+        if ("RESERVED".equals(snapshot.getStatus())
+                && now > value(snapshot.getReservationAtMillis()) + RESERVATION_GRACE_MILLIS) {
+            return getTableForUpdate(snapshot.getId());
+        }
+        return snapshot;
+    }
+
+    private Map<String, Object> toMap(DiningTableEntity table) {
         long now = Instant.now().toEpochMilli();
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("id", table.id);
-        result.put("status", table.status.name());
-        result.put("reservationAtMillis", table.reservationAtMillis);
-        result.put("startedAtMillis", table.startedAtMillis);
-        result.put("elapsedSeconds", table.status == TableStatus.IN_USE
-                ? Math.max(0, (now - table.startedAtMillis) / 1_000L) : 0);
-        result.put("sessionId", table.activeSessionId);
-        result.put("unlockRequestPending", table.unlockRequestId != null);
+        result.put("id", table.getId());
+        result.put("status", table.getStatus());
+        result.put("reservationAtMillis", table.getReservationAtMillis());
+        result.put("startedAtMillis", table.getStartedAtMillis());
+        result.put("elapsedSeconds", "IN_USE".equals(table.getStatus())
+                ? Math.max(0, (now - table.getStartedAtMillis()) / 1_000L) : 0);
+        result.put("sessionId", table.getActiveSessionId());
+        result.put("unlockRequestPending", table.getUnlockRequestId() != null);
         return result;
     }
 
-    private void clearReservation(DiningTable table) {
-        table.reservationAtMillis = 0;
-        table.reservationCustomerName = null;
-        table.reservationCustomerPhone = null;
-        table.failedReservationPhoneAttempts = 0;
-        table.reservationPhoneLockedUntilMillis = 0;
-    }
-
-    private void verifyReservationPhone(DiningTable table, String customerPhone, long now) {
-        if (now < table.reservationPhoneLockedUntilMillis) {
+    private void verifyReservationPhone(DiningTableEntity table, String customerPhone, long now) {
+        if (now < table.getReservationPhoneLockedUntilMillis()) {
             throw new SecurityException("Đã nhập sai số điện thoại nhiều lần. Vui lòng thử lại sau 30 giây.");
         }
         String normalizedPhone;
@@ -240,26 +274,26 @@ public class DiningTableService {
             recordReservationPhoneFailure(table, now);
             throw new SecurityException("Số điện thoại không khớp với thông tin đặt bàn.");
         }
-        if (!normalizedPhone.equals(table.reservationCustomerPhone)) {
+        if (!normalizedPhone.equals(table.getReservationCustomerPhone())) {
             recordReservationPhoneFailure(table, now);
             throw new SecurityException("Số điện thoại không khớp với thông tin đặt bàn.");
         }
-        table.failedReservationPhoneAttempts = 0;
-        table.reservationPhoneLockedUntilMillis = 0;
+        table.setFailedReservationPhoneAttempts(0);
+        table.setReservationPhoneLockedUntilMillis(0);
     }
 
-    private void recordReservationPhoneFailure(DiningTable table, long now) {
-        table.failedReservationPhoneAttempts++;
-        if (table.failedReservationPhoneAttempts >= MAX_ACCESS_CODE_FAILURES) {
-            table.failedReservationPhoneAttempts = 0;
-            table.reservationPhoneLockedUntilMillis = now + ACCESS_CODE_LOCKOUT_MILLIS;
+    private void recordReservationPhoneFailure(DiningTableEntity table, long now) {
+        int failedAttempts = table.getFailedReservationPhoneAttempts() + 1;
+        if (failedAttempts >= MAX_ACCESS_CODE_FAILURES) {
+            table.setFailedReservationPhoneAttempts(0);
+            table.setReservationPhoneLockedUntilMillis(now + ACCESS_CODE_LOCKOUT_MILLIS);
+        } else {
+            table.setFailedReservationPhoneAttempts(failedAttempts);
         }
     }
 
     private String normalizeVietnamesePhone(String phone) {
-        if (phone == null) {
-            throw new IllegalArgumentException("Vui lòng nhập số điện thoại.");
-        }
+        if (phone == null) throw new IllegalArgumentException("Vui lòng nhập số điện thoại.");
         String normalized = phone.trim().replaceAll("[\\s().-]", "");
         if (normalized.startsWith("+84")) normalized = "0" + normalized.substring(3);
         else if (normalized.startsWith("84")) normalized = "0" + normalized.substring(2);
@@ -269,42 +303,7 @@ public class DiningTableService {
         return normalized;
     }
 
-    private void clearTable(DiningTable table) {
-        table.status = TableStatus.FREE;
-        clearReservation(table);
-        table.activeSessionId = null;
-        table.accessCode = null;
-        table.failedAccessCodeAttempts = 0;
-        table.accessCodeLockedUntilMillis = 0;
-        table.startedAtMillis = 0;
-        table.unlockRequestId = null;
-        table.unlockRequestedAtMillis = null;
-    }
-
-    private enum TableStatus {
-        FREE,
-        RESERVED,
-        IN_USE
-    }
-
-    private static final class DiningTable {
-        private final int id;
-        private TableStatus status = TableStatus.FREE;
-        private long reservationAtMillis;
-        private String reservationCustomerName;
-        private String reservationCustomerPhone;
-        private int failedReservationPhoneAttempts;
-        private long reservationPhoneLockedUntilMillis;
-        private String activeSessionId;
-        private String accessCode;
-        private int failedAccessCodeAttempts;
-        private long accessCodeLockedUntilMillis;
-        private long startedAtMillis;
-        private Long unlockRequestId;
-        private Long unlockRequestedAtMillis;
-
-        private DiningTable(int id) {
-            this.id = id;
-        }
+    private long value(Long value) {
+        return value == null ? 0L : value;
     }
 }

@@ -1,7 +1,8 @@
 package com.example.restaurantmanagementsystem.controller;
 
 import com.example.restaurantmanagementsystem.service.DiningTableService;
-import com.example.restaurantmanagementsystem.service.KitchenService;
+import com.example.restaurantmanagementsystem.service.CustomerOrderService;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,14 +15,15 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin/tables")
+@ConditionalOnProperty(name = "app.runtime.role", havingValue = "api", matchIfMissing = true)
 public class AdminDiningTableApiController {
 
     private final DiningTableService diningTableService;
-    private final KitchenService kitchenService;
+    private final CustomerOrderService customerOrderService;
 
-    public AdminDiningTableApiController(DiningTableService diningTableService, KitchenService kitchenService) {
+    public AdminDiningTableApiController(DiningTableService diningTableService, CustomerOrderService customerOrderService) {
         this.diningTableService = diningTableService;
-        this.kitchenService = kitchenService;
+        this.customerOrderService = customerOrderService;
     }
 
     @GetMapping
@@ -42,7 +44,7 @@ public class AdminDiningTableApiController {
             if (sessionId == null) {
                 diningTableService.approveUnlock(tableId, requestId);
             } else {
-                kitchenService.approveTableUnlock(tableId, sessionId,
+                customerOrderService.approveTableUnlock(tableId, sessionId,
                         () -> diningTableService.approveUnlock(tableId, requestId));
             }
             return ResponseEntity.ok(Map.of("message", "Đã duyệt trả bàn " + tableId + "."));

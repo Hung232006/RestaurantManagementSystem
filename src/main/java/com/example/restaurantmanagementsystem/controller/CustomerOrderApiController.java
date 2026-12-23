@@ -2,8 +2,8 @@ package com.example.restaurantmanagementsystem.controller;
 
 import com.example.restaurantmanagementsystem.dto.CustomerOrderItemRequest;
 import com.example.restaurantmanagementsystem.service.DiningTableService;
-import com.example.restaurantmanagementsystem.service.KitchenService;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.example.restaurantmanagementsystem.service.CustomerOrderService;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,12 +12,16 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/customer/orders")
+@ConditionalOnProperty(name = "app.runtime.role", havingValue = "api", matchIfMissing = true)
 public class CustomerOrderApiController {
 
-    @Autowired
-    private KitchenService kitchenService;
-    @Autowired
-    private DiningTableService diningTableService;
+    private final CustomerOrderService customerOrderService;
+    private final DiningTableService diningTableService;
+
+    public CustomerOrderApiController(CustomerOrderService customerOrderService, DiningTableService diningTableService) {
+        this.customerOrderService = customerOrderService;
+        this.diningTableService = diningTableService;
+    }
 
     // Nhận danh sách món khi khách gửi đơn hoặc bấm "+ Thêm 12 món giả lập"
     @PostMapping
@@ -37,7 +41,7 @@ public class CustomerOrderApiController {
                         "message", "Mã bàn không hợp lệ hoặc phiên bàn đã kết thúc. Vui lòng quay lại trang chọn bàn."
                 ));
             }
-            return ResponseEntity.ok(kitchenService.addCustomerOrder(items));
+            return ResponseEntity.ok(customerOrderService.addCustomerOrder(items));
         } catch (IllegalStateException e) {
             return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT)
                     .body(Map.of("message", e.getMessage()));
@@ -58,7 +62,7 @@ public class CustomerOrderApiController {
             return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN)
                     .body(Map.of("message", "Mã bàn không hợp lệ hoặc phiên bàn đã kết thúc."));
         }
-        boolean canceled = kitchenService.cancelCustomerOrder(orderId, tableId, sessionId);
+        boolean canceled = customerOrderService.cancelCustomerOrder(orderId, tableId, sessionId);
         if (!canceled) {
             return ResponseEntity.badRequest().body(Map.of("message", "Không thể hủy món sau khi bếp đã bắt đầu nấu."));
         }
@@ -78,7 +82,7 @@ public class CustomerOrderApiController {
                 return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT)
                         .body(Map.of("message", "Mã bàn không hợp lệ hoặc phiên bàn đã kết thúc."));
             }
-            Map<String, Object> status = kitchenService.getCustomerOrderStatus(orderId);
+            Map<String, Object> status = customerOrderService.getCustomerOrderStatus(orderId);
             if (Boolean.TRUE.equals(status.get("found"))
                     && (!tableId.equals(status.get("tableId")) || !sessionId.equals(status.get("tableSessionId")))) {
                 return ResponseEntity.notFound().build();

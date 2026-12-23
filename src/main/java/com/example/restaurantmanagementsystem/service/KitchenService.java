@@ -95,13 +95,9 @@ public class KitchenService {
     private volatile long startedAtNanos;
     private volatile long endedAtNanos;
 
-    public KitchenService() {
-        this(Thread::sleep, new DiningTableService());
-    }
+    public KitchenService() { this(Thread::sleep, null); }
 
-    public KitchenService(Sleeper sleeper) {
-        this(sleeper, new DiningTableService());
-    }
+    public KitchenService(Sleeper sleeper) { this(sleeper, null); }
 
     @Autowired
     public KitchenService(DiningTableService tableService) {
@@ -112,6 +108,12 @@ public class KitchenService {
         this.sleeper = Objects.requireNonNull(sleeper, "sleeper");
         this.tableService = Objects.requireNonNull(tableService, "tableService");
         statsStore.reset(chefNames(chefCount));
+    }
+
+    public Long getMenuPriceVnd(String itemName) {
+        if (itemName == null) return null;
+        Long price = MENU_PRICES_VND.get(itemName.trim());
+        return price == null ? MENU_ALIASES_VND.get(itemName.trim()) : price;
     }
 
     public synchronized Map<String, Object> generateMenu(int count) {
@@ -147,7 +149,6 @@ public class KitchenService {
         endedAtNanos = 0;
         statsStore.reset(chefNames(chefCount));
         benchmarkHistory.clear();
-        tableService.resetAll();
         return removedDishCount;
     }
 
