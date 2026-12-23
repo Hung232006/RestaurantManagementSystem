@@ -5,6 +5,7 @@ import com.example.restaurantmanagementsystem.payment.service.VnPayPaymentServic
 import com.example.restaurantmanagementsystem.service.CustomerOrderService;
 import com.example.restaurantmanagementsystem.service.KitchenService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -27,6 +28,7 @@ public class KitchenApiController {
     private final CustomerOrderService customerOrderService;
     private final VnPayPaymentService paymentService;
 
+    @Autowired
     public KitchenApiController(KitchenService kitchenService, CustomerOrderService customerOrderService,
             VnPayPaymentService paymentService) {
         this.kitchenService = kitchenService;
