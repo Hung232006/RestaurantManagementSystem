@@ -1,0 +1,428 @@
+<!DOCTYPE html><html lang="vi"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thanh toán thành công — Bếp Lửa Đêm</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config" data-stitch-original-src="830cdc91826e45c7===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#52B788',
+        'success': '#006C48',
+        'on-success': '#FFFFFF',
+        'success-container': '#BFFFDA',
+        'on-success-container': '#003823',
+        'light-primary': '#16182C',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#2B2D42',
+        'light-on-primary-container': '#E0E0FC',
+        'light-secondary': '#006C48',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#92F7C3',
+        'light-on-secondary-container': '#003823',
+        'light-tertiary': '#695D3C',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#F2E1B7',
+        'light-on-tertiary-container': '#393012',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#690005',
+        'light-background': '#FAF9F6',
+        'light-on-background': '#1A1C1A',
+        'light-surface': '#FAF9F6',
+        'light-surface-dim': '#DBDAD7',
+        'light-surface-bright': '#FAF9F6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F4F3F0',
+        'light-surface-container': '#EFEEEB',
+        'light-surface-container-high': '#E9E8E5',
+        'light-surface-container-highest': '#E3E2DF',
+        'light-on-surface': '#1A1C1A',
+        'light-surface-variant': '#E4E1E9',
+        'light-on-surface-variant': '#46464D',
+        'light-outline': '#77767D',
+        'light-outline-variant': '#C7C5CD',
+        'light-inverse-surface': '#2F312F',
+        'light-inverse-on-surface': '#F2F1EE',
+        'light-inverse-primary': '#C4C4DF',
+        'dark-primary': '#C4C4DF',
+        'dark-on-primary': '#2D2F44',
+        'dark-primary-container': '#2B2D42',
+        'dark-on-primary-container': '#E0E0FC',
+        'dark-secondary': '#75DAA8',
+        'dark-on-secondary': '#003823',
+        'dark-secondary-container': '#005235',
+        'dark-on-secondary-container': '#D1FFE3',
+        'dark-tertiary': '#D5C59D',
+        'dark-on-tertiary': '#393012',
+        'dark-tertiary-container': '#514627',
+        'dark-on-tertiary-container': '#F2E1B7',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121412',
+        'dark-on-background': '#E3E2DF',
+        'dark-surface': '#121412',
+        'dark-surface-dim': '#121412',
+        'dark-surface-bright': '#383938',
+        'dark-surface-container-lowest': '#0D0F0D',
+        'dark-surface-container-low': '#1A1C1A',
+        'dark-surface-container': '#1F201E',
+        'dark-surface-container-high': '#292A29',
+        'dark-surface-container-highest': '#343533',
+        'dark-on-surface': '#E3E2DF',
+        'dark-surface-variant': '#46464D',
+        'dark-on-surface-variant': '#C7C5CD',
+        'dark-outline': '#919097',
+        'dark-outline-variant': '#46464D',
+        'dark-inverse-surface': '#E3E2DF',
+        'dark-inverse-on-surface': '#2F312F',
+        'dark-inverse-primary': '#5B5D74',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+    <style>
+        .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+          display: inline-block;
+          width: 1em;
+          height: 1em;
+          line-height: 1 !important;
+          box-sizing: content-box;
+          overflow: hidden;
+          white-space: nowrap;
+          direction: ltr;
+          vertical-align: middle;
+        }
+        [hidden] { display: none !important; }
+
+        :root {
+          color-scheme: light;
+          --receipt-ink: #182332;
+          --receipt-muted: #718096;
+          --receipt-line: #e5ebf0;
+          --receipt-green: #0d8b62;
+          --receipt-green-soft: #e9f7f0;
+          --receipt-bg: #f3f6f8;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--receipt-bg); color: var(--receipt-ink); font-family: 'Instrument Sans', Inter, system-ui, sans-serif; }
+        .receipt-page { width: min(100% - 32px, 760px); margin: 0 auto; padding: 28px 0 48px; }
+        .receipt-brand { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 4px 20px; }
+        .receipt-brand-name { display: flex; align-items: center; gap: 10px; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; }
+        .receipt-logo { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: #172538; color: #fff; }
+        .receipt-brand-label { color: var(--receipt-muted); font-size: 11px; font-weight: 700; letter-spacing: .16em; }
+        .receipt-card { overflow: hidden; border: 1px solid var(--receipt-line); border-radius: 22px; background: #fff; box-shadow: 0 24px 70px rgba(26, 42, 58, .09); }
+        .receipt-success { padding: 34px 32px 28px; text-align: center; }
+        .receipt-success-icon { width: 68px; height: 68px; display: grid; place-items: center; margin: 0 auto 16px; border-radius: 50%; background: var(--receipt-green-soft); color: var(--receipt-green); }
+        .receipt-success h1 { margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: clamp(25px, 5vw, 34px); letter-spacing: -.035em; }
+        .receipt-success p { margin: 8px 0 0; color: var(--receipt-muted); font-size: 14px; }
+        .receipt-total { margin: 0 24px 24px; padding: 20px 24px; border: 1px solid #d5eee2; border-radius: 16px; background: linear-gradient(135deg, #f0fbf5, #f6fbff); text-align: center; }
+        .receipt-total-label { color: var(--receipt-muted); font-size: 13px; }
+        .receipt-total-amount { display: block; margin-top: 4px; color: var(--receipt-green); font-family: 'Space Mono', monospace; font-size: clamp(30px, 7vw, 42px); font-weight: 700; letter-spacing: -.04em; }
+        .receipt-status { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 5px 10px; border-radius: 999px; background: #dff5e9; color: #08734e; font-size: 12px; font-weight: 700; }
+        .receipt-section { padding: 0 28px 24px; }
+        .receipt-section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+        .receipt-section-heading h2 { margin: 0; font-size: 17px; }
+        .receipt-section-heading p { margin: 3px 0 0; color: var(--receipt-muted); font-size: 12px; }
+        .receipt-table-wrap { overflow-x: auto; border: 1px solid var(--receipt-line); border-radius: 12px; }
+        .receipt-table { width: 100%; border-collapse: collapse; min-width: 470px; }
+        .receipt-table th, .receipt-table td { padding: 12px 14px; border-bottom: 1px solid var(--receipt-line); text-align: right; font-size: 13px; }
+        .receipt-table th { background: #f7f9fb; color: var(--receipt-muted); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+        .receipt-table th:first-child, .receipt-table td:first-child { text-align: left; }
+        .receipt-table tbody tr:last-child td { border-bottom: 0; }
+        .receipt-item-name { font-weight: 600; }
+        .receipt-item-id { margin-top: 3px; color: var(--receipt-muted); font-family: 'Space Mono', monospace; font-size: 10px; }
+        .receipt-empty { padding: 18px !important; color: var(--receipt-muted); text-align: center !important; }
+        .receipt-invoice-total { display: flex; justify-content: space-between; gap: 12px; padding: 14px 2px 0; font-weight: 700; }
+        .receipt-invoice-total strong { color: var(--receipt-green); }
+        .receipt-note { margin: 10px 0 0; color: var(--receipt-muted); font-size: 12px; }
+        .receipt-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 28px; padding: 18px 0; border-top: 1px solid var(--receipt-line); border-bottom: 1px solid var(--receipt-line); }
+        .receipt-meta-item { min-width: 0; }
+        .receipt-meta-item dt { margin-bottom: 4px; color: var(--receipt-muted); font-size: 11px; }
+        .receipt-meta-item dd { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+        .receipt-copy { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: var(--receipt-muted); cursor: pointer; }
+        .receipt-copy:hover { background: #f1f4f6; color: var(--receipt-ink); }
+        .receipt-actions { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 22px 28px 28px; }
+        .receipt-actions p { max-width: 380px; margin: 0; color: var(--receipt-muted); font-size: 12px; }
+        .receipt-button { min-height: 44px; padding: 0 18px; border: 1px solid #172538; border-radius: 10px; background: #172538; color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+        .receipt-button:hover { background: #253b54; }
+        .receipt-button.secondary { border-color: var(--receipt-line); background: #fff; color: var(--receipt-ink); }
+        .receipt-button.secondary:hover { background: #f7f9fb; }
+        .receipt-error .receipt-success-icon { background: #fff0ef; color: #bf3c35; }
+        @media (max-width: 560px) {
+          .receipt-page { width: min(100% - 20px, 760px); padding-top: 18px; }
+          .receipt-brand { margin-bottom: 14px; }
+          .receipt-brand-label { font-size: 9px; }
+          .receipt-success { padding: 27px 18px 22px; }
+          .receipt-total { margin: 0 14px 20px; padding: 18px 14px; }
+          .receipt-section { padding: 0 14px 20px; }
+          .receipt-meta { margin: 0 14px; grid-template-columns: 1fr; }
+          .receipt-actions { align-items: stretch; flex-direction: column-reverse; padding: 18px 14px 20px; }
+          .receipt-actions p { max-width: none; text-align: center; }
+        }
+        @media print {
+          body { background: #fff; }
+          .receipt-page { width: 100%; padding: 0; }
+          .receipt-card { border: 0; box-shadow: none; }
+          .receipt-actions, .receipt-copy, .receipt-brand-label { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+<div class="receipt-page">
+    <header class="receipt-brand">
+        <div class="receipt-brand-name">
+            <span class="receipt-logo"><span class="material-symbols-outlined" aria-hidden="true">outdoor_grill</span></span>
+            <span>Bếp Lửa Đêm</span>
+        </div>
+        <span class="receipt-brand-label">HÓA ĐƠN ĐIỆN TỬ</span>
+    </header>
+
+    <main class="receipt-card">
+        <section class="receipt-success" id="payment-result">
+            <div class="receipt-success-icon"><span class="material-symbols-outlined" style="font-size:36px;" aria-hidden="true">check_circle</span></div>
+            <h1 id="payment-title">Thanh toán thành công</h1>
+            <p id="payment-detail">Đang xác minh giao dịch của bạn...</p>
+        </section>
+
+        <section class="receipt-total" aria-label="Tổng tiền thanh toán">
+            <span class="receipt-total-label">Tổng thanh toán</span>
+            <strong class="receipt-total-amount" id="paid-amount">Đang tải...</strong>
+            <span class="receipt-status" role="status"><span class="material-symbols-outlined" style="font-size:15px;" aria-hidden="true">verified</span><span id="payment-status">Đang xác minh</span></span>
+        </section>
+
+        <section class="receipt-section" aria-labelledby="invoice-title">
+            <div class="receipt-section-heading">
+                <div>
+                    <h2 id="invoice-title">Chi tiết hóa đơn</h2>
+                    <p id="table-label">Đơn hàng đã thanh toán qua VNPay</p>
+                </div>
+            </div>
+            <div class="receipt-table-wrap">
+                <table class="receipt-table">
+                    <thead><tr><th>Món ăn</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead>
+                    <tbody id="invoice-items"><tr><td class="receipt-empty" colspan="4">Đang tải chi tiết hóa đơn...</td></tr></tbody>
+                </table>
+            </div>
+            <div class="receipt-invoice-total"><span>Tổng cộng</span><strong id="invoice-total">Đang tải...</strong></div>
+            <p class="receipt-note" id="invoice-note" hidden></p>
+        </section>
+
+        <dl class="receipt-meta">
+            <div class="receipt-meta-item">
+                <dt>Mã giao dịch</dt>
+                <dd><span id="transaction-ref">Đang tải...</span><button id="copy-tx-btn" class="receipt-copy" type="button" aria-label="Sao chép mã giao dịch"><span class="material-symbols-outlined" style="font-size:17px;" aria-hidden="true">content_copy</span></button><span id="copy-tx-feedback" hidden>Đã chép</span></dd>
+            </div>
+            <div class="receipt-meta-item"><dt>Phương thức</dt><dd>VNPay</dd></div>
+            <div class="receipt-meta-item"><dt>Bàn</dt><dd id="receipt-table-id">—</dd></div>
+            <div class="receipt-meta-item"><dt>Thời gian thanh toán</dt><dd id="paid-at">Đang tải...</dd></div>
+        </dl>
+
+        <footer class="receipt-actions">
+            <p>Hóa đơn đã được xác nhận. Bạn có thể lưu lại hoặc in trước khi rời trang.</p>
+            <div style="display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end;">
+                <button id="print-btn" class="receipt-button secondary" type="button">In hóa đơn</button>
+                <button id="home-btn" class="receipt-button" type="button">Về trang chủ</button>
+            </div>
+        </footer>
+    </main>
+</div>
+
+<script>
+    (async function () {
+      var params = new URLSearchParams(window.location.search);
+      var transactionRef = params.get('transactionRef');
+      var payment = null;
+      var formatVnd = function (value) {
+        return new Intl.NumberFormat('vi-VN').format(Number(value) || 0) + ' ₫';
+      };
+      var formatPaidAt = function (value) {
+        return value
+          ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(value))
+          : 'Đã xác nhận';
+      };
+
+      document.getElementById('home-btn').addEventListener('click', function () {
+        if (transactionRef) sessionStorage.removeItem('restaurant-paid-invoice-v1:' + transactionRef);
+        window.location.assign('/');
+      });
+      document.getElementById('print-btn').addEventListener('click', function () { window.print(); });
+
+      if (transactionRef) {
+        try {
+          var response = await fetch('/api/customer/payments/vnpay/' + encodeURIComponent(transactionRef), { cache: 'no-store' });
+          if (response.ok) payment = await response.json();
+        } catch (error) {}
+      }
+
+      var title = document.getElementById('payment-title');
+      var detail = document.getElementById('payment-detail');
+      var status = document.getElementById('payment-status');
+      var amount = document.getElementById('paid-amount');
+      var invoiceTotal = document.getElementById('invoice-total');
+      var invoiceBody = document.getElementById('invoice-items');
+      var invoiceNote = document.getElementById('invoice-note');
+      var ref = document.getElementById('transaction-ref');
+      var copyButton = document.getElementById('copy-tx-btn');
+
+      if (!payment || payment.status !== 'PAID') {
+        document.getElementById('payment-result').classList.add('receipt-error');
+        title.textContent = 'Chưa xác nhận được thanh toán';
+        detail.textContent = 'Giao dịch chưa được hệ thống xác nhận. Vui lòng kiểm tra lại hoặc liên hệ nhân viên.';
+        status.textContent = 'Chưa xác nhận';
+        amount.textContent = '—';
+        invoiceBody.innerHTML = '<tr><td class="receipt-empty" colspan="4">Chưa có hóa đơn được xác nhận.</td></tr>';
+        invoiceTotal.textContent = '—';
+        ref.textContent = transactionRef || '—';
+        copyButton.hidden = true;
+        document.getElementById('print-btn').hidden = true;
+        return;
+      }
+
+      ref.textContent = payment.transactionRef;
+      amount.textContent = formatVnd(payment.amountVnd);
+      invoiceTotal.textContent = formatVnd(payment.amountVnd);
+      detail.textContent = 'Giao dịch đã được xác nhận. Bàn đã được trả tự động.';
+      status.textContent = 'Đã thanh toán';
+      document.getElementById('paid-at').textContent = formatPaidAt(payment.paidAt);
+      document.getElementById('receipt-table-id').textContent = payment.tableId ? 'Bàn ' + payment.tableId : '—';
+      document.getElementById('table-label').textContent = payment.tableId
+        ? 'Chi tiết món đã thanh toán tại Bàn ' + payment.tableId
+        : 'Chi tiết món trong giao dịch VNPay';
+
+      var savedItems = [];
+      try {
+        var savedInvoice = JSON.parse(sessionStorage.getItem('restaurant-paid-invoice-v1:' + payment.transactionRef) || 'null');
+        if (savedInvoice && Number(savedInvoice.amountVnd) === Number(payment.amountVnd) && Array.isArray(savedInvoice.items)) {
+          savedItems = savedInvoice.items;
+        }
+      } catch (error) {}
+
+      if (savedItems.length === 0 && payment.tableId && payment.tableSessionId) {
+        try {
+          var savedState = JSON.parse(localStorage.getItem('restaurant-management-order-state-v1:' + payment.tableId + ':' + payment.tableSessionId) || 'null');
+          var savedOrders = savedState && Array.isArray(savedState.orders) ? savedState.orders : [];
+          var paymentOrderIds = Array.isArray(payment.orderIds) ? payment.orderIds : [];
+          var orderDetails = paymentOrderIds.length > 0
+            ? savedOrders.filter(function (order) { return paymentOrderIds.includes(order.id); })
+            : savedOrders;
+          savedItems = orderDetails.map(function (order) {
+            return {
+              id: order.id,
+              name: order.name,
+              qty: Number(order.qty),
+              unitPriceVnd: Number(order.price),
+              amountVnd: Number(order.price) * Number(order.qty)
+            };
+          });
+        } catch (error) {}
+      }
+
+      var savedItemsTotal = savedItems.reduce(function (sum, item) { return sum + Number(item.amountVnd || 0); }, 0);
+      if (savedItems.length > 0 && savedItemsTotal === Number(payment.amountVnd)) {
+        invoiceBody.replaceChildren();
+        savedItems.forEach(function (item) {
+          var row = document.createElement('tr');
+          var nameCell = document.createElement('td');
+          var name = document.createElement('div');
+          name.className = 'receipt-item-name';
+          name.textContent = item.name || 'Món ăn';
+          nameCell.appendChild(name);
+          if (item.id) {
+            var itemId = document.createElement('div');
+            itemId.className = 'receipt-item-id';
+            itemId.textContent = item.id;
+            nameCell.appendChild(itemId);
+          }
+          var quantityCell = document.createElement('td');
+          quantityCell.textContent = String(item.qty || 0);
+          var unitCell = document.createElement('td');
+          unitCell.textContent = formatVnd(item.unitPriceVnd);
+          var totalCell = document.createElement('td');
+          totalCell.textContent = formatVnd(item.amountVnd);
+          row.append(nameCell, quantityCell, unitCell, totalCell);
+          invoiceBody.appendChild(row);
+        });
+      } else {
+        invoiceBody.innerHTML = '<tr><td class="receipt-empty" colspan="4">Không tìm thấy chi tiết từng món trên thiết bị này.</td></tr>';
+        invoiceNote.textContent = 'Tổng thanh toán bên trên đã được xác nhận với VNPay.';
+        invoiceNote.hidden = false;
+      }
+
+      var feedback = document.getElementById('copy-tx-feedback');
+      copyButton.addEventListener('click', function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(payment.transactionRef).catch(function () {});
+        }
+        feedback.hidden = false;
+        setTimeout(function () { feedback.hidden = true; }, 2000);
+      });
+    })();
+</script>
+</body></html>
