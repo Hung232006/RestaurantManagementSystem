@@ -1,13 +1,18 @@
 package com.example.restaurantmanagementsystem.service;
 
 import com.example.restaurantmanagementsystem.dto.CustomerOrderItemRequest;
+import com.example.restaurantmanagementsystem.entity.KitchenDashboardSnapshotEntity;
 import com.example.restaurantmanagementsystem.model.ChefStat;
 import com.example.restaurantmanagementsystem.model.CookingLog;
 import com.example.restaurantmanagementsystem.model.Dish;
+import com.example.restaurantmanagementsystem.repository.KitchenDashboardSnapshotRepository;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -85,6 +90,9 @@ public class KitchenService {
     private final CopyOnWriteArrayList<String> benchmarkHistory = new CopyOnWriteArrayList<>();
     private final Sleeper sleeper;
     private final DiningTableService tableService;
+    private final KitchenDashboardSnapshotRepository snapshotRepository;
+    private final ObjectMapper objectMapper;
+    private volatile String lastPersistedSnapshot = "";
     private volatile List<Dish> dishes = new ArrayList<>();
     private volatile ConcurrentLinkedQueue<Dish> queue = new ConcurrentLinkedQueue<>();
     private volatile ChefStat.StatsStore statsStore = new ChefStat.StatsStore();
@@ -100,14 +108,23 @@ public class KitchenService {
     public KitchenService(Sleeper sleeper) { this(sleeper, null); }
 
     @Autowired
-    public KitchenService(DiningTableService tableService) {
-        this(Thread::sleep, tableService);
+    public KitchenService(DiningTableService tableService, KitchenDashboardSnapshotRepository snapshotRepository,
+            ObjectMapper objectMapper) {
+        this(Thread::sleep, tableService, snapshotRepository, objectMapper);
     }
 
     public KitchenService(Sleeper sleeper, DiningTableService tableService) {
+        this(sleeper, tableService, null, new ObjectMapper());
+    }
+
+    public KitchenService(Sleeper sleeper, DiningTableService tableService,
+            KitchenDashboardSnapshotRepository snapshotRepository, ObjectMapper objectMapper) {
         this.sleeper = Objects.requireNonNull(sleeper, "sleeper");
-        this.tableService = Objects.requireNonNull(tableService, "tableService");
+        this.tableService = tableService;
+        this.snapshotRepository = snapshotRepository;
+        this.objectMapper = Objects.requireNonNull(objectMapper, "objectMapper");
         statsStore.reset(chefNames(chefCount));
+        restoreSnapshot();
     }
 
     public Long getMenuPriceVnd(String itemName) {
@@ -133,6 +150,7 @@ public class KitchenService {
         queue.clear();
         statsStore.reset(chefNames(chefCount));
         benchmarkHistory.clear();
+        persistSnapshot();
         return getStatus();
     }
 
@@ -149,6 +167,7 @@ public class KitchenService {
         endedAtNanos = 0;
         statsStore.reset(chefNames(chefCount));
         benchmarkHistory.clear();
+        persistSnapshot();
         return removedDishCount;
     }
 
@@ -201,7 +220,8 @@ public class KitchenService {
             if ((item.tableId() == null) != (item.tableSessionId() == null)) {
                 throw new IllegalArgumentException("Thông tin bàn đặt món không hợp lệ.");
             }
-            if (item.tableId() != null && !tableService.isActiveSession(item.tableId(), item.tableSessionId())) {
+            if (item.tableId() != null && (tableService == null
+                    || !tableService.isActiveSession(item.tableId(), item.tableSessionId()))) {
                 throw new IllegalStateException("Bàn đã được khóa hoặc chuyển sang lượt sử dụng khác.");
             }
             Long priceVnd = MENU_PRICES_VND.get(item.name().trim());
@@ -234,6 +254,7 @@ public class KitchenService {
         startedAtNanos = 0;
         endedAtNanos = 0;
         queue.clear();
+        persistSnapshot();
         return getStatus();
     }
 
@@ -553,6 +574,7 @@ public class KitchenService {
         for (String chefName : names) {
             workers.submit(() -> cookLoop(chefName, runStats, workersLeft, workers));
         }
+        persistSnapshot();
         return true;
     }
 
@@ -581,6 +603,7 @@ public class KitchenService {
         result.put("chefStats", chefData);
         result.put("logs", logData);
         result.put("benchmarkHistory", new ArrayList<>(benchmarkHistory));
+        persistSnapshot(result);
         return result;
     }
 
@@ -612,6 +635,7 @@ public class KitchenService {
             }
             benchmarkHistory.clear();
             benchmarkHistory.addAll(results);
+            persistSnapshot();
             return new ArrayList<>(benchmarkHistory);
         } finally {
             comparing = false;
@@ -642,6 +666,7 @@ public class KitchenService {
 
                 dish.setStatus(Dish.Status.DONE);
                 runStats.recordCompletedDish(chefName, dish, start, end);
+                persistSnapshot();
             }
         } catch (InterruptedException exception) {
             completedNormally = false;
@@ -716,6 +741,95 @@ public class KitchenService {
         item.put("durationSeconds", log.getDurationSeconds());
         item.put("status", "DONE");
         return item;
+    }
+
+    private void restoreSnapshot() {
+        if (snapshotRepository == null) return;
+        snapshotRepository.findById(1).ifPresent(saved -> {
+            try {
+                JsonNode root = objectMapper.readTree(saved.getSnapshotJson());
+                chefCount = Math.max(1, root.path("chefCount").asInt(3));
+                List<Dish> restoredDishes = new ArrayList<>();
+                for (JsonNode item : root.path("dishes")) {
+                    Dish dish = new Dish(item.path("id").asText(), item.path("name").asText(),
+                            item.path("cookTimeSeconds").asInt(1), item.path("priceVnd").asLong(0),
+                            item.path("tableId").isNull() ? null : item.path("tableId").asInt(),
+                            item.path("tableSessionId").isNull() ? null : item.path("tableSessionId").asText());
+                    String savedStatus = item.path("status").asText("WAITING");
+                    dish.setStatus("DONE".equals(savedStatus) ? Dish.Status.DONE : Dish.Status.WAITING);
+                    dish.setChefName("DONE".equals(savedStatus) ? item.path("chefName").asText(null) : null);
+                    dish.setCustomerOrderId(item.path("customerOrderId").asText(null));
+                    dish.setCustomerOrderPaid(item.path("customerOrderPaid").asBoolean(false));
+                    restoredDishes.add(dish);
+                }
+                dishes = restoredDishes;
+                queue = new ConcurrentLinkedQueue<>(restoredDishes.stream()
+                        .filter(dish -> dish.getStatus() == Dish.Status.WAITING).toList());
+
+                List<ChefStat> restoredStats = new ArrayList<>();
+                for (JsonNode item : root.path("chefStats")) {
+                    restoredStats.add(new ChefStat(item.path("chefName").asText(),
+                            "Đang chờ", item.path("dishesCooked").asInt(), item.path("totalCookTimeSeconds").asLong()));
+                }
+                if (restoredStats.isEmpty()) restoredStats = chefNames(chefCount).stream()
+                        .map(name -> new ChefStat(name, "Đang chờ", 0, 0)).toList();
+                List<CookingLog> restoredLogs = new ArrayList<>();
+                for (JsonNode item : root.path("logs")) {
+                    restoredLogs.add(new CookingLog(item.path("chefName").asText(), item.path("dishId").asText(),
+                            item.path("dishName").asText(),
+                            LocalTime.parse(item.path("startTime").asText(), CookingLog.TIME_FORMATTER),
+                            LocalTime.parse(item.path("endTime").asText(), CookingLog.TIME_FORMATTER),
+                            item.path("durationSeconds").asLong()));
+                }
+                statsStore.restore(restoredStats, restoredLogs);
+                benchmarkHistory.clear();
+                root.path("benchmarkHistory").forEach(item -> benchmarkHistory.add(item.asText()));
+                finished = root.path("isFinished").asBoolean(false) && queue.isEmpty();
+                running = false;
+                long elapsed = (long) Math.max(0, root.path("elapsedSeconds").asDouble(0));
+                endedAtNanos = finished ? System.nanoTime() - (long) (elapsed * 1_000_000_000L) : 0;
+                startedAtNanos = finished || elapsed == 0 ? 0
+                        : System.nanoTime() - (long) (elapsed * 1_000_000_000L);
+                lastPersistedSnapshot = saved.getSnapshotJson();
+            } catch (Exception exception) {
+                throw new IllegalStateException("Không thể khôi phục dữ liệu bếp đã lưu.", exception);
+            }
+        });
+    }
+
+    private synchronized void persistSnapshot() {
+        if (snapshotRepository != null) persistSnapshot(getStatusWithoutPersistence());
+    }
+
+    private synchronized void persistSnapshot(Map<String, Object> snapshot) {
+        if (snapshotRepository == null) return;
+        try {
+            String json = objectMapper.writeValueAsString(snapshot);
+            if (!json.equals(lastPersistedSnapshot)) {
+                snapshotRepository.save(new KitchenDashboardSnapshotEntity(1, json));
+                lastPersistedSnapshot = json;
+            }
+        } catch (Exception exception) {
+            throw new IllegalStateException("Không thể lưu dữ liệu bếp.", exception);
+        }
+    }
+
+    private Map<String, Object> getStatusWithoutPersistence() {
+        List<Map<String, Object>> dishData = dishes.stream().map(this::dishToMap).toList();
+        List<Map<String, Object>> chefData = statsStore.getChefStatsSnapshot().stream().map(this::chefToMap).toList();
+        List<Map<String, Object>> logData = statsStore.getLogsSnapshot().stream().map(this::logToMap).toList();
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("isRunning", running);
+        result.put("isComparing", comparing);
+        result.put("isFinished", finished);
+        result.put("state", running ? "RUNNING" : finished ? "COMPLETED" : "PREPARING");
+        result.put("chefCount", chefCount);
+        result.put("elapsedSeconds", elapsedSeconds());
+        result.put("dishes", dishData);
+        result.put("chefStats", chefData);
+        result.put("logs", logData);
+        result.put("benchmarkHistory", new ArrayList<>(benchmarkHistory));
+        return result;
     }
 
     private double elapsedSeconds() {

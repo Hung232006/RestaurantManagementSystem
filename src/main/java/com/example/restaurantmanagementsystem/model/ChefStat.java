@@ -61,6 +61,24 @@ public class ChefStat {
             }
         }
 
+        public void restore(List<ChefStat> stats, List<CookingLog> restoredLogs) {
+            lock.lock();
+            try {
+                cookedCounts.clear();
+                totalSeconds.clear();
+                currentDishes.clear();
+                logs.clear();
+                for (ChefStat stat : stats) {
+                    cookedCounts.put(stat.chefName, stat.cookedCount);
+                    totalSeconds.put(stat.chefName, stat.totalCookingSeconds);
+                    currentDishes.put(stat.chefName, stat.currentDish);
+                }
+                logs.addAll(restoredLogs);
+            } finally {
+                lock.unlock();
+            }
+        }
+
         public void updateCurrentDish(String chefName, String dishInfo) {
             lock.lock();
             try {
