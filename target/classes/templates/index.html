@@ -630,9 +630,50 @@ body { font-size: 14px; line-height: 1.55; }
 .progress-track { height: 10px; background: #EDF1F5; }
 .progress-bar { background: linear-gradient(90deg, #176B62, #55B59B); }
 .chart-canvas-wrap { height: 270px; }
+.overview-hero {
+  position: relative;
+  overflow: hidden;
+  min-height: 164px;
+  align-items: center;
+  padding: 26px 30px;
+  margin: 0 0 22px;
+  border-radius: 16px;
+  color: #FFFFFF;
+  background: linear-gradient(118deg, #103F45 0%, #176B62 54%, #27967E 100%);
+  box-shadow: 0 14px 32px rgba(23, 107, 98, 0.2);
+}
+.overview-hero::after {
+  content: "";
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  right: 20%;
+  top: -170px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 50%;
+  box-shadow: 0 0 0 28px rgba(255, 255, 255, 0.035), 0 0 0 58px rgba(255, 255, 255, 0.025);
+  pointer-events: none;
+}
+.overview-hero > div { position: relative; z-index: 1; }
+.overview-hero .view-title { color: #FFFFFF; font-size: 28px; }
+.overview-hero .view-desc { max-width: 540px; color: rgba(255, 255, 255, 0.78); }
+.overview-hero .view-header-actions { align-self: center; z-index: 1; }
+.overview-hero .status-badge { color: #FFFFFF; background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.25); }
+.overview-hero .btn-primary { color: #135A50; background: #FFFFFF; border-color: #FFFFFF; box-shadow: 0 5px 14px rgba(11, 50, 48, 0.2); }
+.overview-hero .btn-primary:hover:not(:disabled) { background: #EAF7F3; border-color: #EAF7F3; }
+.grid-4 .kpi-card { min-height: 142px; }
+.grid-4 .kpi-card:first-child { background: linear-gradient(145deg, #FFFFFF 60%, #EFF6FC); }
+.grid-4 .kpi-card.accent-success { background: linear-gradient(145deg, #FFFFFF 60%, #EAF7F2); }
+.grid-4 .kpi-card.accent-warning { background: linear-gradient(145deg, #FFFFFF 60%, #FFF6E9); }
+.grid-4 .kpi-card.accent-neutral { background: linear-gradient(145deg, #FFFFFF 60%, #F0F3F6); }
+.grid-4 .kpi-label { color: #546879; font-weight: 600; }
+.grid-4 .kpi-value { margin-top: 12px; font-size: 34px; }
+.card { border-radius: 14px; }
+.card-header { margin-bottom: 18px; }
 @media (max-width: 780px) {
   .page-content { padding-top: 22px; }
-  .view-title { font-size: 22px; }
+  .view-title, .overview-hero .view-title { font-size: 22px; }
+  .overview-hero { min-height: 0; padding: 22px 20px; }
   .view-header-actions { width: 100%; }
   .view-header-actions .btn { flex: 1; }
   .card { padding: 17px; }
@@ -712,10 +753,10 @@ body { font-size: 14px; line-height: 1.55; }
       </header>
 
       <main class="page-content">
-        <div class="view-header">
+        <div class="view-header overview-hero">
           <div>
-            <h1 class="view-title">Tổng quan hệ thống</h1>
-            <p class="view-desc">Theo dõi tiến độ món ăn và hoạt động của đầu bếp theo thời gian thực.</p>
+            <h1 class="view-title">Bếp đang vận hành thế nào?</h1>
+            <p class="view-desc">Theo dõi món ăn, đầu bếp và tiến độ nấu trong một màn hình.</p>
           </div>
           <div class="view-header-actions">
             <span class="status-badge status-idle" id="overviewStateBadge">Chưa bắt đầu</span>
