@@ -56,6 +56,7 @@ public class DiningTableService {
             expireReservation(table, now);
             Map<String, Object> item = toMap(table);
             item.remove("sessionId");
+            item.put("accessCode", "IN_USE".equals(table.getStatus()) ? table.getAccessCode() : null);
             item.put("reservationCustomerName", table.getReservationCustomerName());
             item.put("reservationCustomerPhone", table.getReservationCustomerPhone());
             item.put("unlockRequestId", table.getUnlockRequestId());

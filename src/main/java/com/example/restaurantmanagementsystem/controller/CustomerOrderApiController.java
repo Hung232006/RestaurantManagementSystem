@@ -23,6 +23,34 @@ public class CustomerOrderApiController {
         this.diningTableService = diningTableService;
     }
 
+    @PostMapping("/start-cooking")
+    public ResponseEntity<?> startCooking(
+            @RequestBody(required = false) StartCookingRequest request,
+            @RequestHeader(name = "X-Table-Access-Code", required = false) String accessCode
+    ) {
+        if (request == null || request.tableId() == null || request.tableSessionId() == null) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Thiếu thông tin bàn cần bắt đầu nấu."));
+        }
+        if (!diningTableService.verifyAccessCode(request.tableId(), request.tableSessionId(), accessCode)) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT).body(Map.of(
+                    "code", "TABLE_SESSION_EXPIRED",
+                    "message", "Mã bàn không hợp lệ hoặc phiên bàn đã kết thúc. Vui lòng quay lại trang chọn bàn."
+            ));
+        }
+        try {
+            boolean started = customerOrderService.startTableInvoice(request.tableId(), request.tableSessionId());
+            return started
+                    ? ResponseEntity.ok(Map.of("started", true))
+                    : ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT)
+                            .body(Map.of("message", "Hóa đơn này không còn món chờ nấu."));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT)
+                    .body(Map.of("message", e.getMessage()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
     // Nhận danh sách món khi khách gửi đơn hoặc bấm "+ Thêm 12 món giả lập"
     @PostMapping
     public ResponseEntity<?> addOrders(
@@ -91,5 +119,8 @@ public class CustomerOrderApiController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
+    }
+
+    public record StartCookingRequest(Integer tableId, String tableSessionId) {
     }
 }

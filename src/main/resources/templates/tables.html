@@ -398,6 +398,9 @@
       }
       if (table.status === 'IN_USE') {
         detail = `Thời gian dùng: <strong class="tabular">${formatDuration(table.elapsedSeconds)}</strong>`;
+        if (adminMode && table.accessCode) {
+          detail += `<div class="table-meta-line">Mã bàn: <strong class="tabular">${escapeHtmlSafe(table.accessCode)}</strong></div>`;
+        }
       }
       if (table.unlockRequestPending) {
         detail += '<div style="margin-top:6px;"><span class="badge badge-danger">Chờ duyệt trả bàn</span></div>';

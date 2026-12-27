@@ -1589,9 +1589,14 @@
 
     async function startTableInvoice(tableId, tableSessionId) {
       try {
-        const response = await fetch('/api/admin/kitchen/start-invoice', {
+        const adminMode = document.body.dataset.adminMode === 'true';
+        const useAdminStart = adminMode || viewOnly;
+        const startUrl = useAdminStart ? '/api/admin/kitchen/start-invoice' : '/api/customer/orders/start-cooking';
+        const requestHeaders = { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken };
+        if (!useAdminStart) requestHeaders['X-Table-Access-Code'] = tableAccessCode;
+        const response = await fetch(startUrl, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
+          headers: requestHeaders,
           body: JSON.stringify({ tableId, tableSessionId })
         });
         const result = await response.json().catch(() => ({}));
