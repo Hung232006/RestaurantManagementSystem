@@ -1,861 +1,279 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="_csrf" th:content="${_csrf.token}" />
   <meta name="_csrf_header" th:content="${_csrf.headerName}" />
-  <title>Tổng quan — RestaurantManagementSystem</title>
+  <title>Dashboard — RestoOS Enterprise</title>
+  <th:block th:replace="~{fragments/layout :: head-assets}"></th:block>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
-
-:root {
-  --bg-main: #F4F5F7;
-  --bg-sidebar: #17212B;
-  --bg-surface: #FFFFFF;
-  --bg-subtle: #F9FAFB;
-  --primary: #263D52;
-  --primary-hover: #1D3041;
-  --primary-soft: #EEF2F6;
-  --text-main: #202A35;
-  --text-muted: #788391;
-  --border: #E5E9EE;
-  --success: #23866B;
-  --success-soft: #E9F5F1;
-  --warning: #C18A43;
-  --warning-soft: #FBF4E9;
-  --error: #C65B5B;
-  --error-soft: #FBECEC;
-
-  --sidebar-width: 248px;
-  --header-height: 64px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --shadow-card: 0 1px 2px rgba(32, 42, 53, 0.04);
-}
-
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-html, body {
-  height: 100%;
-  background-color: var(--bg-main);
-  color: var(--text-main);
-  font-family: 'Be Vietnam Pro', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  font-size: 14px;
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
-}
-
-.app-shell { display: flex; min-height: 100vh; }
-
-/* SIDEBAR */
-.sidebar {
-  width: var(--sidebar-width);
-  background-color: var(--bg-sidebar);
-  color: #D5DCE4;
-  position: fixed;
-  top: 0; left: 0; bottom: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  z-index: 40;
-  transition: transform 0.2s ease;
-}
-
-.sidebar-top {
-  padding: 20px 18px 15px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.brand-mark {
-  display: inline-block;
-  width: 22px;
-  height: 3px;
-  background-color: #6B9AC4;
-  margin-bottom: 8px;
-}
-
-.brand-name {
-  font-size: 15px;
-  font-weight: 700;
-  color: #FFFFFF;
-  letter-spacing: -0.01em;
-  line-height: 1.3;
-}
-
-.brand-sub {
-  font-size: 11.5px;
-  color: #8E9BAA;
-  margin-top: 3px;
-}
-
-.nav-section { padding: 14px 0; flex: 1; overflow-y: auto; }
-
-.nav-group-label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  color: #788796;
-  padding: 10px 20px 6px;
-}
-
-.nav-link {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  text-decoration: none;
-  border-left: 3px solid transparent;
-  padding: 10px 20px;
-  font-size: 13.5px;
-  font-weight: 500;
-  color: #C3CCD6;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-
-.nav-link:hover {
-  background-color: rgba(255, 255, 255, 0.05);
-  color: #FFFFFF;
-}
-
-.nav-link.active {
-  background-color: rgba(255, 255, 255, 0.09);
-  color: #FFFFFF;
-  font-weight: 600;
-  border-left-color: #6B9AC4;
-}
-
-.nav-divider {
-  height: 1px;
-  background-color: rgba(255, 255, 255, 0.08);
-  margin: 10px 18px;
-}
-
-.sidebar-bottom {
-  padding: 14px 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 12px;
-  color: #8E9BAA;
-}
-
-.sidebar-meta-row {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 4px;
-  font-variant-numeric: tabular-nums;
-}
-.sidebar-meta-row:last-child { margin-bottom: 0; }
-
-/* WORKSPACE */
-.main-workspace {
-  margin-left: var(--sidebar-width);
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-/* HEADER */
-.topbar {
-  height: var(--header-height);
-  background-color: var(--bg-surface);
-  border-bottom: 1px solid var(--border);
-  padding: 0 28px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  position: sticky;
-  top: 0;
-  z-index: 30;
-}
-
-.topbar-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
-
-.drawer-toggle {
-  display: none;
-  height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg-surface);
-  color: var(--text-main);
-  font-size: 12.5px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.topbar-page-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-main);
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.topbar-right { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
-
-.header-info-block {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  line-height: 1.3;
-}
-
-.header-info-label { font-size: 11px; color: var(--text-muted); }
-
-.header-info-value {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--text-main);
-  font-variant-numeric: tabular-nums;
-}
-
-.header-divider { width: 1px; height: 28px; background-color: var(--border); }
-
-/* CONTENT */
-.page-content {
-  padding: 24px 28px 40px;
-  max-width: 1480px;
-  width: 100%;
-  margin: 0 auto;
-}
-
-.view-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 20px;
-}
-
-.view-title {
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--text-main);
-  letter-spacing: -0.015em;
-}
-
-.view-desc {
-  font-size: 13px;
-  color: var(--text-muted);
-  margin-top: 3px;
-}
-
-.view-header-actions { display: flex; align-items: center; gap: 10px; }
-
-/* CARDS & GRIDS */
-.card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
-  padding: 20px;
-}
-
-.card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.card-title { font-size: 14.5px; font-weight: 600; color: var(--text-main); }
-.card-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
-
-.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
-.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
-.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 20px; }
-
-/* KPI */
-.kpi-card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-top: 2px solid var(--primary);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
-  padding: 17px 20px;
-}
-.kpi-card.accent-success { border-top-color: var(--success); }
-.kpi-card.accent-warning { border-top-color: var(--warning); }
-.kpi-card.accent-neutral { border-top-color: #9AA5B1; }
-
-.kpi-label { font-size: 12.5px; font-weight: 500; color: var(--text-muted); }
-.kpi-value {
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--text-main);
-  margin: 7px 0 4px;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
-.kpi-sub { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-
-/* BADGES */
-.status-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 9px;
-  border-radius: var(--radius-sm);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.35;
-  white-space: nowrap;
-}
-.status-idle { background-color: var(--primary-soft); color: var(--primary); }
-.status-running { background-color: var(--warning-soft); color: var(--warning); }
-.status-done { background-color: var(--success-soft); color: var(--success); }
-.status-error { background-color: var(--error-soft); color: var(--error); }
-
-/* PROGRESS */
-.progress-wrapper { margin-top: 8px; }
-.progress-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 12.5px;
-  color: var(--text-muted);
-  margin-bottom: 8px;
-  font-variant-numeric: tabular-nums;
-}
-.progress-meta strong { color: var(--text-main); font-weight: 600; }
-
-.progress-track {
-  width: 100%;
-  height: 8px;
-  background-color: #EAEEF3;
-  border-radius: 999px;
-  overflow: hidden;
-}
-.progress-bar {
-  height: 100%;
-  width: 0%;
-  background-color: var(--primary);
-  border-radius: 999px;
-  transition: width 0.3s ease;
-}
-.progress-bar.completed { background-color: var(--success); }
-
-.mini-progress-track {
-  width: 100%;
-  height: 4px;
-  background-color: #EAEEF3;
-  border-radius: 999px;
-  overflow: hidden;
-  margin-top: 8px;
-}
-.mini-progress-bar {
-  height: 100%;
-  width: 0%;
-  background-color: var(--primary);
-  transition: width 0.3s ease;
-}
-.mini-progress-bar.cooking { background-color: var(--warning); }
-.mini-progress-bar.done { background-color: var(--success); }
-
-/* CONTROLS */
-.control-panel {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
-  padding: 16px 20px;
-  margin-bottom: 20px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-.control-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.field-label { font-size: 12.5px; font-weight: 500; color: var(--text-main); }
-
-.input-control, .select-control {
-  height: 36px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background-color: var(--bg-surface);
-  color: var(--text-main);
-  font-family: inherit;
-  font-size: 13px;
-  outline: none;
-  transition: border-color 0.15s ease;
-}
-.input-control.num-sm { width: 76px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.input-control.search-sm { min-width: 220px; }
-.input-control:focus, .select-control:focus { border-color: var(--primary); }
-
-.btn {
-  height: 36px;
-  padding: 0 14px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background-color: var(--bg-surface);
-  color: var(--text-main);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-  white-space: nowrap;
-}
-.btn:hover:not(:disabled) { background-color: var(--bg-subtle); border-color: #D0D7E0; }
-.btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
-.btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-.btn-primary {
-  background-color: var(--primary);
-  border-color: var(--primary);
-  color: #FFFFFF;
-}
-.btn-primary:hover:not(:disabled) {
-  background-color: var(--primary-hover);
-  border-color: var(--primary-hover);
-}
-
-.btn-secondary-accent {
-  background-color: var(--primary-soft);
-  border-color: #C9D5E3;
-  color: var(--primary);
-  font-weight: 600;
-}
-.btn-secondary-accent:hover:not(:disabled) { background-color: #E2E9F1; }
-
-/* TABLES */
-.table-responsive { width: 100%; overflow-x: auto; }
-.table-scroll { max-height: 440px; overflow-y: auto; }
-
-.data-table { width: 100%; border-collapse: collapse; text-align: left; }
-.data-table th {
-  background-color: var(--bg-subtle);
-  color: var(--text-muted);
-  font-size: 11.5px;
-  font-weight: 600;
-  padding: 10px 14px;
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-  white-space: nowrap;
-  position: sticky;
-  top: 0;
-  z-index: 2;
-}
-.data-table td {
-  padding: 11px 14px;
-  font-size: 13px;
-  color: var(--text-main);
-  border-bottom: 1px solid var(--border);
-  vertical-align: middle;
-}
-.data-table tbody tr { transition: background-color 0.15s ease; }
-.data-table tbody tr:hover { background-color: var(--bg-subtle); }
-.data-table tbody tr.row-highlight { background-color: #F4F8F6; }
-
-.tabular { font-variant-numeric: tabular-nums; }
-
-.empty-state {
-  padding: 24px 16px;
-  text-align: center;
-  font-size: 13px;
-  color: var(--text-muted);
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-sm);
-  background-color: var(--bg-subtle);
-}
-
-/* CHEF CARDS */
-.chefs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
-
-.chef-card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
-  padding: 18px 20px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
-  transition: border-color 0.15s ease;
-}
-.chef-card.is-cooking { border-color: #D9B47E; }
-.chef-card.is-done { border-color: #96CEBE; }
-
-.chef-card-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--border);
-}
-.chef-id-code { font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.03em; }
-.chef-display-name { font-size: 15px; font-weight: 600; color: var(--text-main); margin-top: 2px; }
-
-.chef-detail-list { display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; margin-top: 12px; }
-.chef-detail-item { display: flex; justify-content: space-between; gap: 12px; }
-.chef-detail-key { color: var(--text-muted); }
-.chef-detail-val { color: var(--text-main); font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
-
-.chef-card-footer {
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 12.5px;
-  font-variant-numeric: tabular-nums;
-}
-
-/* QUEUE 3-ZONE */
-.queue-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.queue-column {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
-  display: flex;
-  flex-direction: column;
-  min-height: 440px;
-}
-.queue-col-head {
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background-color: var(--bg-subtle);
-  border-top-left-radius: var(--radius-md);
-  border-top-right-radius: var(--radius-md);
-}
-.queue-col-title { font-size: 13.5px; font-weight: 600; color: var(--text-main); }
-.queue-col-count {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--primary);
-  background-color: var(--primary-soft);
-  padding: 2px 8px;
-  border-radius: var(--radius-sm);
-  font-variant-numeric: tabular-nums;
-}
-.queue-col-body { padding: 14px; flex: 1; overflow-y: auto; max-height: 470px; }
-
-/* CHART & PAGINATION */
-.chart-canvas-wrap { position: relative; height: 250px; width: 100%; }
-
-.pagination-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 14px;
-  font-size: 12.5px;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-.pagination-btns { display: flex; gap: 8px; }
-
-/* RESPONSIVE */
-@media (max-width: 1200px) {
-  .grid-4 { grid-template-columns: repeat(2, 1fr); }
-  .chefs-grid { grid-template-columns: repeat(2, 1fr); }
-  .queue-board { grid-template-columns: 1fr; }
-}
-@media (max-width: 960px) {
-  .grid-2, .grid-3 { grid-template-columns: 1fr; }
-  .header-info-block.hide-tablet { display: none; }
-}
-@media (max-width: 780px) {
-  .sidebar { transform: translateX(-100%); }
-  .sidebar.mobile-open { transform: translateX(0); }
-  .main-workspace { margin-left: 0; }
-  .drawer-toggle { display: inline-flex; align-items: center; }
-  .chefs-grid, .grid-4 { grid-template-columns: 1fr; }
-  .topbar { padding: 0 16px; }
-  .page-content { padding: 18px 16px 32px; }
-}
-
-/* A calmer overview with clearer hierarchy and less visual noise. */
-:root {
-  --bg-main: #F3F6FA;
-  --bg-sidebar: #14283D;
-  --primary: #176B62;
-  --primary-hover: #10574F;
-  --primary-soft: #E8F4F1;
-  --text-main: #172B3A;
-  --text-muted: #657788;
-  --border: #E3EAF0;
-  --success: #13836A;
-  --warning: #D28B2F;
-  --shadow-card: 0 8px 24px rgba(23, 43, 58, 0.045);
-}
-
-body { font-size: 14px; line-height: 1.55; }
-.sidebar { box-shadow: 8px 0 28px rgba(17, 35, 52, 0.08); }
-.brand-mark { width: 28px; height: 4px; border-radius: 8px; background: #55C3A7; }
-.nav-link { margin: 2px 10px; border-left: 0; border-radius: 7px; padding: 10px 12px; }
-.nav-link.active { background: rgba(85, 195, 167, 0.16); color: #FFFFFF; }
-.nav-link.active::before { content: ""; width: 5px; height: 5px; margin-right: 8px; border-radius: 50%; background: #55C3A7; }
-.nav-link { justify-content: flex-start; }
-.nav-group-label { padding-left: 22px; }
-.topbar { box-shadow: 0 1px 0 rgba(23, 43, 58, 0.02); }
-.topbar-page-title { font-weight: 700; }
-.page-content { max-width: 1540px; padding-top: 30px; }
-.view-header { align-items: center; margin-bottom: 24px; }
-.view-title { font-size: 25px; font-weight: 700; letter-spacing: -0.03em; }
-.view-desc { max-width: 680px; margin-top: 6px; font-size: 13px; }
-.view-header-actions { gap: 12px; }
-.card, .kpi-card, .queue-column, .chef-card { border-radius: 12px; box-shadow: var(--shadow-card); }
-.card { padding: 22px; }
-.kpi-card { position: relative; overflow: hidden; padding: 20px 22px; border-top-width: 0; }
-.kpi-card::after { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 3px; background: var(--primary); }
-.kpi-card.accent-success::after { background: var(--success); }
-.kpi-card.accent-warning::after { background: var(--warning); }
-.kpi-card.accent-neutral::after { background: #9AA9B6; }
-.kpi-value { font-size: 30px; letter-spacing: -0.04em; }
-.card-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
-.card-subtitle { margin-top: 4px; line-height: 1.45; }
-.btn { border-radius: 7px; font-weight: 600; }
-.btn-primary { box-shadow: 0 4px 12px rgba(23, 107, 98, 0.18); }
-.status-badge { border-radius: 999px; padding: 4px 10px; font-weight: 600; }
-.data-table th { padding: 12px 14px; font-size: 11px; letter-spacing: .045em; text-transform: uppercase; }
-.data-table td { padding: 13px 14px; }
-.progress-track { height: 10px; background: #EDF1F5; }
-.progress-bar { background: linear-gradient(90deg, #176B62, #55B59B); }
-.chart-canvas-wrap { height: 270px; }
-.overview-hero {
-  position: relative;
-  overflow: hidden;
-  min-height: 164px;
-  align-items: center;
-  padding: 26px 30px;
-  margin: 0 0 22px;
-  border-radius: 16px;
-  color: #FFFFFF;
-  background: linear-gradient(118deg, #103F45 0%, #176B62 54%, #27967E 100%);
-  box-shadow: 0 14px 32px rgba(23, 107, 98, 0.2);
-}
-.overview-hero::after {
-  content: "";
-  position: absolute;
-  width: 280px;
-  height: 280px;
-  right: 20%;
-  top: -170px;
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  border-radius: 50%;
-  box-shadow: 0 0 0 28px rgba(255, 255, 255, 0.035), 0 0 0 58px rgba(255, 255, 255, 0.025);
-  pointer-events: none;
-}
-.overview-hero > div { position: relative; z-index: 1; }
-.overview-hero .view-title { color: #FFFFFF; font-size: 28px; }
-.overview-hero .view-desc { max-width: 540px; color: rgba(255, 255, 255, 0.78); }
-.overview-hero .view-header-actions { align-self: center; z-index: 1; }
-.overview-hero .status-badge { color: #FFFFFF; background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.25); }
-.overview-hero .btn-primary { color: #135A50; background: #FFFFFF; border-color: #FFFFFF; box-shadow: 0 5px 14px rgba(11, 50, 48, 0.2); }
-.overview-hero .btn-primary:hover:not(:disabled) { background: #EAF7F3; border-color: #EAF7F3; }
-.grid-4 .kpi-card { min-height: 142px; }
-.grid-4 .kpi-card:first-child { background: linear-gradient(145deg, #FFFFFF 60%, #EFF6FC); }
-.grid-4 .kpi-card.accent-success { background: linear-gradient(145deg, #FFFFFF 60%, #EAF7F2); }
-.grid-4 .kpi-card.accent-warning { background: linear-gradient(145deg, #FFFFFF 60%, #FFF6E9); }
-.grid-4 .kpi-card.accent-neutral { background: linear-gradient(145deg, #FFFFFF 60%, #F0F3F6); }
-.grid-4 .kpi-label { color: #546879; font-weight: 600; }
-.grid-4 .kpi-value { margin-top: 12px; font-size: 34px; }
-.card { border-radius: 14px; }
-.card-header { margin-bottom: 18px; }
-@media (max-width: 780px) {
-  .page-content { padding-top: 22px; }
-  .view-title, .overview-hero .view-title { font-size: 22px; }
-  .overview-hero { min-height: 0; padding: 22px 20px; }
-  .view-header-actions { width: 100%; }
-  .view-header-actions .btn { flex: 1; }
-  .card { padding: 17px; }
-}
-
-  </style>
 </head>
-<body>
+<body th:attr="data-is-admin=${isAdmin}">
   <div class="app-shell">
-    <aside class="sidebar" id="sidebar">
-      <div>
-        <div class="sidebar-top">
-          <span class="brand-mark"></span>
-          <div class="brand-name">RestaurantManagementSystem</div>
-          <div class="brand-sub">Điều hành bếp đồng thời đa luồng</div>
-        </div>
-
-        <nav class="nav-section" aria-label="Điều hướng chính">
-          <div class="nav-group-label">GIÁM SÁT VÀ VẬN HÀNH</div>
-          <a href="index.html" class="nav-link active">Tổng quan</a>
-          <a href="dishes.html" class="nav-link">Quản lý món ăn</a>
-          <a href="chefs.html" class="nav-link">Quản lý đầu bếp</a>
-          <a href="queue.html" class="nav-link">Hàng đợi xử lý</a>
-
-          <div class="nav-divider"></div>
-          <div class="nav-group-label">KIỂM TRA VÀ PHÂN TÍCH</div>
-          <a href="logs.html" class="nav-link">Nhật ký hoạt động</a>
-          <a href="analytics.html" class="nav-link">Thống kê hiệu suất</a>
-          <a href="/" class="nav-link">Chọn bàn</a>
-          <a href="/admin/tables" class="nav-link">Quản lý bàn</a>
-          <a href="/admin/orders" class="nav-link">Quản lý đơn khách</a>
-        </nav>
-      </div>
-
-      <div class="sidebar-bottom">
-        <div class="sidebar-meta-row">
-          <span>Đồng bộ hóa</span>
-          <span>ReentrantLock</span>
-        </div>
-        <div class="sidebar-meta-row">
-          <span>Hàng đợi chung</span>
-          <span>BlockingQueue</span>
-        </div>
-        <form method="post" th:action="@{/logout}" style="margin-top: 12px;">
-          <button type="submit" style="padding: 0; border: 0; background: none; color: #D5DCE4; cursor: pointer; font: inherit;">Đăng xuất</button>
-        </form>
-      </div>
-    </aside>
+    <th:block th:replace="~{fragments/layout :: sidebar('dashboard')}"></th:block>
+    <th:block th:replace="~{fragments/layout :: sidebar-backdrop}"></th:block>
 
     <div class="main-workspace">
-      <header class="topbar">
-        <div class="topbar-left">
-          <button type="button" class="drawer-toggle" id="drawerToggleBtn">Danh mục</button>
-          <div class="topbar-page-title">Tổng quan</div>
-        </div>
-
-        <div class="topbar-right">
-          <div class="header-info-block">
-            <span class="header-info-label">Trạng thái hệ thống</span>
-            <span class="header-info-value" id="headerSystemStatus">Hoạt động ổn định</span>
-          </div>
-
-          <div class="header-divider"></div>
-
-          <div class="header-info-block">
-            <span class="header-info-label">Phiên mô phỏng</span>
-            <span class="status-badge status-idle" id="headerSimBadge">Chưa bắt đầu</span>
-          </div>
-
-          <div class="header-divider hide-tablet"></div>
-
-          <div class="header-info-block hide-tablet">
-            <span class="header-info-label">Cấu hình đầu bếp</span>
-            <span class="header-info-value" id="headerChefConfig">3 đầu bếp (Mặc định)</span>
-          </div>
-        </div>
-      </header>
+      <th:block th:replace="~{fragments/layout :: topbar('Tổng quan', 'Dashboard')}"></th:block>
 
       <main class="page-content">
-        <div class="view-header overview-hero">
+        <div class="view-header">
           <div>
-            <h1 class="view-title">Bếp đang vận hành thế nào?</h1>
-            <p class="view-desc">Theo dõi món ăn, đầu bếp và tiến độ nấu trong một màn hình.</p>
+            <h1 class="view-title">Tổng quan vận hành nhà hàng</h1>
+            <p class="view-desc">Dữ liệu thực thời từ cơ sở dữ liệu: doanh thu, đơn hàng, trạng thái bàn, giao dịch và điều phối bếp.</p>
           </div>
-          <div class="view-header-actions">
-            <span class="status-badge status-idle" id="overviewStateBadge">Chưa bắt đầu</span>
-            <button type="button" class="btn btn-primary" id="overviewStartBtn" onclick="startSimulation()">Bắt đầu mô phỏng</button>
+          <div class="view-actions">
+            <button type="button" class="btn" id="dashRefreshBtn">Làm mới dữ liệu</button>
+            <a th:href="@{/admin/tables}" class="btn" data-admin-only th:classappend="${!isAdmin} ? ' hidden' : ''">Quản lý bàn</a>
+            <a th:href="@{/admin/orders}" class="btn btn-primary" data-admin-only th:classappend="${!isAdmin} ? ' hidden' : ''">Điều phối đơn hàng</a>
+            <button type="button" class="btn btn-subtle" id="dashStartSimBtn">Bắt đầu mô phỏng bếp</button>
           </div>
         </div>
 
+        <div id="dashErrorBanner" class="alert alert-danger hidden" role="alert">
+          <span id="dashErrorText">Không thể tải dữ liệu Dashboard từ máy chủ.</span>
+          <button type="button" class="btn btn-sm" onclick="loadDashboard(true)">Thử lại</button>
+        </div>
+
+        <!-- Financial & Operational KPIs (Admin sees full financial + operational metrics) -->
+        <div class="grid-4" data-admin-only th:classappend="${!isAdmin} ? ' hidden' : ''">
+          <div class="kpi-card tone-success">
+            <div class="kpi-label">Tổng doanh thu</div>
+            <div class="kpi-value" id="kpiTotalRevenue">—</div>
+            <div class="kpi-sub">
+              <span id="kpiMonthlyRevenueSub">Tháng này: —</span>
+            </div>
+          </div>
+          <div class="kpi-card tone-success">
+            <div class="kpi-label">Doanh thu hôm nay</div>
+            <div class="kpi-value" id="kpiTodayRevenue">—</div>
+            <div class="kpi-sub" id="kpiSuccessTxSub">0 giao dịch thành công</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Giao dịch thành công</div>
+            <div class="kpi-value" id="kpiSuccessTx">—</div>
+            <div class="kpi-sub">
+              <span id="kpiPendingFailedTxSub">0 đang chờ · 0 thất bại</span> ·
+              <a th:href="@{/admin/payments}" class="kpi-link">Xem</a>
+            </div>
+          </div>
+          <div class="kpi-card tone-neutral">
+            <div class="kpi-label">Tài khoản đăng ký</div>
+            <div class="kpi-value" id="kpiRegisteredUsers">—</div>
+            <div class="kpi-sub" id="kpiUnlockRequestsSub">0 yêu cầu trả bàn chờ duyệt</div>
+          </div>
+        </div>
+
+        <!-- Core Operational KPIs (visible to all authenticated staff) -->
         <div class="grid-4">
           <div class="kpi-card">
-            <div class="kpi-label">Tổng số món ăn</div>
-            <div class="kpi-value" id="kpiTotalDishes">0</div>
-            <div class="kpi-sub">Trong phiên hiện tại</div>
+            <div class="kpi-label">Tổng số đơn hàng</div>
+            <div class="kpi-value" id="kpiTotalOrders">0</div>
+            <div class="kpi-sub" id="kpiCompletedPaidOrdersSub">0 hoàn thành · 0 đã thanh toán</div>
           </div>
-          <div class="kpi-card accent-success">
-            <div class="kpi-label">Số món đã hoàn thành</div>
-            <div class="kpi-value" id="kpiDoneDishes">0</div>
-            <div class="kpi-sub" id="kpiCompletionRate">Tỷ lệ hoàn thành: 0.0%</div>
+          <div class="kpi-card tone-warning">
+            <div class="kpi-label">Đơn đang xử lý</div>
+            <div class="kpi-value" id="kpiProcessingOrders">0</div>
+            <div class="kpi-sub" id="kpiProcessingBreakdownSub">0 chờ nấu · 0 đang nấu</div>
           </div>
-          <div class="kpi-card accent-warning">
-            <div class="kpi-label">Số món đang nấu</div>
-            <div class="kpi-value" id="kpiCookingDishes">0</div>
-            <div class="kpi-sub" id="kpiActiveChefsSub">0 đầu bếp đang thực hiện</div>
+          <div class="kpi-card">
+            <div class="kpi-label">Bàn đang sử dụng</div>
+            <div class="kpi-value" id="kpiTablesInUse">0</div>
+            <div class="kpi-sub" id="kpiTablesReservedSub">0 bàn đã đặt trước</div>
           </div>
-          <div class="kpi-card accent-neutral">
-            <div class="kpi-label">Số món đang chờ</div>
-            <div class="kpi-value" id="kpiWaitingDishes">0</div>
-            <div class="kpi-sub">Đang nằm trong hàng đợi chung</div>
+          <div class="kpi-card tone-success">
+            <div class="kpi-label">Bàn còn trống</div>
+            <div class="kpi-value" id="kpiTablesFree">0</div>
+            <div class="kpi-sub" id="kpiTablesTotalSub">Trên tổng số 10 bàn</div>
           </div>
         </div>
 
-        <div class="card" style="margin-bottom: 20px;">
-          <div class="card-header" style="margin-bottom: 10px;">
+        <!-- Kitchen Live Strip -->
+        <div class="panel" style="margin-bottom:16px;">
+          <div class="panel-header" style="margin-bottom:10px;">
             <div>
-              <div class="card-title">Tiến độ xử lý phiên mô phỏng</div>
-              <div class="card-subtitle">Tổng quan tiến độ nấu</div>
+              <div class="panel-title">Tiến độ bếp trực tiếp</div>
+              <div class="panel-subtitle" id="kitchenStatusSubtitle">Trạng thái: Chưa bắt đầu</div>
             </div>
-            <div class="tabular" style="font-size: 13px; color: var(--text-muted);">
-              Thời gian mô phỏng đã chạy: <strong style="color: var(--text-main);" id="overviewElapsedTime">0.0s</strong>
+            <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:12px;" class="tabular">
+              <span>Tổng: <strong id="kTotal">0</strong></span>
+              <span style="color:var(--success);">Hoàn thành: <strong id="kDone">0</strong></span>
+              <span style="color:var(--warning);">Đang nấu: <strong id="kCooking">0</strong></span>
+              <span style="color:var(--text-muted);">Đang chờ: <strong id="kWaiting">0</strong></span>
+              <span style="color:var(--text-muted);">Thời gian: <strong id="kElapsed">0.0s</strong></span>
+              <a th:href="@{/queue.html}" class="btn btn-sm">Mở hàng đợi</a>
             </div>
           </div>
-
-          <div class="progress-wrapper">
-            <div class="progress-meta">
-              <span>Đã xử lý: <strong id="overviewProcessedRatio">0 / 0 món</strong></span>
-              <span>Tỷ lệ hoàn thành: <strong id="overviewProgressPct">0%</strong></span>
-            </div>
-            <div class="progress-track">
-              <div class="progress-bar" id="overviewProgressBar"></div>
-            </div>
+          <div class="progress-track">
+            <div class="progress-bar" id="kitchenProgressBar"></div>
           </div>
         </div>
 
-        <div class="card" style="margin-bottom: 20px;">
-          <div class="card-header">
-            <div>
-              <div class="card-title">Hoạt động đầu bếp</div>
-              <div class="card-subtitle">Trạng thái hiện tại và số món đã hoàn thành</div>
-            </div>
-            <a href="chefs.html" class="btn">Quản lý đầu bếp</a>
-          </div>
-
-          <div class="table-responsive">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Tên đầu bếp</th>
-                  <th>Món đang thực hiện</th>
-                  <th>Trạng thái</th>
-                  <th>Tiến độ công việc</th>
-                  <th>Số món đã nấu</th>
-                </tr>
-              </thead>
-              <tbody id="overviewChefTableBody"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="grid-2" style="margin-bottom: 0;">
-          <div class="card">
-            <div class="card-header">
+        <!-- Charts Row 1: Revenue (Admin) + Daily Orders -->
+        <div class="grid-asym">
+          <div class="panel" data-admin-only th:classappend="${!isAdmin} ? ' hidden' : ''">
+            <div class="panel-header">
               <div>
-                <div class="card-title">Số món đã hoàn thành theo từng đầu bếp</div>
-              <div class="card-subtitle">Số món hoàn thành trong phiên</div>
+                <div class="panel-title" id="revenueChartTitle">Doanh thu theo ngày (14 ngày gần nhất)</div>
+                <div class="panel-subtitle">Chỉ tính giao dịch VNPay đã xác thực thành công từ máy chủ</div>
+              </div>
+              <div class="btn-group" role="group" aria-label="Chế độ biểu đồ doanh thu">
+                <button type="button" class="btn btn-sm active" id="revModeDailyBtn" onclick="setRevenueChartMode('daily')">Theo ngày</button>
+                <button type="button" class="btn btn-sm" id="revModeMonthlyBtn" onclick="setRevenueChartMode('monthly')">Theo tháng</button>
               </div>
             </div>
             <div class="chart-canvas-wrap">
-              <canvas id="overviewChefChart"></canvas>
+              <canvas id="revenueChart"></canvas>
             </div>
           </div>
 
-          <div class="card">
-            <div class="card-header">
+          <div class="panel">
+            <div class="panel-header">
               <div>
-                <div class="card-title">Phân bố trạng thái món ăn</div>
-                <div class="card-subtitle">Tỷ trọng món đã hoàn thành, đang nấu và đang chờ</div>
+                <div class="panel-title">Tỷ lệ trạng thái đơn hàng</div>
+                <div class="panel-subtitle">Phân bố các đơn trong cơ sở dữ liệu</div>
               </div>
             </div>
             <div class="chart-canvas-wrap">
-              <canvas id="overviewStatusChart"></canvas>
+              <canvas id="orderStatusChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row 2: Order Volume + Chef Output -->
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Số lượng đơn hàng theo ngày (14 ngày gần nhất)</div>
+                <div class="panel-subtitle">Số đơn hàng phát sinh thực tế mỗi ngày</div>
+              </div>
+            </div>
+            <div class="chart-canvas-wrap">
+              <canvas id="dailyOrdersChart"></canvas>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Năng suất đầu bếp hiện tại</div>
+                <div class="panel-subtitle">Số món đã hoàn thành theo từng đầu bếp</div>
+              </div>
+              <a th:href="@{/chefs.html}" class="btn btn-sm">Quản lý đầu bếp</a>
+            </div>
+            <div class="chart-canvas-wrap">
+              <canvas id="chefOutputChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Activity Tables -->
+        <div class="grid-2">
+          <div class="panel panel-flush">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Đơn hàng mới nhất</div>
+                <div class="panel-subtitle">10 đơn hàng gần nhất từ khách gọi tại bàn</div>
+              </div>
+              <a th:href="@{/admin/orders}" class="btn btn-sm" data-admin-only th:classappend="${!isAdmin} ? ' hidden' : ''">Xem tất cả</a>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Mã đơn</th>
+                    <th>Bàn</th>
+                    <th>Món ăn</th>
+                    <th class="text-right">SL</th>
+                    <th class="text-right">Thành tiền</th>
+                    <th>Trạng thái</th>
+                  </tr>
+                </thead>
+                <tbody id="recentOrdersBody">
+                  <tr><td colspan="6" class="loading-state">Đang tải đơn hàng...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel panel-flush" data-admin-only th:classappend="${!isAdmin} ? ' hidden' : ''">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Giao dịch thanh toán gần đây</div>
+                <div class="panel-subtitle">10 giao dịch VNPay mới nhất</div>
+              </div>
+              <a th:href="@{/admin/payments}" class="btn btn-sm">Lịch sử giao dịch</a>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Mã GD</th>
+                    <th>Bàn</th>
+                    <th class="text-right">Số tiền</th>
+                    <th>Trạng thái</th>
+                    <th>Thời gian</th>
+                  </tr>
+                </thead>
+                <tbody id="recentTxBody">
+                  <tr><td colspan="5" class="loading-state">Đang tải giao dịch...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reservations & Pending Unlock Requests (Admin only) -->
+        <div class="grid-2" data-admin-only th:classappend="${!isAdmin} ? ' hidden' : ''">
+          <div class="panel panel-flush">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Bàn đang đặt trước</div>
+                <div class="panel-subtitle">Danh sách lịch đặt bàn hiện còn hiệu lực</div>
+              </div>
+              <a th:href="@{/admin/tables}" class="btn btn-sm">Sơ đồ bàn</a>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Bàn</th>
+                    <th>Khách hàng</th>
+                    <th>Số điện thoại</th>
+                    <th>Giờ hẹn</th>
+                  </tr>
+                </thead>
+                <tbody id="recentReservationsBody">
+                  <tr><td colspan="4" class="loading-state">Đang tải lịch đặt bàn...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel panel-flush">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Yêu cầu trả bàn chờ duyệt</div>
+                <div class="panel-subtitle">Duyệt sau khi khách đã hoàn tất thanh toán</div>
+              </div>
+              <a th:href="@{/admin/tables}" class="btn btn-sm">Quản lý bàn</a>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Bàn</th>
+                    <th>Trạng thái bàn</th>
+                    <th>Thời gian gửi</th>
+                    <th class="text-right">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="pendingUnlocksBody">
+                  <tr><td colspan="4" class="loading-state">Đang tải yêu cầu...</td></tr>
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -863,167 +281,355 @@ body { font-size: 14px; line-height: 1.55; }
     </div>
   </div>
 
+  <th:block th:replace="~{fragments/layout :: layout-scripts}"></th:block>
   <script>
-    const csrfHeaderName = document.querySelector('meta[name="_csrf_header"]').content;
-    const csrfToken = document.querySelector('meta[name="_csrf"]').content;
-    const postOptions = { method: "POST", headers: { [csrfHeaderName]: csrfToken } };
+    const { apiFetch, escapeHtml, formatVND, formatDateTime, showToast, confirmAction, setTopbarKitchenStatus, refreshNotifications } = window.RMS;
 
-    document.getElementById("drawerToggleBtn").addEventListener("click", () => {
-      document.getElementById("sidebar").classList.toggle("mobile-open");
-    });
+    const COLORS = {
+      accent: '#315B75',
+      success: '#27845B',
+      warning: '#C28A32',
+      danger: '#C34D4D',
+      muted: '#78838D',
+      border: '#E2E6E9',
+      text: '#263238'
+    };
 
-    function getSimulationStateInfo(data) {
-      if (data.isRunning) return { text: "Đang chạy", badgeClass: "status-running" };
-      if (data.isFinished) return { text: "Đã hoàn thành", badgeClass: "status-done" };
-      return { text: "Chưa bắt đầu", badgeClass: "status-idle" };
-    }
+    Chart.defaults.font.family = "'Be Vietnam Pro', 'Inter', system-ui, sans-serif";
+    Chart.defaults.color = COLORS.muted;
 
-    function updateSharedHeader(data) {
-      const simState = getSimulationStateInfo(data);
-      const busy = !!data.isRunning;
-      const chefCount = data.chefCount || 3;
+    let revenueChartMode = 'daily';
+    let lastSummary = null;
 
-      const badge = document.getElementById("headerSimBadge");
-      badge.textContent = simState.text;
-      badge.className = `status-badge ${simState.badgeClass}`;
-
-      document.getElementById("headerSystemStatus").textContent = busy
-        ? "Đang xử lý đa luồng"
-        : "Hoạt động ổn định";
-
-      document.getElementById("headerChefConfig").textContent =
-        chefCount === 3 ? "3 đầu bếp (Mặc định)" : `${chefCount} đầu bếp`;
-    }
-
-    const PALETTE = { primary: "#263D52", success: "#23866B", warning: "#C18A43", muted: "#788391", border: "#E5E9EE" };
-    let lastSig = "";
-
-    const chefChart = new Chart(document.getElementById("overviewChefChart").getContext("2d"), {
-      type: "bar",
-      data: { labels: [], datasets: [{ label: "Số món đã hoàn thành", data: [], backgroundColor: PALETTE.primary, borderRadius: 4, barThickness: 26 }] },
+    const revenueCanvas = document.getElementById('revenueChart');
+    const revenueChart = revenueCanvas ? new Chart(revenueCanvas.getContext('2d'), {
+      type: 'bar',
+      data: { labels: [], datasets: [{ label: 'Doanh thu (₫)', data: [], backgroundColor: COLORS.accent, borderRadius: 0, maxBarThickness: 28 }] },
       options: {
-        responsive: true, maintainAspectRatio: false, animation: { duration: 200 },
-        plugins: { legend: { display: false } },
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 180 },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => 'Doanh thu: ' + formatVND(ctx.raw)
+            }
+          }
+        },
         scales: {
-          x: { grid: { display: false }, ticks: { color: PALETTE.muted, font: { size: 11.5 } } },
-          y: { beginAtZero: true, grid: { color: PALETTE.border }, ticks: { color: PALETTE.muted, font: { size: 11.5 } } }
+          x: { grid: { display: false }, ticks: { color: COLORS.muted, font: { size: 11 } } },
+          y: {
+            beginAtZero: true,
+            grid: { color: COLORS.border },
+            ticks: {
+              color: COLORS.muted,
+              font: { size: 11 },
+              callback: (v) => v >= 1000000 ? (v / 1000000).toFixed(1) + 'tr' : v >= 1000 ? Math.round(v / 1000) + 'k' : v
+            }
+          }
         }
       }
-    });
+    }) : null;
 
-    const statusChart = new Chart(document.getElementById("overviewStatusChart").getContext("2d"), {
-      type: "doughnut",
+    const orderStatusChart = new Chart(document.getElementById('orderStatusChart').getContext('2d'), {
+      type: 'doughnut',
       data: {
-        labels: ["Đã hoàn thành", "Đang nấu", "Đang chờ"],
-        datasets: [{ data: [0, 0, 0], backgroundColor: [PALETTE.success, PALETTE.warning, "#B8C2CC"], borderWidth: 1, borderColor: "#FFFFFF" }]
+        labels: ['Hoàn thành', 'Đang nấu', 'Chờ xử lý', 'Đã hủy'],
+        datasets: [{
+          data: [0, 0, 0, 0],
+          backgroundColor: [COLORS.success, COLORS.warning, COLORS.accent, COLORS.danger],
+          borderWidth: 2,
+          borderColor: '#FFFFFF'
+        }]
       },
       options: {
-        responsive: true, maintainAspectRatio: false, animation: { duration: 200 },
-        plugins: { legend: { position: "bottom", labels: { color: "#202A35", font: { size: 12 }, boxWidth: 12, padding: 14 } } }
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '58%',
+        animation: { duration: 180 },
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { color: COLORS.text, font: { size: 11.5 }, boxWidth: 10, padding: 12 }
+          }
+        }
       }
     });
 
-    function getChefState(c, isRunning, isFinished) {
-      const cur = (c.currentDish || "").toLowerCase();
-      if (isRunning && (cur.includes("s)") || (!cur.includes("chờ") && !cur.includes("rảnh") && !cur.includes("hoàn thành")))) {
-        return { label: "Đang nấu", badgeClass: "status-running" };
+    const dailyOrdersChart = new Chart(document.getElementById('dailyOrdersChart').getContext('2d'), {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [{
+          label: 'Số đơn hàng',
+          data: [],
+          borderColor: COLORS.accent,
+          backgroundColor: 'rgba(49, 91, 117, 0.08)',
+          borderWidth: 2,
+          pointRadius: 2.5,
+          pointBackgroundColor: COLORS.accent,
+          tension: 0,
+          fill: true
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 180 },
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: COLORS.muted, font: { size: 11 } } },
+          y: { beginAtZero: true, grid: { color: COLORS.border }, ticks: { precision: 0, color: COLORS.muted, font: { size: 11 } } }
+        }
       }
-      if (isFinished || cur.includes("hoàn thành")) {
-        return { label: "Hoàn thành", badgeClass: "status-done" };
+    });
+
+    const chefOutputChart = new Chart(document.getElementById('chefOutputChart').getContext('2d'), {
+      type: 'bar',
+      data: { labels: [], datasets: [{ label: 'Số món hoàn thành', data: [], backgroundColor: COLORS.success, borderRadius: 0, maxBarThickness: 28 }] },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 180 },
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: COLORS.muted, font: { size: 11 } } },
+          y: { beginAtZero: true, grid: { color: COLORS.border }, ticks: { precision: 0, color: COLORS.muted, font: { size: 11 } } }
+        }
       }
-      return { label: "Đang chờ", badgeClass: "status-idle" };
+    });
+
+    function orderStatusBadge(status) {
+      if (status === 'DONE') return '<span class="badge badge-success">Hoàn thành</span>';
+      if (status === 'COOKING') return '<span class="badge badge-warning">Đang nấu</span>';
+      if (status === 'CANCELLED') return '<span class="badge badge-danger">Đã hủy</span>';
+      return '<span class="badge badge-neutral">Chờ xử lý</span>';
     }
 
-    async function startSimulation() {
-      const res = await fetch("/api/start?chefs=3", postOptions);
-      if (res.ok) {
-        lastSig = "";
-        await pollStatus();
-      } else {
-        const error = await res.json().catch(() => ({}));
-        alert(error.message || "Không thể bắt đầu mô phỏng.");
-      }
+    function txStatusBadge(status) {
+      if (status === 'PAID') return '<span class="badge badge-success">Thành công</span>';
+      if (status === 'PENDING') return '<span class="badge badge-warning">Đang chờ</span>';
+      return '<span class="badge badge-danger">Thất bại</span>';
     }
 
-    async function pollStatus() {
+    function setRevenueChartMode(mode) {
+      revenueChartMode = mode;
+      document.getElementById('revModeDailyBtn').classList.toggle('active', mode === 'daily');
+      document.getElementById('revModeMonthlyBtn').classList.toggle('active', mode === 'monthly');
+      document.getElementById('revenueChartTitle').textContent =
+        mode === 'daily' ? 'Doanh thu theo ngày (14 ngày gần nhất)' : 'Doanh thu theo tháng (12 tháng gần nhất)';
+      if (lastSummary) renderRevenueChart(lastSummary);
+    }
+
+    function renderRevenueChart(data) {
+      if (!revenueChart || !data.isAdmin) return;
+      const series = revenueChartMode === 'daily' ? (data.dailyRevenue || []) : (data.monthlyRevenueSeries || []);
+      revenueChart.data.labels = series.map(item => item.label);
+      revenueChart.data.datasets[0].data = series.map(item => Number(item.amountVnd) || 0);
+      revenueChart.update();
+    }
+
+    async function approveUnlockInline(tableId, requestId) {
+      const ok = await confirmAction({
+        title: `Duyệt trả Bàn ${tableId}`,
+        message: `Xác nhận giải phóng Bàn ${tableId}? Hệ thống chỉ cho phép mở bàn nếu không còn hóa đơn chưa thanh toán.`,
+        confirmText: 'Duyệt trả bàn'
+      });
+      if (!ok) return;
       try {
-        const res = await fetch("/api/status", { cache: "no-store" });
-        if (!res.ok) return;
-        const data = await res.json();
-        updateSharedHeader(data);
+        const res = await apiFetch(`/api/admin/tables/${tableId}/unlock-requests/${requestId}/approve`, { method: 'POST' });
+        showToast(res && res.message ? res.message : `Đã duyệt trả Bàn ${tableId}.`, 'success');
+        await loadDashboard(true);
+        await refreshNotifications(true);
+      } catch (err) {
+        showToast(err.message || 'Không thể duyệt trả bàn.', 'danger');
+      }
+    }
 
-        document.getElementById("overviewElapsedTime").textContent = `${data.elapsedSeconds || "0.0"}s`;
-        document.getElementById("overviewStartBtn").disabled = !!data.isRunning || !!data.isComparing;
+    async function startKitchenSim() {
+      const btn = document.getElementById('dashStartSimBtn');
+      btn.disabled = true;
+      try {
+        await apiFetch('/api/start?chefs=3', { method: 'POST' });
+        showToast('Đã khởi chạy phiên mô phỏng bếp (3 đầu bếp).', 'success');
+        await loadDashboard(true);
+      } catch (err) {
+        showToast(err.message || 'Không thể bắt đầu mô phỏng bếp.', 'danger');
+      } finally {
+        btn.disabled = false;
+      }
+    }
 
-        const sig = JSON.stringify({
-          r: data.isRunning, f: data.isFinished,
-          d: (data.dishes || []).map(x => `${x.id}:${x.status}`).join("|"),
-          s: (data.chefStats || []).map(x => `${x.chefName}:${x.dishesCooked}:${x.currentDish}`).join("|")
-        });
-        if (sig === lastSig) return;
-        lastSig = sig;
+    function renderDashboard(data) {
+      lastSummary = data;
+      const kpis = data.kpis || {};
+      const kitchen = data.kitchen || {};
 
-        const dishes = Array.isArray(data.dishes) ? data.dishes : [];
-        const stats = Array.isArray(data.chefStats) ? data.chefStats : [];
-        const total = dishes.length;
-        const doneCount = dishes.filter(d => d.status === "DONE").length;
-        const cookingCount = dishes.filter(d => d.status === "COOKING").length;
-        const waitingCount = dishes.filter(d => d.status === "WAITING").length;
-        const pct = total > 0 ? ((doneCount / total) * 100).toFixed(1) : "0.0";
-        const pctInt = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+      setTopbarKitchenStatus(kitchen);
 
-        const simState = getSimulationStateInfo(data);
-        const stateBadge = document.getElementById("overviewStateBadge");
-        stateBadge.textContent = simState.text;
-        stateBadge.className = `status-badge ${simState.badgeClass}`;
+      // Core operational KPIs
+      document.getElementById('kpiTotalOrders').textContent = String(kpis.totalOrders || 0);
+      document.getElementById('kpiCompletedPaidOrdersSub').textContent =
+        `${kpis.completedOrders || 0} hoàn thành · ${kpis.paidOrders || 0} đã thanh toán`;
+      document.getElementById('kpiProcessingOrders').textContent = String(kpis.processingOrders || 0);
+      document.getElementById('kpiProcessingBreakdownSub').textContent =
+        `${kpis.waitingOrders || 0} chờ nấu · ${kpis.cookingOrders || 0} đang nấu`;
+      document.getElementById('kpiTablesInUse').textContent = String(kpis.tablesInUse || 0);
+      document.getElementById('kpiTablesReservedSub').textContent = `${kpis.tablesReserved || 0} bàn đã đặt trước`;
+      document.getElementById('kpiTablesFree').textContent = String(kpis.tablesFree || 0);
+      document.getElementById('kpiTablesTotalSub').textContent = `Trên tổng số ${kpis.tablesTotal || 10} bàn`;
 
-        document.getElementById("kpiTotalDishes").textContent = total;
-        document.getElementById("kpiDoneDishes").textContent = doneCount;
-        document.getElementById("kpiCompletionRate").textContent = `Tỷ lệ hoàn thành: ${pct}%`;
-        document.getElementById("kpiCookingDishes").textContent = cookingCount;
-        document.getElementById("kpiActiveChefsSub").textContent = `${cookingCount} đầu bếp đang thực hiện`;
-        document.getElementById("kpiWaitingDishes").textContent = waitingCount;
+      // Kitchen progress strip
+      const kTotal = Number(kitchen.dishesTotal) || 0;
+      const kDone = Number(kitchen.dishesDone) || 0;
+      const kCooking = Number(kitchen.dishesCooking) || 0;
+      const kWaiting = Number(kitchen.dishesWaiting) || 0;
+      const kPct = kTotal > 0 ? Math.round((kDone / kTotal) * 100) : 0;
+      document.getElementById('kTotal').textContent = String(kTotal);
+      document.getElementById('kDone').textContent = String(kDone);
+      document.getElementById('kCooking').textContent = String(kCooking);
+      document.getElementById('kWaiting').textContent = String(kWaiting);
+      document.getElementById('kElapsed').textContent = `${Number(kitchen.elapsedSeconds || 0).toFixed(1)}s`;
+      document.getElementById('kitchenStatusSubtitle').textContent = kitchen.isRunning
+        ? `Trạng thái: Đang chạy (${kitchen.chefCount || 3} đầu bếp) · Hoàn thành ${kPct}%`
+        : kitchen.isFinished
+          ? `Trạng thái: Đã hoàn tất phiên · ${kPct}%`
+          : `Trạng thái: Sẵn sàng (${kitchen.chefCount || 3} đầu bếp) · ${kPct}%`;
+      const bar = document.getElementById('kitchenProgressBar');
+      bar.style.width = `${kPct}%`;
+      bar.className = 'progress-bar' + (kTotal > 0 && kDone === kTotal && !kitchen.isRunning ? ' success' : kitchen.isRunning ? ' warning' : '');
+      document.getElementById('dashStartSimBtn').disabled = !!kitchen.isRunning;
 
-        document.getElementById("overviewProcessedRatio").textContent = `${doneCount} / ${total} món`;
-        document.getElementById("overviewProgressPct").textContent = `${pct}%`;
-        const bar = document.getElementById("overviewProgressBar");
-        bar.style.width = `${pctInt}%`;
-        bar.classList.toggle("completed", total > 0 && doneCount === total && !data.isRunning);
+      // Charts
+      const dist = data.orderStatusDistribution || {};
+      orderStatusChart.data.datasets[0].data = [
+        Number(dist.done) || 0,
+        Number(dist.cooking) || 0,
+        Number(dist.waiting) || 0,
+        Number(dist.cancelled) || 0
+      ];
+      orderStatusChart.update();
 
-        const tbody = document.getElementById("overviewChefTableBody");
-        if (!stats.length) {
-          tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">Chưa khởi tạo luồng đầu bếp. Bấm Bắt đầu mô phỏng để chạy.</td></tr>`;
+      const dailyOrders = data.dailyOrders || [];
+      dailyOrdersChart.data.labels = dailyOrders.map(d => d.label);
+      dailyOrdersChart.data.datasets[0].data = dailyOrders.map(d => Number(d.orderCount) || 0);
+      dailyOrdersChart.update();
+
+      const chefStats = Array.isArray(kitchen.chefStats) ? kitchen.chefStats : [];
+      chefOutputChart.data.labels = chefStats.map(c => c.chefName);
+      chefOutputChart.data.datasets[0].data = chefStats.map(c => Number(c.dishesCooked) || 0);
+      chefOutputChart.update();
+
+      // Recent orders table
+      const orders = Array.isArray(data.recentOrders) ? data.recentOrders : [];
+      const ordersBody = document.getElementById('recentOrdersBody');
+      if (orders.length === 0) {
+        ordersBody.innerHTML = '<tr><td colspan="6"><div class="empty-state">Chưa có đơn hàng nào được ghi nhận.</div></td></tr>';
+      } else {
+        ordersBody.innerHTML = orders.map(o => `
+          <tr>
+            <td class="tabular" style="font-weight:600;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(o.orderId)}">${escapeHtml(String(o.orderId || '').slice(0, 12))}</td>
+            <td class="tabular">${o.tableId ? `Bàn ${escapeHtml(o.tableId)}` : '—'}</td>
+            <td>${escapeHtml(o.name)}</td>
+            <td class="text-right tabular">${escapeHtml(o.quantity)}</td>
+            <td class="text-right tabular" style="font-weight:600;">${escapeHtml(formatVND(o.amountVnd))}</td>
+            <td>${orderStatusBadge(o.status)}${o.paid ? ' <span class="badge badge-accent">Đã TT</span>' : ''}</td>
+          </tr>
+        `).join('');
+      }
+
+      // Admin-only financial KPIs & tables
+      if (data.isAdmin) {
+        document.getElementById('kpiTotalRevenue').textContent = formatVND(kpis.totalRevenueVnd || 0);
+        document.getElementById('kpiMonthlyRevenueSub').textContent = `Tháng này: ${formatVND(kpis.monthlyRevenueVnd || 0)}`;
+        document.getElementById('kpiTodayRevenue').textContent = formatVND(kpis.todayRevenueVnd || 0);
+        document.getElementById('kpiSuccessTxSub').textContent = `${kpis.successfulTransactions || 0} giao dịch thành công`;
+        document.getElementById('kpiSuccessTx').textContent = String(kpis.successfulTransactions || 0);
+        document.getElementById('kpiPendingFailedTxSub').textContent =
+          `${kpis.pendingTransactions || 0} đang chờ · ${kpis.failedTransactions || 0} thất bại`;
+        document.getElementById('kpiRegisteredUsers').textContent = String(kpis.registeredUsersCount || 0);
+        document.getElementById('kpiUnlockRequestsSub').textContent =
+          `${kpis.unlockRequestsCount || 0} yêu cầu trả bàn chờ duyệt`;
+
+        renderRevenueChart(data);
+
+        const txs = Array.isArray(data.recentTransactions) ? data.recentTransactions : [];
+        const txBody = document.getElementById('recentTxBody');
+        if (txs.length === 0) {
+          txBody.innerHTML = '<tr><td colspan="5"><div class="empty-state">Chưa có giao dịch thanh toán nào.</div></td></tr>';
         } else {
-          tbody.innerHTML = stats.map(c => {
-            const st = getChefState(c, !!data.isRunning, !!data.isFinished);
-            const sharePct = total > 0 ? Math.round((c.dishesCooked / total) * 100) : 0;
-            const fillPct = st.label === "Đang nấu" ? Math.max(sharePct, 40) : sharePct;
-            const tone = st.label === "Đang nấu" ? "cooking" : st.label === "Hoàn thành" ? "done" : "";
-            return `
-              <tr>
-                <td><strong>${c.chefName}</strong></td>
-                <td>${c.currentDish || "-"}</td>
-                <td><span class="status-badge ${st.badgeClass}">${st.label}</span></td>
-                <td style="min-width:140px;">
-                  <div class="tabular" style="font-size:12px;color:var(--text-muted);">${sharePct}% tổng danh sách</div>
-                  <div class="mini-progress-track"><div class="mini-progress-bar ${tone}" style="width:${fillPct}%"></div></div>
-                </td>
-                <td class="tabular"><strong>${c.dishesCooked}</strong> món</td>
-              </tr>`;
-          }).join("");
+          txBody.innerHTML = txs.map(tx => `
+            <tr>
+              <td class="tabular" style="font-weight:600;" title="${escapeHtml(tx.transactionRef)}">${escapeHtml(String(tx.transactionRef || '').slice(0, 10))}…</td>
+              <td class="tabular">${tx.tableId ? `Bàn ${escapeHtml(tx.tableId)}` : '—'}</td>
+              <td class="text-right tabular" style="font-weight:600;">${escapeHtml(formatVND(tx.amountVnd))}</td>
+              <td>${txStatusBadge(tx.status)}</td>
+              <td class="tabular" style="font-size:11.5px;color:var(--text-muted);">${escapeHtml(formatDateTime(tx.paidAt || tx.expiresAt))}</td>
+            </tr>
+          `).join('');
         }
 
-        chefChart.data.labels = stats.map(s => s.chefName);
-        chefChart.data.datasets[0].data = stats.map(s => s.dishesCooked);
-        chefChart.update();
+        const reservations = Array.isArray(data.recentReservations) ? data.recentReservations : [];
+        const resBody = document.getElementById('recentReservationsBody');
+        if (reservations.length === 0) {
+          resBody.innerHTML = '<tr><td colspan="4"><div class="empty-state">Hiện không có bàn nào được đặt trước.</div></td></tr>';
+        } else {
+          resBody.innerHTML = reservations.map(r => `
+            <tr>
+              <td class="tabular" style="font-weight:600;">Bàn ${escapeHtml(r.tableId)}</td>
+              <td>${escapeHtml(r.customerName || '—')}</td>
+              <td class="tabular">${escapeHtml(r.customerPhone || '—')}</td>
+              <td class="tabular">${escapeHtml(formatDateTime(r.reservationAtMillis))}</td>
+            </tr>
+          `).join('');
+        }
 
-        statusChart.data.datasets[0].data = [doneCount, cookingCount, waitingCount];
-        statusChart.update();
-      } catch (e) {}
+        const unlocks = Array.isArray(data.pendingUnlockRequests) ? data.pendingUnlockRequests : [];
+        const unlockBody = document.getElementById('pendingUnlocksBody');
+        if (unlocks.length === 0) {
+          unlockBody.innerHTML = '<tr><td colspan="4"><div class="empty-state">Không có yêu cầu trả bàn nào đang chờ duyệt.</div></td></tr>';
+        } else {
+          unlockBody.innerHTML = unlocks.map(u => `
+            <tr>
+              <td class="tabular" style="font-weight:600;">Bàn ${escapeHtml(u.tableId)}</td>
+              <td>${u.status === 'IN_USE' ? '<span class="badge badge-warning">Đang sử dụng</span>' : '<span class="badge badge-danger">Đã đặt</span>'}</td>
+              <td class="tabular">${escapeHtml(formatDateTime(u.requestedAtMillis))}</td>
+              <td class="text-right">
+                <button type="button" class="btn btn-sm btn-success" onclick="approveUnlockInline(${Number(u.tableId)}, ${Number(u.requestId)})">Duyệt trả bàn</button>
+              </td>
+            </tr>
+          `).join('');
+        }
+      }
     }
 
-    pollStatus();
-    setInterval(pollStatus, 500);
+    let isLoading = false;
+    async function loadDashboard(manual = false) {
+      if (isLoading) return;
+      isLoading = true;
+      const errBanner = document.getElementById('dashErrorBanner');
+      const refreshBtn = document.getElementById('dashRefreshBtn');
+      if (manual) refreshBtn.disabled = true;
+      try {
+        const data = await apiFetch('/api/dashboard/summary');
+        errBanner.classList.add('hidden');
+        renderDashboard(data);
+        if (manual) showToast('Đã cập nhật dữ liệu Dashboard.', 'success');
+      } catch (err) {
+        errBanner.classList.remove('hidden');
+        document.getElementById('dashErrorText').textContent = err.message || 'Không thể tải dữ liệu Dashboard.';
+      } finally {
+        isLoading = false;
+        refreshBtn.disabled = false;
+      }
+    }
+
+    document.getElementById('dashRefreshBtn').addEventListener('click', () => loadDashboard(true));
+    document.getElementById('dashStartSimBtn').addEventListener('click', startKitchenSim);
+
+    loadDashboard(false);
+    window.setInterval(() => loadDashboard(false), 5000);
   </script>
 </body>
 </html>

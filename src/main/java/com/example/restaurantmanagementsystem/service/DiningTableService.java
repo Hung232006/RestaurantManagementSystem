@@ -48,6 +48,24 @@ public class DiningTableService {
     }
 
     @Transactional
+    public List<Map<String, Object>> getAdminTables() {
+        long now = Instant.now().toEpochMilli();
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (DiningTableEntity snapshot : tables.findAllByOrderByIdAsc()) {
+            DiningTableEntity table = expireIfNeeded(snapshot, now);
+            expireReservation(table, now);
+            Map<String, Object> item = toMap(table);
+            item.remove("sessionId");
+            item.put("reservationCustomerName", table.getReservationCustomerName());
+            item.put("reservationCustomerPhone", table.getReservationCustomerPhone());
+            item.put("unlockRequestId", table.getUnlockRequestId());
+            item.put("unlockRequestedAtMillis", table.getUnlockRequestedAtMillis());
+            result.add(item);
+        }
+        return result;
+    }
+
+    @Transactional
     public Map<String, Object> startUse(int tableId, String customerPhone) {
         DiningTableEntity table = getTableForUpdate(tableId);
         long now = Instant.now().toEpochMilli();

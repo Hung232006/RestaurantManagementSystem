@@ -29,7 +29,7 @@ public class AdminDiningTableApiController {
     @GetMapping
     public Map<String, Object> overview() {
         return Map.of(
-                "tables", withoutSessionIds(diningTableService.getTables()),
+                "tables", diningTableService.getAdminTables(),
                 "unlockRequests", diningTableService.getUnlockRequests()
         );
     }
@@ -53,12 +53,5 @@ public class AdminDiningTableApiController {
         } catch (IllegalStateException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
         }
-    }
-
-    private java.util.List<Map<String, Object>> withoutSessionIds(java.util.List<Map<String, Object>> tables) {
-        for (Map<String, Object> table : tables) {
-            table.remove("sessionId");
-        }
-        return tables;
     }
 }

@@ -93,6 +93,13 @@ public class KitchenController {
         return "tables";
     }
 
+    @GetMapping("/admin/payments")
+    public String adminPayments(Model model, HttpServletRequest request) {
+        materializeCsrfToken(request);
+        model.addAttribute("showAdmin", true);
+        return "payments";
+    }
+
     private void materializeCsrfToken(HttpServletRequest request) {
         Object csrfAttribute = request.getAttribute("_csrf");
         if (csrfAttribute instanceof CsrfToken csrfToken) {

@@ -26,4 +26,15 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
     @Query("select coalesce(sum(payment.amountVnd), 0) from PaymentTransactionEntity payment " +
             "where payment.paidAt >= :start and payment.paidAt < :end")
     long sumAmountVndForPeriod(@Param("start") OffsetDateTime start, @Param("end") OffsetDateTime end);
+
+    long countByStatus(String status);
+
+    @Query("select coalesce(sum(payment.amountVnd), 0) from PaymentTransactionEntity payment " +
+            "where payment.status = 'PAID'")
+    long sumPaidAmountVnd();
+
+    List<PaymentTransactionEntity> findAllByStatusOrderByPaidAtDesc(String status);
+
+    List<PaymentTransactionEntity> findAllByStatusAndPaidAtGreaterThanEqualAndPaidAtLessThan(
+            String status, OffsetDateTime start, OffsetDateTime end);
 }

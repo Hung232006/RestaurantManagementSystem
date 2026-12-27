@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="_csrf" th:content="${_csrf.token}" />
+  <meta name="_csrf_header" th:content="${_csrf.headerName}" />
+  <title>Lịch sử giao dịch — RestoOS Enterprise</title>
+  <th:block th:replace="~{fragments/layout :: head-assets}"></th:block>
+</head>
+<body th:attr="data-is-admin=${isAdmin}">
+  <div class="app-shell">
+    <th:block th:replace="~{fragments/layout :: sidebar('payments')}"></th:block>
+    <th:block th:replace="~{fragments/layout :: sidebar-backdrop}"></th:block>
+
+    <div class="main-workspace">
+      <th:block th:replace="~{fragments/layout :: topbar('Thanh toán', 'Lịch sử giao dịch')}"></th:block>
+
+      <main class="page-content">
+        <div class="view-header">
+          <div>
+            <h1 class="view-title">Lịch sử giao dịch &amp; Thanh toán</h1>
+            <p class="view-desc">Theo dõi toàn bộ giao dịch VNPay đã lưu trên máy chủ. Trạng thái chỉ được ghi nhận thành công sau khi xác thực phía server.</p>
+          </div>
+          <div class="view-actions">
+            <button type="button" class="btn" id="paymentsRefreshBtn">Làm mới</button>
+          </div>
+        </div>
+
+        <div id="paymentsErrorBanner" class="alert alert-danger hidden" role="alert">
+          <span id="paymentsErrorText">Không thể tải dữ liệu giao dịch.</span>
+          <button type="button" class="btn btn-sm" onclick="loadPayments()">Thử lại</button>
+        </div>
+
+        <div class="grid-4">
+          <div class="kpi-card tone-success">
+            <div class="kpi-label">Tổng doanh thu xác thực</div>
+            <div class="kpi-value" id="payTotalAmount">0 ₫</div>
+            <div class="kpi-sub">Tính từ các giao dịch thành công</div>
+          </div>
+          <div class="kpi-card tone-success">
+            <div class="kpi-label">Giao dịch thành công</div>
+            <div class="kpi-value" id="payPaidCount">0</div>
+            <div class="kpi-sub">Đã xác nhận qua VNPay</div>
+          </div>
+          <div class="kpi-card tone-warning">
+            <div class="kpi-label">Đang chờ xử lý</div>
+            <div class="kpi-value" id="payPendingCount">0</div>
+            <div class="kpi-sub">Chưa nhận phản hồi cuối</div>
+          </div>
+          <div class="kpi-card tone-danger">
+            <div class="kpi-label">Giao dịch thất bại</div>
+            <div class="kpi-value" id="payFailedCount">0</div>
+            <div class="kpi-sub">Hết hạn hoặc bị hủy</div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <select id="payStatusFilter" class="select-control" onchange="loadPayments()">
+              <option value="ALL">Tất cả trạng thái</option>
+              <option value="PAID">Thành công (PAID)</option>
+              <option value="PENDING">Đang chờ (PENDING)</option>
+              <option value="FAILED">Thất bại (FAILED)</option>
+            </select>
+            <input type="text" id="paySearchInput" class="input-control search" placeholder="Tìm mã GD, mã VNPay, số bàn, mã đơn..." />
+            <button type="button" class="btn btn-primary" onclick="loadPayments()">Lọc</button>
+          </div>
+          <div class="tabular" style="font-size:12.5px;color:var(--text-muted);">
+            Hiển thị <strong style="color:var(--text-main);" id="payShowingCount">0</strong> giao dịch
+          </div>
+        </div>
+
+        <div class="panel panel-flush">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Mã giao dịch</th>
+                  <th>Mã VNPay</th>
+                  <th>Phương thức</th>
+                  <th>Bàn</th>
+                  <th class="text-right">Số đơn</th>
+                  <th class="text-right">Số tiền</th>
+                  <th>Trạng thái</th>
+                  <th>Thời gian</th>
+                  <th class="text-right">Chi tiết</th>
+                </tr>
+              </thead>
+              <tbody id="paymentsTableBody">
+                <tr><td colspan="9" class="loading-state">Đang tải dữ liệu giao dịch...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pagination-row">
+            <span id="payPaginationText">Trang 1 / 1</span>
+            <div class="toolbar-group">
+              <button type="button" class="btn btn-sm" id="payPrevBtn" onclick="changePayPage(-1)">Trang trước</button>
+              <button type="button" class="btn btn-sm" id="payNextBtn" onclick="changePayPage(1)">Trang sau</button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Transaction Detail Modal -->
+  <div id="txDetailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="txDetailTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="txDetailTitle">Chi tiết giao dịch</h3>
+        <button type="button" class="btn btn-sm" onclick="closeTxModal()">Đóng</button>
+      </div>
+      <div class="modal-body" id="txDetailBody"></div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-primary" onclick="closeTxModal()">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <th:block th:replace="~{fragments/layout :: layout-scripts}"></th:block>
+  <script>
+    const { apiFetch, escapeHtml, formatVND, formatDateTime, showToast } = window.RMS;
+
+    let allTransactions = [];
+    let currentPage = 1;
+    const PAGE_SIZE = 15;
+
+    function statusBadge(status) {
+      if (status === 'PAID') return '<span class="badge badge-success">Thành công</span>';
+      if (status === 'PENDING') return '<span class="badge badge-warning">Đang chờ</span>';
+      return '<span class="badge badge-danger">Thất bại</span>';
+    }
+
+    function renderTransactions() {
+      const tbody = document.getElementById('paymentsTableBody');
+      const totalPages = Math.max(1, Math.ceil(allTransactions.length / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const start = (currentPage - 1) * PAGE_SIZE;
+      const slice = allTransactions.slice(start, start + PAGE_SIZE);
+
+      document.getElementById('payShowingCount').textContent = String(allTransactions.length);
+      document.getElementById('payPaginationText').textContent = `Hiển thị ${slice.length} / ${allTransactions.length} giao dịch (Trang ${currentPage}/${totalPages})`;
+      document.getElementById('payPrevBtn').disabled = currentPage <= 1;
+      document.getElementById('payNextBtn').disabled = currentPage >= totalPages;
+
+      if (slice.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9"><div class="empty-state">Không có giao dịch nào phù hợp với điều kiện lọc.</div></td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = slice.map((tx, idx) => `
+        <tr>
+          <td class="tabular" style="font-weight:600;" title="${escapeHtml(tx.transactionRef)}">${escapeHtml(tx.transactionRef)}</td>
+          <td class="tabular">${escapeHtml(tx.vnpTransactionNo || '—')}</td>
+          <td>${escapeHtml(tx.paymentMethod || 'VNPay')}</td>
+          <td class="tabular">${tx.tableId ? `Bàn ${escapeHtml(tx.tableId)}` : '—'}</td>
+          <td class="text-right tabular">${escapeHtml(tx.orderCount || 0)}</td>
+          <td class="text-right tabular" style="font-weight:600;">${escapeHtml(formatVND(tx.amountVnd))}</td>
+          <td>${statusBadge(tx.status)}</td>
+          <td class="tabular">${escapeHtml(formatDateTime(tx.paidAt || tx.expiresAt))}</td>
+          <td class="text-right">
+            <button type="button" class="btn btn-sm" onclick="openTxModal(${start + idx})">Xem</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function changePayPage(delta) {
+      currentPage = Math.max(1, currentPage + delta);
+      renderTransactions();
+    }
+
+    function openTxModal(index) {
+      const tx = allTransactions[index];
+      if (!tx) return;
+      const orderIds = Array.isArray(tx.orderIds) && tx.orderIds.length
+        ? tx.orderIds.map(id => `<div style="padding:4px 0;border-bottom:1px solid var(--border);font-family:monospace;font-size:12px;">${escapeHtml(id)}</div>`).join('')
+        : '<div style="color:var(--text-muted);font-size:12.5px;">Không có mã đơn liên kết.</div>';
+      document.getElementById('txDetailBody').innerHTML = `
+        <div class="chef-detail-list" style="margin-bottom:16px;">
+          <div class="chef-detail-item"><span class="chef-detail-key">Mã giao dịch</span><span class="chef-detail-val tabular">${escapeHtml(tx.transactionRef)}</span></div>
+          <div class="chef-detail-item"><span class="chef-detail-key">Mã giao dịch VNPay</span><span class="chef-detail-val tabular">${escapeHtml(tx.vnpTransactionNo || '—')}</span></div>
+          <div class="chef-detail-item"><span class="chef-detail-key">Phương thức</span><span class="chef-detail-val">${escapeHtml(tx.paymentMethod || 'VNPay')}</span></div>
+          <div class="chef-detail-item"><span class="chef-detail-key">Bàn</span><span class="chef-detail-val">${tx.tableId ? `Bàn ${escapeHtml(tx.tableId)}` : '—'}</span></div>
+          <div class="chef-detail-item"><span class="chef-detail-key">Số tiền</span><span class="chef-detail-val tabular" style="color:var(--success);font-weight:700;">${escapeHtml(formatVND(tx.amountVnd))}</span></div>
+          <div class="chef-detail-item"><span class="chef-detail-key">Trạng thái</span><span class="chef-detail-val">${statusBadge(tx.status)}</span></div>
+          <div class="chef-detail-item"><span class="chef-detail-key">Thanh toán lúc</span><span class="chef-detail-val tabular">${escapeHtml(formatDateTime(tx.paidAt))}</span></div>
+          <div class="chef-detail-item"><span class="chef-detail-key">Hết hạn lúc</span><span class="chef-detail-val tabular">${escapeHtml(formatDateTime(tx.expiresAt))}</span></div>
+        </div>
+        <div style="font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px;">Danh sách đơn hàng liên kết (${tx.orderCount || 0})</div>
+        <div style="border:1px solid var(--border);padding:8px 12px;background:var(--bg-subtle);max-height:160px;overflow-y:auto;">${orderIds}</div>
+      `;
+      document.getElementById('txDetailModal').classList.remove('hidden');
+    }
+
+    function closeTxModal() {
+      document.getElementById('txDetailModal').classList.add('hidden');
+    }
+
+    async function loadPayments(manual = false) {
+      const errBanner = document.getElementById('paymentsErrorBanner');
+      const status = document.getElementById('payStatusFilter').value;
+      const q = document.getElementById('paySearchInput').value.trim();
+      try {
+        const data = await apiFetch(`/api/admin/payments?status=${encodeURIComponent(status)}&q=${encodeURIComponent(q)}`);
+        errBanner.classList.add('hidden');
+        const summary = data.summary || {};
+        document.getElementById('payTotalAmount').textContent = formatVND(summary.totalPaidAmountVnd || 0);
+        document.getElementById('payPaidCount').textContent = String(summary.paidCount || 0);
+        document.getElementById('payPendingCount').textContent = String(summary.pendingCount || 0);
+        document.getElementById('payFailedCount').textContent = String(summary.failedCount || 0);
+        allTransactions = Array.isArray(data.transactions) ? data.transactions : [];
+        currentPage = 1;
+        renderTransactions();
+        if (manual) showToast('Đã làm mới danh sách giao dịch.', 'success');
+      } catch (err) {
+        errBanner.classList.remove('hidden');
+        document.getElementById('paymentsErrorText').textContent = err.message || 'Không thể tải dữ liệu giao dịch.';
+        document.getElementById('paymentsTableBody').innerHTML =
+          '<tr><td colspan="9"><div class="empty-state">Lỗi tải dữ liệu. Vui lòng thử lại.</div></td></tr>';
+      }
+    }
+
+    document.getElementById('paymentsRefreshBtn').addEventListener('click', () => loadPayments(true));
+    document.getElementById('paySearchInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') loadPayments();
+    });
+    document.getElementById('txDetailModal').addEventListener('click', (e) => {
+      if (e.target.id === 'txDetailModal') closeTxModal();
+    });
+
+    loadPayments(false);
+    window.setInterval(() => loadPayments(false), 15000);
+  </script>
+</body>
+</html>

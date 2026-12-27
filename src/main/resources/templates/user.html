@@ -5,42 +5,40 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="_csrf" th:content="${_csrf.token}" />
     <meta name="_csrf_header" th:content="${_csrf.headerName}" />
-    <title>RestoOS Kitchen &amp; Ordering — Enterprise UI</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <title th:text="${showAdmin ? 'Điều phối đơn hàng — RestoOS Enterprise' : 'Thực đơn gọi món — RestoOS'}">RestoOS Kitchen &amp; Ordering</title>
+    <th:block th:replace="~{fragments/layout :: head-assets}"></th:block>
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         :root {
-          --primary: #2563EB;
-          --primary-hover: #1D4ED8;
-          --bg-main: #F8FAFC;
+          --primary: #315B75;
+          --primary-hover: #274A60;
+          --bg-main: #F5F6F7;
           --surface: #FFFFFF;
-          --text-primary: #0F172A;
-          --text-secondary: #64748B;
-          --border: #E2E8F0;
+          --text-primary: #263238;
+          --text-secondary: #78838D;
+          --border: #E2E6E9;
 
-          --success: #16A34A;
-          --success-bg: #F0FDF4;
-          --success-border: #BBF7D0;
+          --success: #27845B;
+          --success-bg: #EEF7F2;
+          --success-border: #BFE0CF;
 
-          --warning: #D97706;
-          --warning-bg: #FFFBEB;
-          --warning-border: #FDE68A;
+          --warning: #C28A32;
+          --warning-bg: #FBF5EA;
+          --warning-border: #EBD4AC;
 
-          --error: #DC2626;
-          --error-bg: #FEF2F2;
-          --error-border: #FECACA;
+          --error: #C34D4D;
+          --error-bg: #FBF0F0;
+          --error-border: #E9C4C4;
 
-          --info: #0284C7;
-          --info-bg: #F0F9FF;
-          --info-border: #BAE6FD;
+          --info: #315B75;
+          --info-bg: #ECF2F6;
+          --info-border: #C4D4DF;
 
-          --radius-card: 6px;
-          --radius-control: 4px;
-          --radius-badge: 4px;
-          --radius-modal: 8px;
-          --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          --radius-card: 2px;
+          --radius-control: 0px;
+          --radius-badge: 2px;
+          --radius-modal: 2px;
+          --font-sans: 'Be Vietnam Pro', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -55,12 +53,31 @@
         }
 
         .app-header {
-          background-color: var(--surface);
-          border-bottom: 1px solid var(--border);
+          background-color: #202A35;
+          color: #FFFFFF;
+          border-bottom: 1px solid #182029;
           position: sticky;
           top: 0;
           z-index: 40;
         }
+        .app-header .brand { color: #FFFFFF; }
+        .app-header .brand-mark { background-color: #315B75; border: 1px solid rgba(255,255,255,0.15); }
+        .admin-main-wrap { padding: 20px 24px 36px; max-width: 1520px; width: 100%; margin: 0 auto; }
+        /* Override panel padding clash with enterprise.css when nested inside user.html */
+        .panel-body { padding: 16px 18px; }
+        .main-container .panel { padding: 0; }
+        .main-container .panel > .invoice-grid { padding: 16px 18px; }
+        .admin-main-wrap .panel { padding: 0; }
+        .admin-main-wrap .panel > .invoice-grid { padding: 16px 18px; }
+        .admin-main-wrap .page-header,
+        .main-container .page-header { margin-bottom: 18px; padding-bottom: 14px; }
+        .admin-main-wrap .page-title,
+        .main-container .page-title { font-size: 19px; font-weight: 700; }
+        .admin-main-wrap .page-subtitle,
+        .main-container .page-subtitle { font-size: 12.5px; }
+        .admin-main-wrap .stats-grid { gap: 14px; margin-bottom: 16px; }
+        .admin-main-wrap .stat-card { border-top: 2px solid var(--primary); }
+        .admin-main-wrap .stat-value { font-size: 22px; font-variant-numeric: tabular-nums; }
 
         .header-inner {
           max-width: 1360px;
@@ -150,10 +167,10 @@
         .menu-search { display: flex; align-items: center; gap: 9px; min-height: 42px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); color: var(--text-secondary); }
         .menu-search input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--text-primary); font: inherit; }
         .menu-filter-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
-        .menu-filter { min-height: 34px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-secondary); white-space: nowrap; font: inherit; cursor: pointer; }
+        .menu-filter { min-height: 32px; padding: 5px 11px; border: 1px solid var(--border); border-radius: 0; background: var(--surface); color: var(--text-secondary); white-space: nowrap; font: inherit; font-size: 12.5px; cursor: pointer; }
         .menu-filter.active { border-color: var(--primary); background: var(--info-bg); color: var(--primary); font-weight: 600; }
         .dish-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-        .dish-tag { padding: 2px 7px; border-radius: 999px; background: var(--warning-bg); color: var(--warning); font-size: 10px; font-weight: 700; white-space: nowrap; }
+        .dish-tag { padding: 2px 6px; border-radius: 2px; background: var(--warning-bg); color: var(--warning); font-size: 10px; font-weight: 700; white-space: nowrap; border: 1px solid var(--warning-border); }
         .dish-tag.combo { background: var(--success-bg); color: var(--success); }
         .dish-description { color: var(--text-secondary); font-size: 12px; line-height: 1.45; }
         .menu-empty { grid-column: 1 / -1; padding: 24px; border: 1px dashed var(--border); border-radius: var(--radius-card); color: var(--text-secondary); text-align: center; }
@@ -567,39 +584,43 @@
         }
     </style>
 </head>
-<body th:attr="data-admin-mode=${showAdmin},data-table-id=${tableId},data-table-session-id=${tableSessionId}">
-<header class="app-header">
-    <div class="header-inner">
-        <div class="brand">
-            <div class="brand-mark">
-                <i data-lucide="utensils" style="width:16px;height:16px;"></i>
+<body th:attr="data-admin-mode=${showAdmin},data-table-id=${tableId},data-table-session-id=${tableSessionId},data-is-admin=${isAdmin}">
+<div th:class="${showAdmin ? 'app-shell' : ''}">
+  <th:block th:if="${showAdmin}">
+    <th:block th:replace="~{fragments/layout :: sidebar('orders')}"></th:block>
+    <th:block th:replace="~{fragments/layout :: sidebar-backdrop}"></th:block>
+  </th:block>
+  <div th:class="${showAdmin ? 'main-workspace' : ''}">
+    <th:block th:if="${showAdmin}">
+      <th:block th:replace="~{fragments/layout :: topbar('Đơn hàng', 'Điều phối đơn hàng')}"></th:block>
+    </th:block>
+
+    <header class="app-header" th:unless="${showAdmin}">
+        <div class="header-inner">
+            <div class="brand">
+                <div class="brand-mark">
+                    <i data-lucide="utensils" style="width:16px;height:16px;"></i>
+                </div>
+                <span>RestoOS Kitchen &amp; Ordering</span>
             </div>
-            <span>RestoOS Kitchen &amp; Ordering</span>
+            <a href="/" style="color:#CBD3DA;text-decoration:none;font-size:12.5px;padding:6px 10px;border:1px solid rgba(255,255,255,0.2);">Quay lại chọn bàn</a>
         </div>
+    </header>
 
-        <nav class="nav-tabs" th:if="${showAdmin}">
-            <a class="nav-tab" href="/" style="text-decoration:none;" th:unless="${showAdmin}">Chọn bàn</a>
-            <a class="nav-tab" href="/admin/tables" style="text-decoration:none;" th:if="${showAdmin}">Quản lý bàn</a>
-            <button class="nav-tab active" data-tab="customer" onclick="switchTab('customer')">
-                <i data-lucide="shopping-bag" style="width:16px;height:16px;"></i>
-                Khách hàng
-                <span class="tab-count" id="tabCartCount">0</span>
-            </button>
-            <button class="nav-tab" data-tab="admin" onclick="switchTab('admin')" th:if="${showAdmin}">
-                <i data-lucide="chef-hat" style="width:16px;height:16px;"></i>
-                Admin / Nhà bếp
-                <span class="tab-count" id="tabQueueCount">0</span>
-            </button>
-            <a class="nav-tab" href="/login" style="text-decoration:none;" th:unless="${showAdmin}">Đăng nhập quản trị</a>
-            <a class="nav-tab" href="/index.html" style="text-decoration:none;">Bảng điều khiển</a>
-            <form method="post" th:action="@{/logout}" style="display:flex;align-items:center;" th:if="${showAdmin}">
-                <button class="btn btn-secondary btn-sm" type="submit">Đăng xuất</button>
-            </form>
-        </nav>
-    </div>
-</header>
-
-<main class="main-container">
+    <main th:class="${showAdmin ? 'admin-main-wrap' : 'main-container'}">
+      <div class="tab-bar" role="tablist" th:if="${showAdmin}">
+        <button type="button" class="tab-btn active" data-tab="admin" onclick="switchTab('admin')">
+          Điều phối bếp &amp; Hóa đơn
+          <span class="badge badge-neutral" id="tabQueueCount">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="history" onclick="switchTab('history')">
+          Lịch sử đơn hàng (Database)
+        </button>
+        <button type="button" class="tab-btn" data-tab="customer" onclick="switchTab('customer')">
+          Xem giao diện gọi món
+          <span class="badge badge-neutral" id="tabCartCount">0</span>
+        </button>
+      </div>
     <!-- CUSTOMER VIEW -->
     <section id="view-customer">
         <div class="page-header">
@@ -806,7 +827,59 @@
             <div class="log-box" id="systemLog"></div>
         </div>
     </section>
-</main>
+
+    <!-- FULL DB ORDER HISTORY (Admin) -->
+    <section id="view-history" class="hidden" th:if="${showAdmin}">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Lịch sử đơn hàng</h1>
+                <p class="page-subtitle">Toàn bộ đơn hàng đã lưu trong cơ sở dữ liệu, bao gồm đơn đã thanh toán và đơn đã hủy.</p>
+            </div>
+            <button type="button" class="btn btn-secondary" onclick="loadOrderHistory()">Làm mới</button>
+        </div>
+        <div class="toolbar">
+            <div class="toolbar-group">
+                <select id="historyStatusFilter" class="select-control" onchange="loadOrderHistory()">
+                    <option value="ALL">Tất cả trạng thái</option>
+                    <option value="WAITING">Chờ xử lý</option>
+                    <option value="COOKING">Đang nấu</option>
+                    <option value="DONE">Hoàn thành</option>
+                    <option value="PAID">Đã thanh toán</option>
+                    <option value="UNPAID">Chưa thanh toán</option>
+                    <option value="CANCELLED">Đã hủy</option>
+                </select>
+                <input type="text" id="historySearchInput" class="input-control search" placeholder="Tìm mã đơn, tên món, số bàn..." />
+                <button type="button" class="btn btn-primary" onclick="loadOrderHistory()">Lọc</button>
+            </div>
+            <div class="tabular" style="font-size:12.5px;color:var(--text-secondary);">
+                Tổng: <strong style="color:var(--text-primary);" id="historyTotalCount">0</strong> đơn
+            </div>
+        </div>
+        <div class="panel panel-flush">
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Mã đơn</th>
+                            <th>Bàn</th>
+                            <th>Món ăn</th>
+                            <th class="text-right">SL</th>
+                            <th class="text-right">Thành tiền</th>
+                            <th>Trạng thái bếp</th>
+                            <th>Thanh toán</th>
+                            <th>Thời gian tạo</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody">
+                        <tr><td colspan="8" class="loading-state">Chưa tải dữ liệu lịch sử...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+    </main>
+  </div>
+</div>
 
 <div id="tableAccessModal" class="modal-backdrop table-access-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tableAccessTitle" th:if="${tableId != null}">
     <form class="modal" onsubmit="submitTableAccessCode(event)">
@@ -1081,10 +1154,53 @@
     function clearLogs() { logs = []; renderLogs(); }
 
     function switchTab(tab) {
-      document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
+      document.querySelectorAll('.nav-tab, .tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
       document.getElementById('view-customer').classList.toggle('hidden', tab !== 'customer');
       const adminView = document.getElementById('view-admin');
       if (adminView) adminView.classList.toggle('hidden', tab !== 'admin');
+      const historyView = document.getElementById('view-history');
+      if (historyView) historyView.classList.toggle('hidden', tab !== 'history');
+      if (tab === 'history') loadOrderHistory();
+    }
+
+    async function loadOrderHistory() {
+      const tbody = document.getElementById('historyTableBody');
+      if (!tbody) return;
+      const status = document.getElementById('historyStatusFilter').value;
+      const q = document.getElementById('historySearchInput').value.trim();
+      try {
+        const res = await fetch(`/api/admin/orders?status=${encodeURIComponent(status)}&q=${encodeURIComponent(q)}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('Không thể tải lịch sử đơn hàng.');
+        const rows = await res.json();
+        document.getElementById('historyTotalCount').textContent = String(rows.length);
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state">Không có đơn hàng nào phù hợp.</div></td></tr>';
+          return;
+        }
+        const esc = v => String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        const fmtTime = v => v ? new Date(v).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+        tbody.innerHTML = rows.map(r => {
+          const stBadge = r.status === 'DONE' ? '<span class="badge badge-success">Hoàn thành</span>'
+            : r.status === 'COOKING' ? '<span class="badge badge-warning">Đang nấu</span>'
+            : r.status === 'CANCELLED' ? '<span class="badge badge-error">Đã hủy</span>'
+            : '<span class="badge badge-neutral">Chờ xử lý</span>';
+          const payBadge = r.paid
+            ? '<span class="badge badge-success">Đã thanh toán</span>'
+            : '<span class="badge badge-neutral">Chưa thanh toán</span>';
+          return `<tr>
+            <td class="tabular" style="font-weight:600;" title="${esc(r.orderId)}">${esc(r.orderId)}</td>
+            <td class="tabular">${r.tableId ? `Bàn ${esc(r.tableId)}` : '—'}</td>
+            <td><strong>${esc(r.name)}</strong></td>
+            <td class="text-right tabular">${esc(r.quantity)}</td>
+            <td class="text-right tabular" style="font-weight:600;">${formatVND(Number(r.amountVnd) || 0)}</td>
+            <td>${stBadge}</td>
+            <td>${payBadge}</td>
+            <td class="tabular">${esc(fmtTime(r.createdAt))}</td>
+          </tr>`;
+        }).join('');
+      } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state">Lỗi tải lịch sử đơn hàng.</div></td></tr>';
+      }
     }
 
     function updateCartQty(dishId, delta) {
@@ -1946,10 +2062,34 @@
     });
     handlePaymentReturn();
     initializeTableAccess();
+    // Sync authoritative prices from backend menu catalog
+    fetch('/api/customer/menu', { cache: 'no-store' })
+      .then(res => res.ok ? res.json() : null)
+      .then(catalog => {
+        if (!Array.isArray(catalog)) return;
+        const priceByName = new Map(catalog.map(item => [item.name, Number(item.priceVnd)]));
+        let changed = false;
+        MENU_ITEMS.forEach(item => {
+          const serverPrice = priceByName.get(item.name);
+          if (serverPrice && serverPrice !== item.price) {
+            item.price = serverPrice;
+            changed = true;
+          }
+        });
+        if (changed) renderMenuGrid();
+      })
+      .catch(() => {});
+    const historySearchEl = document.getElementById('historySearchInput');
+    if (historySearchEl) {
+      historySearchEl.addEventListener('keydown', e => {
+        if (e.key === 'Enter') loadOrderHistory();
+      });
+    }
     pollSharedKitchen();
     setInterval(pollSharedKitchen, 1000);
     refreshMonthlyRevenue();
     if (document.body.dataset.adminMode === 'true') setInterval(refreshMonthlyRevenue, 30000);
 </script>
+<th:block th:if="${showAdmin}" th:replace="~{fragments/layout :: layout-scripts}"></th:block>
 </body>
 </html>
