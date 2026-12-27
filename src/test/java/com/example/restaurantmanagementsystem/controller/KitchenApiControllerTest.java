@@ -47,6 +47,54 @@ class KitchenApiControllerTest {
     }
 
     @Test
+    void mergesChefCookingLogsFromCustomerOrdersAndSimulation() throws Exception {
+        when(kitchenService.getStatus()).thenReturn(Map.of(
+            "state", "COMPLETED",
+            "chefCount", 3,
+            "logs", List.of(
+                Map.of(
+                    "chefName", "Đầu bếp 1",
+                    "dishId", "1",
+                    "dishName", "Phở Bò Tái Lăn",
+                    "startTime", "10:00:00",
+                    "endTime", "10:00:03",
+                    "durationSeconds", 3,
+                    "status", "DONE"
+                ),
+                Map.of(
+                    "chefName", "Đầu bếp 2",
+                    "dishId", "2",
+                    "dishName", "Bún Chả Hà Nội",
+                    "startTime", "10:00:01",
+                    "endTime", "10:00:05",
+                    "durationSeconds", 4,
+                    "status", "DONE"
+                )
+            )
+        ));
+        when(customerOrderService.getKitchenLogs()).thenReturn(List.of(
+            Map.of(
+                "chefName", "Đầu bếp 3",
+                "dishId", "10",
+                "dishName", "Cơm Tấm Sườn Bì",
+                "startTime", "10:01:00",
+                "endTime", "10:01:02",
+                "durationSeconds", 2,
+                "status", "DONE"
+            )
+        ));
+
+        mockMvc.perform(get("/api/status"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.logs.length()").value(3))
+            .andExpect(jsonPath("$.logs[0].dishId").value("10"))
+            .andExpect(jsonPath("$.logs[0].chefName").value("Đầu bếp 3"))
+            .andExpect(jsonPath("$.logs[0].status").value("DONE"))
+            .andExpect(jsonPath("$.logs[1].dishId").value("2"))
+            .andExpect(jsonPath("$.logs[2].dishId").value("1"));
+    }
+
+    @Test
     void startsSimulationWithDefaultChefCount() throws Exception {
         when(kitchenService.startSimulation(3)).thenReturn(true);
         when(kitchenService.getStatus()).thenReturn(Map.of("isRunning", true, "chefCount", 3));

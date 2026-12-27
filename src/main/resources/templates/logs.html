@@ -113,8 +113,9 @@
 
       const newestRef = cachedLogs[0];
       tbody.innerHTML = filtered.map(l => {
-        const dishObj = cachedDishes.find(d => d.id === l.dishId) || cachedDishes.find(d => d.name === l.dishName);
-        const code = dishObj ? `M-${String(dishObj.id).padStart(2, '0')}` : '—';
+        const dishObj = cachedDishes.find(d => String(d.id) === String(l.dishId)) || cachedDishes.find(d => d.name === l.dishName);
+        const codeId = dishObj ? dishObj.id : l.dishId;
+        const code = codeId != null && String(codeId).trim() !== '' ? `M-${String(codeId).padStart(2, '0')}` : '—';
         const isNewest = l === newestRef;
         return `
           <tr class="${isNewest ? 'row-highlight' : ''}">
@@ -134,10 +135,15 @@
         const data = await apiFetch('/api/status');
         setTopbarKitchenStatus(data);
 
-        const sig = JSON.stringify({ l: (data.logs || []).length, s: (data.chefStats || []).length });
+        const logs = Array.isArray(data.logs) ? data.logs : [];
+        const sig = JSON.stringify({
+          l: logs.length,
+          first: logs[0] ? `${logs[0].dishId}:${logs[0].endTime}:${logs[0].chefName}` : '',
+          s: (data.chefStats || []).length
+        });
         if (sig !== lastSig) {
           lastSig = sig;
-          cachedLogs = Array.isArray(data.logs) ? data.logs : [];
+          cachedLogs = logs;
           cachedDishes = Array.isArray(data.dishes) ? data.dishes : [];
           cachedStats = Array.isArray(data.chefStats) ? data.chefStats : [];
           renderLogs();
