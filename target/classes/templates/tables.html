@@ -1,127 +1,327 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="_csrf" th:content="${_csrf.token}" />
   <meta name="_csrf_header" th:content="${_csrf.headerName}" />
-  <title>Chọn bàn — RestoOS</title>
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <title th:text="${showAdmin ? 'Quản lý bàn — RestoOS Enterprise' : 'Chọn bàn — RestoOS'}">Quản lý bàn — RestoOS</title>
+  <th:block th:replace="~{fragments/layout :: head-assets}"></th:block>
   <style>
-    :root {
-      --bg: #f4f6f8; --surface: #fff; --text: #18232e; --muted: #647386;
-      --line: #dce3e9; --green: #16845b; --green-soft: #eaf7f0;
-      --red: #d34545; --red-soft: #fff0f0; --blue: #345c85;
+    .public-topbar {
+      height: 56px;
+      background: #202A35;
+      color: #FFFFFF;
+      border-bottom: 1px solid #182029;
     }
-    * { box-sizing: border-box; }
-    body { margin: 0; color: var(--text); background: var(--bg); font: 15px/1.5 "Be Vietnam Pro", Inter, system-ui, sans-serif; }
-    button, input, select { font: inherit; }
-    button { cursor: pointer; }
-    .topbar { background: #17212b; color: #fff; }
-    .topbar-inner { max-width: 1240px; min-height: 68px; margin: auto; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
-    .brand-mark { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; background: #315675; }
-    .nav { display: flex; align-items: center; gap: 10px; }
-    .nav a { color: #e8eef3; text-decoration: none; padding: 8px 10px; border-radius: 8px; }
-    .nav a:hover { background: #293a49; }
-    .logout { color: white; background: transparent; border: 0; padding: 8px; }
-    main { max-width: 1240px; margin: auto; padding: 34px 24px 56px; }
-    .intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
-    h1 { font-size: clamp(24px, 4vw, 34px); line-height: 1.2; margin: 0 0 7px; letter-spacing: -.03em; }
-    .subtitle { margin: 0; color: var(--muted); }
-    .legend { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
-    .legend-item { display: inline-flex; align-items: center; gap: 7px; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; }
-    .dot.free { background: var(--green); } .dot.reserved { background: var(--red); } .dot.in-use { background: #8994a0; }
-    .alert { margin: 0 0 16px; padding: 12px 14px; border: 1px solid #f1c9c9; border-radius: 10px; background: var(--red-soft); color: #8c2727; }
-    .table-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
-    .table-card { min-width: 0; min-height: 210px; text-align: left; padding: 17px; background: var(--surface); border: 2px solid var(--line); border-radius: 16px; color: var(--text); box-shadow: 0 5px 18px #10243a0b; transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease, opacity .15s ease; }
-    .table-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px #10243a14; }
-    .table-card.free { border-color: #48a97e; }
-    .table-card.reserved { border-color: var(--red); }
-    .table-card.in-use { opacity: .62; border-color: #98a2ad; background: #f0f2f4; }
-    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .table-name { font-size: 18px; font-weight: 700; }
-    .status { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
-    .status.free { color: #12613f; background: var(--green-soft); }
-    .status.reserved { color: #9a2929; background: var(--red-soft); }
-    .status.in-use { color: #566371; background: #e1e5e9; }
-    .table-detail { min-height: 55px; color: var(--muted); font-size: 13px; margin: 12px 0 15px; }
-    .card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .btn { min-height: 36px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 9px; color: var(--text); background: #fff; font-weight: 600; font-size: 13px; }
-    .btn-primary { background: var(--green); border-color: var(--green); color: white; }
-    .btn-request { color: #9a2929; border-color: #e7aaaa; background: #fffafa; }
-    .btn:disabled { opacity: .5; cursor: not-allowed; }
-    .admin-panel { margin-top: 30px; border: 1px solid var(--line); border-radius: 15px; background: #fff; overflow: hidden; }
-    .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
-    .panel-head h2 { margin: 0; font-size: 17px; }
-    .request-list { padding: 8px 18px; }
-    .request-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #eef1f4; }
-    .request-row:last-child { border-bottom: 0; }
-    .empty { padding: 16px 0; color: var(--muted); }
-    .modal-backdrop { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; background: #14202dcc; z-index: 20; }
-    .modal-backdrop.hidden { display: none; }
-    .modal { width: min(440px, 100%); padding: 22px; border-radius: 16px; background: white; box-shadow: 0 24px 70px #0004; }
-    .modal h2 { margin: 0 0 4px; font-size: 20px; }
-    .modal p { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
-    .field { display: grid; gap: 6px; margin: 13px 0; font-size: 13px; font-weight: 600; }
-    .field input { width: 100%; min-height: 42px; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; color: var(--text); }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
-    @media (max-width: 1020px) { .table-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .public-topbar-inner {
+      max-width: 1280px;
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .public-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #FFFFFF;
+      text-decoration: none;
+    }
+    .public-logo {
+      width: 28px;
+      height: 28px;
+      background: #315B75;
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+    .public-nav a {
+      color: #CBD3DA;
+      text-decoration: none;
+      font-size: 12.5px;
+      padding: 6px 10px;
+      border: 1px solid rgba(255,255,255,0.18);
+    }
+    .public-nav a:hover {
+      background: rgba(255,255,255,0.08);
+      color: #FFFFFF;
+    }
+    .public-main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px 24px 48px;
+    }
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-square {
+      width: 9px;
+      height: 9px;
+      display: inline-block;
+    }
+    .legend-square.free { background: var(--success); }
+    .legend-square.reserved { background: var(--danger); }
+    .legend-square.in-use { background: var(--warning); }
+
+    .table-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .table-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--border-strong);
+      border-radius: 2px;
+      padding: 14px 15px;
+      min-height: 178px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+    .table-card:hover { background: var(--bg-subtle); border-color: var(--border-strong); }
+    .table-card.free { border-top-color: var(--success); }
+    .table-card.reserved { border-top-color: var(--danger); }
+    .table-card.in-use { border-top-color: var(--warning); background: #FCFDFD; }
+
+    .table-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .table-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .table-detail {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      flex: 1;
+    }
+    .table-meta-line {
+      margin-top: 4px;
+      color: var(--text-main);
+      font-size: 12px;
+    }
+    .table-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .table-actions .btn {
+      flex: 1 1 auto;
+      height: 30px;
+      padding: 0 9px;
+      font-size: 12px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+    .field input {
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 0;
+      background: var(--bg-surface);
+      color: var(--text-main);
+      font-weight: 400;
+    }
+    .field input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    @media (max-width: 1200px) { .table-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (max-width: 960px) { .table-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     @media (max-width: 640px) {
-      .topbar-inner { padding: 10px 16px; align-items: flex-start; }
-      .brand span { display: none; }
-      .nav { gap: 2px; flex-wrap: wrap; justify-content: flex-end; font-size: 12px; }
-      main { padding: 25px 16px 42px; }
-      .intro { align-items: flex-start; flex-direction: column; }
+      .public-main { padding: 16px 14px 36px; }
       .table-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-      .table-card { min-height: 195px; padding: 13px; border-radius: 13px; }
-      .card-top { align-items: flex-start; flex-direction: column; }
-      .card-actions .btn { flex: 1 1 100%; }
+      .table-card-head { flex-direction: column; align-items: flex-start; }
     }
-    @media (max-width: 360px) { .table-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 400px) { .table-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
-<body th:attr="data-admin-mode=${showAdmin},data-public-approvals=${showPublicApprovals}">
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand"><span class="brand-mark"><i data-lucide="utensils" width="18"></i></span><span>RestoOS — Quản lý bàn</span></div>
-      <nav class="nav" th:if="${showAdmin}" aria-label="Điều hướng quản trị">
-        <a href="/index.html">Tổng quan</a>
-        <a href="/admin/tables">Quản lý bàn</a>
-        <a href="/admin/orders">Điều phối bếp</a>
-        <form method="post" th:action="@{/logout}" style="margin:0;">
-          <button class="logout" type="submit">Đăng xuất</button>
-        </form>
-      </nav>
+<body th:attr="data-admin-mode=${showAdmin},data-public-approvals=${showPublicApprovals},data-is-admin=${isAdmin}">
+
+  <!-- ADMIN SHELL -->
+  <div class="app-shell" th:if="${showAdmin}">
+    <th:block th:replace="~{fragments/layout :: sidebar('tables')}"></th:block>
+    <th:block th:replace="~{fragments/layout :: sidebar-backdrop}"></th:block>
+    <div class="main-workspace">
+      <th:block th:replace="~{fragments/layout :: topbar('Quản lý nhà hàng', 'Quản lý bàn')}"></th:block>
+      <main class="page-content">
+        <div class="view-header">
+          <div>
+            <h1 class="view-title">Quản lý bàn &amp; Sơ đồ nhà hàng</h1>
+            <p class="view-desc">Theo dõi trạng thái 10 bàn thời gian thực, thông tin khách đặt trước và duyệt yêu cầu trả bàn.</p>
+          </div>
+          <div class="view-actions">
+            <a th:href="@{/}" class="btn">Chế độ chọn bàn khách</a>
+            <button type="button" class="btn btn-primary" onclick="refreshTables()">Làm mới</button>
+          </div>
+        </div>
+
+        <div id="pageAlert" class="alert alert-danger hidden" role="status" aria-live="polite"></div>
+
+        <div class="grid-4">
+          <div class="kpi-card tone-neutral">
+            <div class="kpi-label">Tổng số bàn</div>
+            <div class="kpi-value" id="statTablesTotal">10</div>
+            <div class="kpi-sub">Đang cấu hình trong hệ thống</div>
+          </div>
+          <div class="kpi-card tone-success">
+            <div class="kpi-label">Bàn còn trống</div>
+            <div class="kpi-value" id="statTablesFree">0</div>
+            <div class="kpi-sub">Sẵn sàng đón khách</div>
+          </div>
+          <div class="kpi-card tone-warning">
+            <div class="kpi-label">Đang sử dụng</div>
+            <div class="kpi-value" id="statTablesInUse">0</div>
+            <div class="kpi-sub">Đang phục vụ khách</div>
+          </div>
+          <div class="kpi-card tone-danger">
+            <div class="kpi-label">Đã đặt / Chờ trả</div>
+            <div class="kpi-value" id="statTablesReserved">0</div>
+            <div class="kpi-sub" id="statUnlockPendingSub">0 yêu cầu trả bàn</div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <div class="btn-group" role="group" aria-label="Lọc trạng thái bàn">
+              <button type="button" class="btn btn-sm active" data-table-filter="ALL" onclick="setTableFilter('ALL')">Tất cả</button>
+              <button type="button" class="btn btn-sm" data-table-filter="FREE" onclick="setTableFilter('FREE')">Trống</button>
+              <button type="button" class="btn btn-sm" data-table-filter="IN_USE" onclick="setTableFilter('IN_USE')">Đang sử dụng</button>
+              <button type="button" class="btn btn-sm" data-table-filter="RESERVED" onclick="setTableFilter('RESERVED')">Đã đặt</button>
+              <button type="button" class="btn btn-sm" data-table-filter="UNLOCK" onclick="setTableFilter('UNLOCK')">Chờ trả bàn</button>
+            </div>
+          </div>
+          <div class="legend" aria-label="Chú giải trạng thái bàn">
+            <span class="legend-item"><i class="legend-square free"></i>Trống</span>
+            <span class="legend-item"><i class="legend-square in-use"></i>Đang sử dụng</span>
+            <span class="legend-item"><i class="legend-square reserved"></i>Đã đặt</span>
+          </div>
+        </div>
+
+        <section id="tableGrid" class="table-grid" aria-label="Danh sách 10 bàn"></section>
+
+        <section class="panel panel-flush">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Yêu cầu trả bàn đang chờ duyệt</div>
+              <div class="panel-subtitle">Chỉ cho phép duyệt khi bàn không còn hóa đơn chưa thanh toán</div>
+            </div>
+            <span id="requestCount" class="badge badge-neutral">0 yêu cầu</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Bàn</th>
+                  <th>Trạng thái hiện tại</th>
+                  <th>Thời gian gửi yêu cầu</th>
+                  <th class="text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="unlockRequests">
+                <tr><td colspan="4" class="loading-state">Đang tải...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
     </div>
-  </header>
-  <main>
-    <section class="intro">
-      <div><h1>Chọn bàn của bạn</h1><p class="subtitle">Bàn đang dùng có hóa đơn riêng. Thời gian dùng bàn bắt đầu khi bạn nhận bàn.</p></div>
-      <div class="legend" aria-label="Chú giải trạng thái bàn">
-        <span class="legend-item"><i class="dot free"></i>Trống</span>
-        <span class="legend-item"><i class="dot reserved"></i>Đã đặt</span>
-        <span class="legend-item"><i class="dot in-use"></i>Đang sử dụng</span>
+  </div>
+
+  <!-- PUBLIC CUSTOMER TABLE SELECTION VIEW -->
+  <div th:unless="${showAdmin}">
+    <header class="public-topbar">
+      <div class="public-topbar-inner">
+        <a th:href="@{/}" class="public-brand">
+          <span class="public-logo">RM</span>
+          <span>RestoOS — Chọn bàn gọi món</span>
+        </a>
+        <nav class="public-nav">
+          <a th:href="@{/login}" th:unless="${isAdmin}">Đăng nhập quản trị</a>
+          <a th:href="@{/index.html}" th:if="${isAdmin}">Vào Dashboard</a>
+        </nav>
       </div>
-    </section>
-    <div id="pageAlert" class="alert" hidden role="status" aria-live="polite"></div>
-    <section id="tableGrid" class="table-grid" aria-label="Danh sách 10 bàn"></section>
-    <section class="admin-panel" th:if="${showAdmin or showPublicApprovals}">
-      <div class="panel-head"><h2>Yêu cầu trả bàn đang chờ</h2><span id="requestCount" class="status in-use">0 yêu cầu</span></div>
-      <div id="unlockRequests" class="request-list"></div>
-    </section>
-  </main>
+    </header>
+    <main class="public-main">
+      <div class="view-header">
+        <div>
+          <h1 class="view-title">Chọn bàn của bạn</h1>
+          <p class="view-desc">Bàn đang dùng có hóa đơn và mã truy cập riêng. Thời gian dùng bàn bắt đầu khi bạn nhận bàn.</p>
+        </div>
+        <div class="legend" aria-label="Chú giải trạng thái bàn">
+          <span class="legend-item"><i class="legend-square free"></i>Trống</span>
+          <span class="legend-item"><i class="legend-square in-use"></i>Đang sử dụng</span>
+          <span class="legend-item"><i class="legend-square reserved"></i>Đã đặt</span>
+        </div>
+      </div>
+
+      <div id="pageAlert" class="alert alert-danger hidden" role="status" aria-live="polite"></div>
+      <section id="tableGrid" class="table-grid" aria-label="Danh sách 10 bàn"></section>
+    </main>
+  </div>
+
+  <!-- Reservation Modal -->
   <div id="reservationModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reservationTitle">
-    <form class="modal" onsubmit="submitReservation(event)">
-      <h2 id="reservationTitle">Đặt trước bàn</h2>
-      <p id="reservationTableLabel">Bàn tự trở lại trạng thái trống nếu khách không nhận bàn trong 10 giây sau giờ hẹn.</p>
-      <label class="field">Tên khách<input id="reservationCustomerName" type="text" maxlength="100" autocomplete="name" required /></label>
-      <label class="field">Số điện thoại<input id="reservationCustomerPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="09xxxxxxxx" pattern="[0-9+() .-]{9,16}" title="Nhập số điện thoại Việt Nam gồm 10 chữ số" required /></label>
-      <label class="field">Ngày và giờ<input id="appointmentAt" type="datetime-local" required /></label>
-      <div class="modal-actions"><button class="btn" type="button" onclick="closeReservationModal()">Đóng</button><button class="btn btn-primary" type="submit">Xác nhận đặt bàn</button></div>
+    <form class="modal-box" style="width:min(440px,100%);" onsubmit="submitReservation(event)">
+      <div class="modal-head">
+        <h3 id="reservationTitle">Đặt trước bàn</h3>
+        <button type="button" class="btn btn-sm" onclick="closeReservationModal()">Đóng</button>
+      </div>
+      <div class="modal-body">
+        <p id="reservationTableLabel" style="margin-bottom:14px;color:var(--text-muted);font-size:12.5px;">Bàn tự trở lại trạng thái trống nếu khách không nhận bàn trong 10 giây sau giờ hẹn.</p>
+        <label class="field">Tên khách<input id="reservationCustomerName" type="text" maxlength="100" autocomplete="name" required /></label>
+        <label class="field">Số điện thoại<input id="reservationCustomerPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="09xxxxxxxx" pattern="[0-9+() .-]{9,16}" title="Nhập số điện thoại Việt Nam gồm 10 chữ số" required /></label>
+        <label class="field">Ngày và giờ<input id="appointmentAt" type="datetime-local" required /></label>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" type="button" onclick="closeReservationModal()">Đóng</button>
+        <button class="btn btn-primary" type="submit">Xác nhận đặt bàn</button>
+      </div>
     </form>
   </div>
+
+  <th:block th:if="${showAdmin}" th:replace="~{fragments/layout :: layout-scripts}"></th:block>
   <script>
     const csrfHeaderName = document.querySelector('meta[name="_csrf_header"]').content;
     const csrfToken = document.querySelector('meta[name="_csrf"]').content;
@@ -131,17 +331,26 @@
     const tableEntryCodeKey = (tableId, sessionId) => `restaurant-table-entry-code-v1:${tableId}:${sessionId}`;
     let selectedReservationTableId = null;
     let lastTables = [];
+    let currentFilter = 'ALL';
     const openingTables = new Set();
 
-    function showAlert(message) {
+    function escapeHtmlSafe(v) {
+      return String(v == null ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function showAlert(message, type = 'danger') {
       const alertBox = document.getElementById('pageAlert');
+      alertBox.className = `alert alert-${type}`;
       alertBox.textContent = message;
-      alertBox.hidden = false;
+      alertBox.classList.remove('hidden');
       window.clearTimeout(showAlert.timeout);
-      showAlert.timeout = window.setTimeout(() => { alertBox.hidden = true; }, 6000);
+      showAlert.timeout = window.setTimeout(() => { alertBox.classList.add('hidden'); }, 6000);
     }
 
     function formatDateTime(millis) {
+      if (!millis) return '—';
       return new Date(millis).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
     }
 
@@ -153,66 +362,111 @@
       return [hours, minutes, seconds].map(value => String(value).padStart(2, '0')).join(':');
     }
 
-    function statusLabel(status) {
-      if (status === 'RESERVED') return 'Đã đặt';
-      if (status === 'IN_USE') return 'Đang sử dụng';
-      return 'Đang trống';
+    function statusMeta(status) {
+      if (status === 'RESERVED') return { label: 'Đã đặt', css: 'reserved', badge: 'badge-danger' };
+      if (status === 'IN_USE') return { label: 'Đang sử dụng', css: 'in-use', badge: 'badge-warning' };
+      return { label: 'Đang trống', css: 'free', badge: 'badge-success' };
+    }
+
+    function setTableFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('[data-table-filter]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tableFilter === filter);
+      });
+      renderTableGrid();
     }
 
     function renderTable(table) {
-      const cssStatus = table.status === 'RESERVED' ? 'reserved' : table.status === 'IN_USE' ? 'in-use' : 'free';
+      const meta = statusMeta(table.status);
       const storedSessionId = localStorage.getItem(activeTableSessionKey(table.id));
-      const activeSessionId = !adminMode && table.status === 'IN_USE' && storedSessionId
-        ? storedSessionId : null;
+      const activeSessionId = !adminMode && table.status === 'IN_USE' && storedSessionId ? storedSessionId : null;
       if (storedSessionId && (table.status !== 'IN_USE'
               || typeof table.sessionId === 'string' && storedSessionId !== table.sessionId)) {
         localStorage.removeItem(activeTableSessionKey(table.id));
       }
       const opening = openingTables.has(table.id);
       let detail = 'Sẵn sàng đón khách.';
-      if (table.status === 'RESERVED') detail = `Đã hẹn lúc ${formatDateTime(table.reservationAtMillis)}. Bàn tự trống nếu chưa nhận sau 10 giây.`;
-      if (table.status === 'IN_USE') detail = `Đang sử dụng ${formatDuration(table.elapsedSeconds)}.`;
-
-      let actions = '';
-      if (table.status === 'FREE') {
-        actions = `<button class="btn btn-primary" ${opening ? 'disabled' : ''} onclick="startTableUse(${table.id}, this)">${opening ? 'Đang mở bàn…' : 'Mở bàn & gọi món'}</button>
-          <button class="btn" onclick="openReservationModal(${table.id})">Đặt trước</button>`;
-      } else if (!adminMode) {
-        const resumeAction = table.status === 'IN_USE'
-          ? `<button class="btn btn-primary" onclick="resumeTableUse(${table.id})">${activeSessionId ? 'Quay lại bàn' : 'Vào bàn bằng mã'}</button>` : '';
-        const ownerAction = table.status === 'RESERVED'
-          ? `<button class="btn" ${opening ? 'disabled' : ''} onclick="startTableUse(${table.id}, this)">${opening ? 'Đang xác nhận…' : 'Nhận bàn bằng số điện thoại'}</button>` : '';
-        const requestAction = activeSessionId
-          ? table.unlockRequestPending
-            ? `<button class="btn btn-request" disabled>Đã gửi yêu cầu</button>`
-            : `<button class="btn btn-request" onclick="requestUnlock(${table.id})">Yêu cầu trả bàn</button>`
-          : '';
-        actions = `${resumeAction}${ownerAction}${requestAction}`;
+      if (table.status === 'RESERVED') {
+        detail = `Hẹn lúc <strong>${escapeHtmlSafe(formatDateTime(table.reservationAtMillis))}</strong>.`;
+        if (adminMode && table.reservationCustomerName) {
+          detail += `<div class="table-meta-line">Khách: <strong>${escapeHtmlSafe(table.reservationCustomerName)}</strong></div>`;
+        }
+        if (adminMode && table.reservationCustomerPhone) {
+          detail += `<div class="table-meta-line tabular">SĐT: ${escapeHtmlSafe(table.reservationCustomerPhone)}</div>`;
+        }
+        if (!adminMode) {
+          detail += '<div style="margin-top:4px;">Tự trống nếu chưa nhận sau 10 giây.</div>';
+        }
+      }
+      if (table.status === 'IN_USE') {
+        detail = `Thời gian dùng: <strong class="tabular">${formatDuration(table.elapsedSeconds)}</strong>`;
+      }
+      if (table.unlockRequestPending) {
+        detail += '<div style="margin-top:6px;"><span class="badge badge-danger">Chờ duyệt trả bàn</span></div>';
       }
 
-      return `<article class="table-card ${cssStatus}" onclick="onTableCardClick(${table.id})">
-        <div class="card-top"><span class="table-name">Bàn ${table.id}</span><span class="status ${cssStatus}">${statusLabel(table.status)}</span></div>
-        <div class="table-detail">${detail}${table.unlockRequestPending ? '<div style="margin-top:6px;color:#a13434;font-weight:600">Có yêu cầu trả bàn đang chờ</div>' : ''}</div>
-        <div class="card-actions" onclick="event.stopPropagation()">${actions}</div>
+      let actions = '';
+      if (!adminMode) {
+        if (table.status === 'FREE') {
+          actions = `<button type="button" class="btn btn-success" ${opening ? 'disabled' : ''} onclick="startTableUse(${table.id}, this)">${opening ? 'Đang mở...' : 'Mở bàn & gọi món'}</button>
+            <button type="button" class="btn" onclick="openReservationModal(${table.id})">Đặt trước</button>`;
+        } else {
+          const resumeAction = table.status === 'IN_USE'
+            ? `<button type="button" class="btn btn-primary" onclick="resumeTableUse(${table.id})">${activeSessionId ? 'Quay lại bàn' : 'Vào bằng mã'}</button>` : '';
+          const ownerAction = table.status === 'RESERVED'
+            ? `<button type="button" class="btn btn-primary" ${opening ? 'disabled' : ''} onclick="startTableUse(${table.id}, this)">${opening ? 'Đang xác nhận...' : 'Nhận bàn (SĐT)'}</button>` : '';
+          const requestAction = activeSessionId
+            ? table.unlockRequestPending
+              ? '<button type="button" class="btn btn-danger" disabled>Đã gửi yêu cầu</button>'
+              : `<button type="button" class="btn btn-danger" onclick="requestUnlock(${table.id})">Yêu cầu trả bàn</button>`
+            : '';
+          actions = `${resumeAction}${ownerAction}${requestAction}`;
+        }
+      } else {
+        if (table.unlockRequestPending && table.unlockRequestId != null) {
+          actions = `<button type="button" class="btn btn-success" onclick="approveUnlock(${table.id}, ${table.unlockRequestId})">Duyệt trả bàn</button>`;
+        } else if (table.status === 'IN_USE') {
+          actions = '<a href="/admin/orders" class="btn">Xem điều phối bếp</a>';
+        } else if (table.status === 'FREE') {
+          actions = `<button type="button" class="btn" onclick="openReservationModal(${table.id})">Đặt trước hộ</button>`;
+        } else {
+          actions = '<span style="font-size:11.5px;color:var(--text-muted);">Đang giữ chỗ đặt trước</span>';
+        }
+      }
+
+      return `<article class="table-card ${meta.css}" onclick="onTableCardClick(${table.id})">
+        <div>
+          <div class="table-card-head">
+            <span class="table-name tabular">Bàn ${table.id}</span>
+            <span class="badge ${meta.badge}">${meta.label}</span>
+          </div>
+          <div class="table-detail" style="margin-top:8px;">${detail}</div>
+        </div>
+        <div class="table-actions" onclick="event.stopPropagation()">${actions}</div>
       </article>`;
     }
 
-    function onTableCardClick(tableId) {
-      const table = lastTables.find(item => item.id === tableId);
-      if (!table) return;
-      if (table.status !== 'FREE') {
-        if (table.status === 'RESERVED' && !adminMode) {
-          startTableUse(tableId);
-          return;
-        }
-        if (table.status === 'IN_USE' && !adminMode) {
-          resumeTableUse(tableId);
-          return;
-        }
-        showAlert(`Bàn ${tableId} đang ${table.status === 'RESERVED' ? 'được đặt' : 'được sử dụng'}, không thể nhận bàn lúc này.`);
+    function renderTableGrid() {
+      const grid = document.getElementById('tableGrid');
+      const filtered = lastTables.filter(table => {
+        if (currentFilter === 'ALL') return true;
+        if (currentFilter === 'UNLOCK') return !!table.unlockRequestPending;
+        return table.status === currentFilter;
+      });
+      if (filtered.length === 0) {
+        grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">Không có bàn nào phù hợp với bộ lọc hiện tại.</div>';
         return;
       }
-      if (!adminMode) startTableUse(tableId);
+      grid.innerHTML = filtered.map(renderTable).join('');
+    }
+
+    function onTableCardClick(tableId) {
+      if (adminMode) return;
+      const table = lastTables.find(item => item.id === tableId);
+      if (!table) return;
+      if (table.status === 'RESERVED') { startTableUse(tableId); return; }
+      if (table.status === 'IN_USE') { resumeTableUse(tableId); return; }
+      startTableUse(tableId);
     }
 
     function resumeTableUse(tableId) {
@@ -246,8 +500,7 @@
     }
 
     async function startTableUse(tableId, button = null) {
-      if (adminMode) return;
-      if (openingTables.has(tableId)) return;
+      if (adminMode || openingTables.has(tableId)) return;
       const table = lastTables.find(item => item.id === tableId);
       if (table && table.status !== 'FREE' && table.status !== 'RESERVED') {
         showAlert(`Bàn ${tableId} đang bận, không thể sử dụng.`);
@@ -260,22 +513,20 @@
         customerPhone = customerPhone.trim();
       }
       openingTables.add(tableId);
-      if (button) {
-        button.disabled = true;
-        button.textContent = 'Đang mở bàn…';
-      }
+      if (button) { button.disabled = true; button.textContent = 'Đang mở bàn...'; }
       try {
         const response = await fetch(`/api/tables/${tableId}/use`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
           body: JSON.stringify({ customerPhone })
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.message || 'Không thể nhận bàn.');
         if (typeof result.sessionId !== 'string' || !result.sessionId.trim()) {
-          throw new Error('Máy chủ chưa trả về phiên bàn. Hãy thử nhận bàn lại.');
+          throw new Error('Máy chủ chưa trả về phiên bàn. Hãy thử lại.');
         }
         if (typeof result.accessCode !== 'string' || !/^\d{3}$/.test(result.accessCode)) {
-          throw new Error('Máy chủ chưa trả về mã vào bàn hợp lệ. Hãy thử nhận bàn lại.');
+          throw new Error('Máy chủ chưa trả về mã vào bàn hợp lệ.');
         }
         localStorage.setItem(activeTableSessionKey(tableId), result.sessionId);
         sessionStorage.setItem(tableEntryCodeKey(tableId, result.sessionId), result.accessCode);
@@ -285,10 +536,7 @@
         window.location.assign(orderUrl.toString());
       } catch (error) {
         openingTables.delete(tableId);
-        if (button) {
-          button.disabled = false;
-          button.textContent = 'Mở bàn & gọi món';
-        }
+        if (button) { button.disabled = false; button.textContent = 'Mở bàn & gọi món'; }
         showAlert(error.message || 'Không thể mở trang gọi món.');
         await refreshTables();
       }
@@ -320,13 +568,14 @@
       const customerPhone = document.getElementById('reservationCustomerPhone').value.trim();
       try {
         const response = await fetch(`/api/tables/${tableId}/reservations`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', [csrfHeaderName]: csrfToken },
           body: JSON.stringify({ appointmentAtMillis, customerName, customerPhone })
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.message || 'Không thể đặt bàn.');
         closeReservationModal();
-        showAlert(`Đã đặt bàn ${tableId}. Khi nhận bàn, hãy nhập đúng số điện thoại đã đăng ký.`);
+        showAlert(`Đã đặt bàn ${tableId}. Khi nhận bàn, vui lòng nhập đúng số điện thoại đã đăng ký.`, 'success');
         await refreshTables();
       } catch (error) { showAlert(error.message); }
     }
@@ -345,34 +594,57 @@
       }
       try {
         const response = await fetch(`/api/tables/${tableId}/unlock-requests?sessionId=${encodeURIComponent(sessionId)}`, {
-          method: 'POST', headers: { [csrfHeaderName]: csrfToken, 'X-Table-Access-Code': accessCode }
+          method: 'POST',
+          headers: { [csrfHeaderName]: csrfToken, 'X-Table-Access-Code': accessCode }
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.message || 'Không gửi được yêu cầu trả bàn.');
-        showAlert(`Đã gửi yêu cầu trả bàn ${tableId} cho quản trị viên duyệt.`);
+        showAlert(`Đã gửi yêu cầu trả bàn ${tableId} cho quản trị viên duyệt.`, 'success');
         await refreshTables();
       } catch (error) { showAlert(error.message); }
     }
 
     async function approveUnlock(tableId, requestId) {
+      if (window.RMS && window.RMS.confirmAction) {
+        const ok = await window.RMS.confirmAction({
+          title: `Duyệt trả Bàn ${tableId}`,
+          message: `Xác nhận duyệt trả Bàn ${tableId}? Hệ thống sẽ từ chối nếu bàn còn hóa đơn chưa thanh toán.`,
+          confirmText: 'Duyệt trả bàn'
+        });
+        if (!ok) return;
+      }
       try {
         const response = await fetch(`/api/admin/tables/${tableId}/unlock-requests/${requestId}/approve`, {
-          method: 'POST', headers: { [csrfHeaderName]: csrfToken }
+          method: 'POST',
+          headers: { [csrfHeaderName]: csrfToken }
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.message || 'Không thể mở bàn.');
-        showAlert(result.message);
+        showAlert(result.message || `Đã duyệt trả bàn ${tableId}.`, 'success');
         await refreshTables();
+        if (window.RMS && window.RMS.refreshNotifications) window.RMS.refreshNotifications(true);
       } catch (error) { showAlert(error.message); }
     }
 
     function renderRequests(requests) {
       const container = document.getElementById('unlockRequests');
       if (!container) return;
-      document.getElementById('requestCount').textContent = `${requests.length} yêu cầu`;
+      const countBadge = document.getElementById('requestCount');
+      if (countBadge) {
+        countBadge.textContent = `${requests.length} yêu cầu`;
+        countBadge.className = requests.length > 0 ? 'badge badge-danger' : 'badge badge-neutral';
+      }
       container.innerHTML = requests.length === 0
-        ? '<div class="empty">Chưa có yêu cầu trả bàn nào.</div>'
-        : requests.map(request => `<div class="request-row"><div><strong>Bàn ${request.tableId}</strong><div style="color:var(--muted);font-size:12px">Gửi lúc ${formatDateTime(request.requestedAtMillis)} · ${request.status === 'IN_USE' ? 'đang sử dụng' : 'đặt trước'}</div></div><button class="btn btn-primary" onclick="approveUnlock(${request.tableId}, ${request.requestId})">Duyệt trả bàn</button></div>`).join('');
+        ? '<tr><td colspan="4"><div class="empty-state">Chưa có yêu cầu trả bàn nào đang chờ duyệt.</div></td></tr>'
+        : requests.map(request => `
+          <tr>
+            <td class="tabular"><strong>Bàn ${escapeHtmlSafe(request.tableId)}</strong></td>
+            <td>${request.status === 'IN_USE' ? '<span class="badge badge-warning">Đang sử dụng</span>' : '<span class="badge badge-danger">Đã đặt</span>'}</td>
+            <td class="tabular">${escapeHtmlSafe(formatDateTime(request.requestedAtMillis))}</td>
+            <td class="text-right">
+              <button type="button" class="btn btn-sm btn-success" onclick="approveUnlock(${Number(request.tableId)}, ${Number(request.requestId)})">Duyệt trả bàn</button>
+            </td>
+          </tr>`).join('');
     }
 
     async function refreshTables() {
@@ -382,16 +654,24 @@
         const payload = await response.json();
         const tables = showApprovalPanel ? payload.tables : payload;
         lastTables = Array.isArray(tables) ? tables : [];
-        document.getElementById('tableGrid').innerHTML = lastTables.map(renderTable).join('');
-        if (showApprovalPanel) renderRequests(Array.isArray(payload.unlockRequests) ? payload.unlockRequests : []);
-        lucide.createIcons();
+        renderTableGrid();
+
+        if (adminMode) {
+          const requests = Array.isArray(payload.unlockRequests) ? payload.unlockRequests : [];
+          renderRequests(requests);
+          document.getElementById('statTablesTotal').textContent = String(lastTables.length);
+          document.getElementById('statTablesFree').textContent = String(lastTables.filter(t => t.status === 'FREE').length);
+          document.getElementById('statTablesInUse').textContent = String(lastTables.filter(t => t.status === 'IN_USE').length);
+          document.getElementById('statTablesReserved').textContent = String(lastTables.filter(t => t.status === 'RESERVED').length);
+          document.getElementById('statUnlockPendingSub').textContent = `${requests.length} yêu cầu trả bàn chờ duyệt`;
+        }
       } catch (error) {
         showAlert('Không kết nối được với máy chủ quản lý bàn.');
       }
     }
 
     refreshTables();
-    window.setInterval(refreshTables, 1000);
+    window.setInterval(refreshTables, 1500);
   </script>
 </body>
 </html>

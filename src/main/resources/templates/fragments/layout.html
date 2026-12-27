@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:fragment="head-assets">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" th:href="@{/css/enterprise.css}" />
+  </th:block>
+</head>
+<body>
+
+<aside th:fragment="sidebar(activePage)" class="sidebar" id="sidebar" aria-label="Thanh điều hướng chính">
+  <a th:href="@{/index.html}" class="sidebar-brand">
+    <span class="sidebar-logo" aria-hidden="true">RM</span>
+    <span class="sidebar-brand-text">
+      <div class="sidebar-brand-name">RestoOS Enterprise</div>
+      <div class="sidebar-brand-sub">Quản trị vận hành nhà hàng</div>
+    </span>
+  </a>
+
+  <nav class="sidebar-nav">
+    <div class="nav-group">
+      <div class="nav-group-label">Tổng quan</div>
+      <a th:href="@{/index.html}" class="nav-link" th:classappend="${activePage == 'dashboard'} ? ' active' : ''" title="Dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        <span class="nav-link-text">Dashboard</span>
+      </a>
+      <a th:href="@{/analytics.html}" class="nav-link" th:classappend="${activePage == 'analytics'} ? ' active' : ''" title="Báo cáo hiệu suất">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M4 19h16"/><path d="M7 16v-5"/><path d="M12 16V7"/><path d="M17 16v-8"/></svg>
+        <span class="nav-link-text">Báo cáo tổng quan</span>
+      </a>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-label">Quản lý nhà hàng</div>
+      <a th:href="@{/admin/tables}" class="nav-link" data-admin-only th:classappend="${(activePage == 'tables' ? ' active' : '') + (!isAdmin ? ' hidden' : '')}" title="Quản lý bàn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><rect x="3" y="7" width="18" height="10"/><path d="M6 17v3"/><path d="M18 17v3"/><path d="M8 7V4h8v3"/></svg>
+        <span class="nav-link-text">Quản lý bàn</span>
+        <span class="nav-link-badge hidden" id="sidebarTablesBadge">0</span>
+      </a>
+      <a th:href="@{/}" class="nav-link" title="Sơ đồ &amp; chọn bàn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+        <span class="nav-link-text">Sơ đồ &amp; chọn bàn</span>
+      </a>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-label">Thực đơn &amp; Bếp</div>
+      <a th:href="@{/dishes.html}" class="nav-link" th:classappend="${activePage == 'dishes'} ? ' active' : ''" title="Danh sách món ăn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/></svg>
+        <span class="nav-link-text">Danh sách món ăn</span>
+      </a>
+      <a th:href="@{/chefs.html}" class="nav-link" th:classappend="${activePage == 'chefs'} ? ' active' : ''" title="Quản lý đầu bếp">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+        <span class="nav-link-text">Quản lý đầu bếp</span>
+      </a>
+      <a th:href="@{/queue.html}" class="nav-link" th:classappend="${activePage == 'queue'} ? ' active' : ''" title="Hàng đợi xử lý">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><rect x="3" y="4" width="5" height="16"/><rect x="9.5" y="4" width="5" height="11"/><rect x="16" y="4" width="5" height="14"/></svg>
+        <span class="nav-link-text">Hàng đợi xử lý</span>
+      </a>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-label">Đơn hàng</div>
+      <a th:href="@{/admin/orders}" class="nav-link" data-admin-only th:classappend="${(activePage == 'orders' ? ' active' : '') + (!isAdmin ? ' hidden' : '')}" title="Điều phối đơn hàng">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><rect x="5" y="3" width="14" height="18"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></svg>
+        <span class="nav-link-text">Điều phối đơn hàng</span>
+      </a>
+      <a th:href="@{/logs.html}" class="nav-link" th:classappend="${activePage == 'logs'} ? ' active' : ''" title="Nhật ký hoạt động">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span class="nav-link-text">Nhật ký hoạt động</span>
+      </a>
+    </div>
+
+    <div class="nav-group" data-admin-only th:classappend="${!isAdmin} ? ' hidden' : ''">
+      <div class="nav-group-label">Thanh toán</div>
+      <a th:href="@{/admin/payments}" class="nav-link" th:classappend="${activePage == 'payments'} ? ' active' : ''" title="Lịch sử giao dịch">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><rect x="2" y="5" width="20" height="14"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
+        <span class="nav-link-text">Lịch sử giao dịch</span>
+      </a>
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <form method="post" th:action="@{/logout}" style="margin:0;">
+      <button type="submit" class="nav-link" title="Đăng xuất">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M9 21H4V3h5"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+        <span class="nav-link-text">Đăng xuất</span>
+      </button>
+    </form>
+  </div>
+</aside>
+
+<div th:fragment="sidebar-backdrop" class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<header th:fragment="topbar(groupLabel, pageTitle)" class="topbar">
+  <div class="topbar-left">
+    <button type="button" class="topbar-toggle" id="sidebarToggleBtn" title="Thu gọn / Mở rộng thanh điều hướng" aria-label="Thu gọn hoặc mở rộng thanh điều hướng">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg>
+    </button>
+    <div class="topbar-title-group">
+      <div class="breadcrumb">
+        <a th:href="@{/index.html}">Hệ thống</a>
+        <span class="breadcrumb-sep">/</span>
+        <span th:text="${groupLabel}">Tổng quan</span>
+        <span class="breadcrumb-sep">/</span>
+        <span th:text="${pageTitle}">Dashboard</span>
+      </div>
+      <div class="topbar-page-title" th:text="${pageTitle}">Dashboard</div>
+    </div>
+  </div>
+
+  <div class="topbar-right">
+    <div class="topbar-status hide-md" title="Trạng thái bếp trực tiếp">
+      <span class="status-dot" id="topbarKitchenDot"></span>
+      <span id="topbarKitchenText">Đang kiểm tra...</span>
+    </div>
+
+    <div class="topbar-dropdown-wrap" data-admin-only th:classappend="${!isAdmin} ? ' hidden' : ''">
+      <button type="button" class="topbar-icon-btn" data-dropdown-toggle="notifDropdown" aria-label="Thông báo yêu cầu trả bàn" title="Thông báo yêu cầu trả bàn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="notif-count hidden" id="topbarNotifBadge">0</span>
+      </button>
+      <div class="dropdown-menu" id="notifDropdown">
+        <div class="dropdown-head">
+          <span>Yêu cầu trả bàn chờ duyệt</span>
+          <a th:href="@{/admin/tables}" style="font-size:11px;font-weight:500;text-decoration:none;">Xem tất cả</a>
+        </div>
+        <div class="dropdown-list" id="topbarNotifList">
+          <div class="dropdown-empty">Đang tải thông báo...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-divider"></div>
+
+    <div class="topbar-dropdown-wrap">
+      <button type="button" class="account-trigger" data-dropdown-toggle="accountDropdown" aria-label="Menu tài khoản">
+        <span class="account-avatar" id="topbarUserAvatar" th:text="${currentUsername != null and !currentUsername.isEmpty() ? currentUsername.substring(0, 1).toUpperCase() : 'U'}">U</span>
+        <span class="account-meta">
+          <span class="account-name" id="topbarUserName" th:text="${currentUsername != null and !currentUsername.isEmpty() ? currentUsername : 'Tài khoản'}">Tài khoản</span>
+          <span class="account-role" id="topbarUserRole" th:text="${currentUserRoleLabel}">Nhân viên</span>
+        </span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="dropdown-menu" id="accountDropdown" style="min-width:200px;">
+        <div class="dropdown-head">
+          <span>Tài khoản</span>
+          <span class="badge badge-accent" th:text="${isAdmin ? 'ADMIN' : 'USER'}">USER</span>
+        </div>
+        <a class="dropdown-item" th:href="@{/index.html}">Dashboard</a>
+        <a class="dropdown-item" th:href="@{/}">Sơ đồ chọn bàn</a>
+        <a class="dropdown-item" th:href="@{/admin/payments}" data-admin-only th:classappend="${!isAdmin} ? ' hidden' : ''">Lịch sử giao dịch</a>
+        <form method="post" th:action="@{/logout}" style="margin:0;">
+          <button type="submit" class="dropdown-item danger">Đăng xuất</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</header>
+
+<th:block th:fragment="layout-scripts">
+  <script th:src="@{/js/enterprise-layout.js}"></script>
+</th:block>
+
+</body>
+</html>

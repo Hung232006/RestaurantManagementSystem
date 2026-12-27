@@ -9,16 +9,16 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <style>
         :root {
-          --navy: #243568;
-          --navy-dark: #15285c;
-          --navy-mid: #1e4b8a;
-          --navy-hover: #1b2852;
-          --ink: #1e293b;
-          --muted: #64748b;
-          --border: #d7deea;
-          --error: #e11d48;
-          --success: #0f766e;
-          --info: #1d4ed8;
+          --navy: #315B75;
+          --navy-dark: #202A35;
+          --navy-mid: #315B75;
+          --navy-hover: #274A60;
+          --ink: #263238;
+          --muted: #78838D;
+          --border: #E2E6E9;
+          --error: #C34D4D;
+          --success: #27845B;
+          --info: #315B75;
         }
 
         *, *::before, *::after {
@@ -63,17 +63,12 @@
           justify-content: space-between;
           padding: 28px 48px;
           color: #ffffff;
-          background: radial-gradient(circle at 22% 18%, #1e4b8a 0%, #15285c 62%, #0e1b40 100%);
+          background: #202A35;
+          border-left: 1px solid #182029;
         }
 
-        /* Decorative background layers */
-        .wave-layer {
-          position: absolute;
-          border-radius: 9999px;
-          filter: blur(56px);
-          pointer-events: none;
-          will-change: transform;
-        }
+        /* Flat enterprise surface — decorative waves disabled */
+        .wave-layer, .wave-svg { display: none; }
 
         .wave-cream {
           width: 68%;
@@ -161,27 +156,26 @@
         }
 
         .avatar-circle {
-          width: 68px;
-          height: 68px;
-          border-radius: 9999px;
-          background: var(--navy);
+          width: 52px;
+          height: 52px;
+          border-radius: 2px;
+          background: #202A35;
           color: #ffffff;
           display: flex;
           align-items: center;
           justify-content: center;
           margin: 0 auto 20px;
-          box-shadow: 0 10px 22px rgba(36, 53, 104, 0.2);
         }
 
         /* Mode Tabs (Login / Register) */
         .mode-tabs {
           display: grid;
           grid-template-columns: 1fr 1fr;
-          background: #f1f5f9;
-          padding: 4px;
-          border-radius: 9999px;
+          background: #F5F6F7;
+          padding: 0;
+          border-radius: 0;
           margin-bottom: 18px;
-          border: 1px solid #e2e8f0;
+          border: 1px solid var(--border);
         }
 
         .mode-tab {
@@ -189,36 +183,36 @@
           background: transparent;
           color: var(--muted);
           font-size: 12px;
-          font-weight: 700;
-          letter-spacing: 0.08em;
+          font-weight: 600;
+          letter-spacing: 0.04em;
           text-transform: uppercase;
-          padding: 9px 14px;
-          border-radius: 9999px;
+          padding: 10px 14px;
+          border-radius: 0;
           cursor: pointer;
-          transition: all 0.2s ease;
+          transition: background 0.15s ease, color 0.15s ease;
         }
 
         .mode-tab.active {
           background: var(--navy);
           color: #ffffff;
-          box-shadow: 0 4px 12px rgba(36, 53, 104, 0.22);
         }
 
         /* Feedback Banner */
         .feedback-banner {
           display: none;
           margin-bottom: 14px;
-          padding: 10px 14px;
-          border-radius: 14px;
-          font-size: 12px;
+          padding: 10px 12px;
+          border-radius: 2px;
+          font-size: 12.5px;
           font-weight: 500;
           border: 1px solid transparent;
+          border-left-width: 3px;
         }
 
         .feedback-banner.show { display: block; }
-        .feedback-banner.success { background: #ecfdf5; color: var(--success); border-color: #a7f3d0; }
-        .feedback-banner.error { background: #fff1f2; color: var(--error); border-color: #fecdd3; }
-        .feedback-banner.info { background: #eff6ff; color: var(--info); border-color: #bfdbfe; }
+        .feedback-banner.success { background: #EEF7F2; color: var(--success); border-color: #BFE0CF; border-left-color: var(--success); }
+        .feedback-banner.error { background: #FBF0F0; color: var(--error); border-color: #E9C4C4; border-left-color: var(--error); }
+        .feedback-banner.info { background: #ECF2F6; color: var(--info); border-color: #C4D4DF; border-left-color: var(--info); }
 
         /* Form Controls */
         .auth-form {
@@ -230,17 +224,16 @@
         .pill-input {
           display: flex;
           align-items: center;
-          height: 48px;
-          padding: 0 16px;
-          border: 1.5px solid var(--border);
-          border-radius: 9999px;
+          height: 42px;
+          padding: 0 12px;
+          border: 1px solid #CDD4DA;
+          border-radius: 0;
           background: #ffffff;
-          transition: border-color 0.2s ease, box-shadow 0.2s ease;
+          transition: border-color 0.15s ease;
         }
 
         .pill-input:focus-within {
-          border-color: var(--navy-mid);
-          box-shadow: 0 0 0 4px rgba(30, 75, 138, 0.14);
+          border-color: var(--navy);
         }
 
         .pill-input svg {
@@ -305,22 +298,20 @@
 
         .submit-btn {
           width: 100%;
-          height: 48px;
+          height: 42px;
           border: none;
-          border-radius: 9999px;
+          border-radius: 0;
           background: var(--navy);
           color: #ffffff;
           font-size: 13px;
-          font-weight: 700;
-          letter-spacing: 0.14em;
+          font-weight: 600;
+          letter-spacing: 0.06em;
           text-transform: uppercase;
           cursor: pointer;
-          box-shadow: 0 8px 18px rgba(36, 53, 104, 0.25);
-          transition: background 0.2s ease, transform 0.15s ease;
+          transition: background 0.15s ease;
         }
 
         .submit-btn:hover { background: var(--navy-hover); }
-        .submit-btn:active { transform: scale(0.99); }
 
         .remember-label {
           display: inline-flex;
@@ -369,15 +360,15 @@
           z-index: 20;
           display: inline-flex;
           align-items: center;
-          min-height: 40px;
-          padding: 0 16px;
-          border: 1px solid rgba(255, 255, 255, 0.32);
-          border-radius: 9999px;
-          color: rgba(255, 255, 255, 0.95);
+          min-height: 36px;
+          padding: 0 14px;
+          border: 1px solid rgba(255, 255, 255, 0.25);
+          border-radius: 0;
+          color: rgba(255, 255, 255, 0.92);
           text-decoration: none;
-          font-size: 13px;
-          font-weight: 600;
-          transition: background 0.2s ease, border-color 0.2s ease;
+          font-size: 12.5px;
+          font-weight: 500;
+          transition: background 0.15s ease, border-color 0.15s ease;
         }
 
         .guest-link:hover {

@@ -133,6 +133,31 @@ public class KitchenService {
         return price == null ? MENU_ALIASES_VND.get(itemName.trim()) : price;
     }
 
+    public List<Map<String, Object>> getMenuCatalog() {
+        return MENU_PRICES_VND.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey())
+                .map(entry -> {
+                    Map<String, Object> item = new LinkedHashMap<>();
+                    item.put("name", entry.getKey());
+                    item.put("priceVnd", entry.getValue());
+                    item.put("category", classifyMenuCategory(entry.getKey()));
+                    return item;
+                })
+                .toList();
+    }
+
+    private String classifyMenuCategory(String name) {
+        String lower = name.toLowerCase(java.util.Locale.ROOT);
+        if (lower.startsWith("combo")) return "Combo";
+        if (lower.startsWith("lẩu")) return "Lẩu";
+        if (lower.contains("xào tỏi") || lower.contains("xào nấm") || lower.contains("xào dầu hào") || lower.contains("rau củ")) return "Rau xào";
+        if (lower.startsWith("trà") || lower.startsWith("nước") || lower.startsWith("cà phê") || lower.startsWith("soda") || lower.startsWith("coca")) return "Nước uống";
+        if (lower.startsWith("phở") || lower.startsWith("bún") || lower.startsWith("hủ tiếu") || lower.startsWith("mì ")) return "Phở · Bún · Mì";
+        if (lower.startsWith("cơm")) return "Cơm";
+        if (lower.startsWith("gỏi")) return "Khai vị";
+        return "Món chính";
+    }
+
     public synchronized Map<String, Object> generateMenu(int count) {
         if (running || comparing) {
             throw new IllegalStateException("Không thể tạo thực đơn khi phiên nấu đang chạy.");
