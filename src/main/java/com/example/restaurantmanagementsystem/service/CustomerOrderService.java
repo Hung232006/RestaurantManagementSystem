@@ -5,6 +5,7 @@ import com.example.restaurantmanagementsystem.entity.CustomerOrderItemEntity;
 import com.example.restaurantmanagementsystem.entity.RestaurantOutboxEventEntity;
 import com.example.restaurantmanagementsystem.repository.CustomerOrderItemRepository;
 import com.example.restaurantmanagementsystem.repository.RestaurantOutboxEventRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,17 +28,20 @@ public class CustomerOrderService {
     private final RestaurantOutboxEventRepository outboxEvents;
     private final DiningTableService diningTableService;
     private final KitchenService kitchenService;
+    private final boolean embeddedKitchenWorkerEnabled;
 
     public CustomerOrderService(
             CustomerOrderItemRepository orderItems,
             RestaurantOutboxEventRepository outboxEvents,
             DiningTableService diningTableService,
-            KitchenService kitchenService
+            KitchenService kitchenService,
+            @Value("${app.kitchen.embedded-worker-enabled:true}") boolean embeddedKitchenWorkerEnabled
     ) {
         this.orderItems = orderItems;
         this.outboxEvents = outboxEvents;
         this.diningTableService = diningTableService;
         this.kitchenService = kitchenService;
+        this.embeddedKitchenWorkerEnabled = embeddedKitchenWorkerEnabled;
     }
 
     @Transactional
@@ -211,15 +215,23 @@ public class CustomerOrderService {
         if (waiting.isEmpty()) {
             // A repeated click can happen while the first request is already queued or cooking.
             // Re-publish queued work so it can recover if a worker missed the original delivery.
-            queued.forEach(item -> outboxEvents.save(new RestaurantOutboxEventEntity("START_COOKING", item.getId())));
+            if (!embeddedKitchenWorkerEnabled) {
+                queued.forEach(item -> outboxEvents.save(new RestaurantOutboxEventEntity("START_COOKING", item.getId())));
+            }
             return !queued.isEmpty() || !cooking.isEmpty();
         }
         for (CustomerOrderItemEntity item : waiting) {
             item.setStatus("QUEUED");
+            enqueueCookingEvent(item);
+        }
+        queued.forEach(this::enqueueCookingEvent);
+        return true;
+    }
+
+    private void enqueueCookingEvent(CustomerOrderItemEntity item) {
+        if (!embeddedKitchenWorkerEnabled) {
             outboxEvents.save(new RestaurantOutboxEventEntity("START_COOKING", item.getId()));
         }
-        queued.forEach(item -> outboxEvents.save(new RestaurantOutboxEventEntity("START_COOKING", item.getId())));
-        return true;
     }
 
     @Transactional(readOnly = true)
@@ -273,6 +285,18 @@ public class CustomerOrderService {
             return new CookPlan(true, Math.max(0, item.getCookSeconds() * 1_000L - elapsed));
         }
         return new CookPlan(false, 0);
+    }
+
+    @Transactional
+    public CookPlan claimQueuedCooking(long itemId, String chefName) {
+        CustomerOrderItemEntity item = orderItems.findForUpdate(itemId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy món bếp " + itemId + "."));
+        if (item.isPaid() || !"QUEUED".equals(item.getStatus())) return new CookPlan(false, 0);
+        item.setStatus("COOKING");
+        item.setChefName(chefName);
+        item.setCookingStartedAt(OffsetDateTime.now());
+        item.setCompletedAt(null);
+        return new CookPlan(true, item.getCookSeconds() * 1_000L);
     }
 
     @Transactional

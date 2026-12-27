@@ -12,6 +12,10 @@ Tách xử lý HTTP khỏi xử lý bếp, cho phép tăng số tiến trình wo
 - Worker khóa dòng món trong PostgreSQL khi bắt đầu/tiếp tục nấu và khi hoàn tất. Điều này giúp nhiều worker cùng nhận lại một message mà không nấu trùng trạng thái.
 - VNPay, reservation thanh toán và bảng đơn hiện vẫn dùng chung ứng dụng/API; chưa tách thành dịch vụ triển khai độc lập.
 
+### Chạy một Web Service trên Render
+
+Render deployments that run only the web service can process kitchen tasks in the API process. This mode is enabled by default with `APP_KITCHEN_EMBEDDED_WORKER_ENABLED=true`; it polls the database queue and starts cooking tasks after the order transaction commits. Set the variable to `false` when deploying a separate RabbitMQ worker, as in Docker Compose.
+
 ## Các giai đoạn
 
 ### Giai đoạn 1 — Tách tiến trình và xử lý bếp song song (đã có nền tảng)

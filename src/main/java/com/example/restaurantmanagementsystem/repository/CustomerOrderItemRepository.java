@@ -40,4 +40,7 @@ public interface CustomerOrderItemRepository extends JpaRepository<CustomerOrder
 
     @Query("select item from CustomerOrderItemEntity item where item.status in ('QUEUED', 'COOKING') order by item.id")
     List<CustomerOrderItemEntity> findKitchenActiveItems();
+
+    @Query("select item from CustomerOrderItemEntity item where item.status = 'QUEUED' order by item.id")
+    List<CustomerOrderItemEntity> findKitchenQueuedItems();
 }
