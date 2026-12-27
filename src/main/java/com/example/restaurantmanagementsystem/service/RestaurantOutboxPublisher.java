@@ -7,6 +7,7 @@ import com.example.restaurantmanagementsystem.repository.RestaurantOutboxEventRe
 import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +17,7 @@ import java.util.concurrent.TimeUnit;
 
 @Component
 @ConditionalOnProperty(name = "app.runtime.role", havingValue = "api", matchIfMissing = true)
+@ConditionalOnExpression("'${app.kitchen.embedded-worker-enabled:true}' != 'true'")
 public class RestaurantOutboxPublisher {
 
     private final RestaurantOutboxEventRepository outbox;
