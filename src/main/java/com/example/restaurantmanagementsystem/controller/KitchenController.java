@@ -49,6 +49,23 @@ public class KitchenController {
         return "user";
     }
 
+    @GetMapping("/admin/tables/{tableId}/view")
+    public String adminTableView(
+            Model model,
+            HttpServletRequest request,
+            @org.springframework.web.bind.annotation.PathVariable Integer tableId
+    ) {
+        String sessionId = diningTableService.getActiveSessionId(tableId);
+        if (sessionId == null) return "redirect:/admin/tables";
+        materializeCsrfToken(request);
+        model.addAttribute("showAdmin", false);
+        model.addAttribute("tableViewOnly", true);
+        model.addAttribute("isAdmin", true);
+        model.addAttribute("tableId", tableId);
+        model.addAttribute("tableSessionId", sessionId);
+        return "user";
+    }
+
     @GetMapping("/thanhtoanthanhcong.html")
     public String paymentSuccess() {
         return "thanhtoanthanhcong";

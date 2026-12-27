@@ -230,6 +230,16 @@ public class DiningTableService {
     }
 
     @Transactional
+    public boolean releaseAdminSession(int tableId, String sessionId) {
+        DiningTableEntity table = getTableForUpdate(tableId);
+        if (!"IN_USE".equals(table.getStatus()) || !Objects.equals(table.getActiveSessionId(), sessionId)) {
+            return false;
+        }
+        table.clearTable();
+        return true;
+    }
+
+    @Transactional
     public void resetAll() {
         tables.findAllForUpdate().forEach(DiningTableEntity::clearTable);
     }

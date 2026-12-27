@@ -421,10 +421,12 @@
           actions = `${resumeAction}${ownerAction}${requestAction}`;
         }
       } else {
-        if (table.unlockRequestPending && table.unlockRequestId != null) {
+        if (table.status === 'IN_USE') {
+          const approveAction = table.unlockRequestPending && table.unlockRequestId != null
+            ? `<button type="button" class="btn" onclick="approveUnlock(${table.id}, ${table.unlockRequestId})">Duyệt yêu cầu</button>` : '';
+          actions = `<a class="btn btn-primary" href="/admin/tables/${table.id}/view">Xem bàn</a><button type="button" class="btn btn-success" onclick="releaseTable(${table.id})">Trả bàn</button>${approveAction}<a href="/admin/orders" class="btn">Xem điều phối bếp</a>`;
+        } else if (table.unlockRequestPending && table.unlockRequestId != null) {
           actions = `<button type="button" class="btn btn-success" onclick="approveUnlock(${table.id}, ${table.unlockRequestId})">Duyệt trả bàn</button>`;
-        } else if (table.status === 'IN_USE') {
-          actions = '<a href="/admin/orders" class="btn">Xem điều phối bếp</a>';
         } else if (table.status === 'FREE') {
           actions = `<button type="button" class="btn" onclick="openReservationModal(${table.id})">Đặt trước hộ</button>`;
         } else {
@@ -622,6 +624,30 @@
         await refreshTables();
         if (window.RMS && window.RMS.refreshNotifications) window.RMS.refreshNotifications(true);
       } catch (error) { showAlert(error.message); }
+    }
+
+    async function releaseTable(tableId) {
+      if (window.RMS && window.RMS.confirmAction) {
+        const ok = await window.RMS.confirmAction({
+          title: `Trả Bàn ${tableId}`,
+          message: `Xác nhận trả Bàn ${tableId}? Hệ thống sẽ từ chối nếu bàn còn hóa đơn chưa thanh toán.`,
+          confirmText: 'Trả bàn'
+        });
+        if (!ok) return;
+      } else if (!confirm(`Xác nhận trả Bàn ${tableId}? Bàn còn hóa đơn chưa thanh toán sẽ không thể trả.`)) return;
+      try {
+        const response = await fetch(`/api/admin/tables/${tableId}/release`, {
+          method: 'POST',
+          headers: { [csrfHeaderName]: csrfToken }
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || 'Không thể trả bàn.');
+        if (window.RMS && window.RMS.toast) window.RMS.toast(result.message, 'success');
+        await refreshTables();
+      } catch (error) {
+        if (window.RMS && window.RMS.toast) window.RMS.toast(error.message, 'error');
+        else alert(error.message);
+      }
     }
 
     function renderRequests(requests) {
