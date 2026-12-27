@@ -11,8 +11,9 @@
   <style>
     .public-main {
       max-width: 1280px;
+      width: 100%;
       margin: 0 auto;
-      padding: 36px 28px 60px;
+      padding: 28px 16px 56px;
     }
     .legend {
       display: flex;
@@ -28,17 +29,74 @@
       gap: 6px;
     }
     .legend-square {
-      width: 9px;
-      height: 9px;
+      width: 10px;
+      height: 10px;
       display: inline-block;
+      flex-shrink: 0;
     }
     .legend-square.free { background: var(--success); }
     .legend-square.reserved { background: var(--danger); }
     .legend-square.in-use { background: var(--warning); }
 
+    .floor-summary {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .floor-stat {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--olive);
+      padding: 12px 14px;
+    }
+    .floor-stat.free { border-top-color: var(--success); }
+    .floor-stat.in-use { border-top-color: var(--warning); }
+    .floor-stat.reserved { border-top-color: var(--danger); }
+    .floor-stat-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .floor-stat-val {
+      font-family: var(--font-serif);
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+
+    .floor-zone {
+      margin-bottom: 28px;
+    }
+    .floor-zone-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border-strong);
+    }
+    .floor-zone-title {
+      font-family: var(--font-serif);
+      font-size: clamp(18px, 2.5vw, 22px);
+      font-weight: 600;
+      color: var(--text-main);
+    }
+    .floor-zone-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
     .table-grid {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: 1fr;
       gap: 12px;
       margin-bottom: 18px;
     }
@@ -47,37 +105,42 @@
       border: 1px solid var(--border);
       border-top: 3px solid var(--border-strong);
       border-radius: 2px;
-      padding: 14px 15px;
-      min-height: 178px;
+      padding: 16px;
+      min-height: 186px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
       cursor: pointer;
-      transition: border-color 0.12s ease, background-color 0.12s ease;
+      transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
     }
-    .table-card:hover { background: var(--bg-subtle); border-color: var(--border-strong); }
+    .table-card:hover {
+      background: #FAF8F4;
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
     .table-card.free { border-top-color: var(--success); }
     .table-card.reserved { border-top-color: var(--danger); }
-    .table-card.in-use { border-top-color: var(--warning); background: #FCFDFD; }
+    .table-card.in-use { border-top-color: var(--warning); background: #FCFBF8; }
 
     .table-card-head {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding-bottom: 8px;
+      padding-bottom: 10px;
       border-bottom: 1px solid var(--border);
     }
     .table-name {
-      font-size: 15px;
-      font-weight: 700;
+      font-family: var(--font-serif);
+      font-size: 18px;
+      font-weight: 600;
       color: var(--text-main);
     }
     .table-detail {
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--text-muted);
-      line-height: 1.45;
+      line-height: 1.5;
       flex: 1;
     }
     .table-meta-line {
@@ -87,47 +150,64 @@
     }
     .table-actions {
       display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      padding-top: 8px;
+      flex-direction: column;
+      gap: 7px;
+      padding-top: 10px;
       border-top: 1px solid var(--border);
     }
     .table-actions .btn {
-      flex: 1 1 auto;
-      height: 30px;
-      padding: 0 9px;
+      width: 100%;
+      min-height: 40px;
+      padding: 0 10px;
       font-size: 12px;
     }
     .field {
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      margin-bottom: 12px;
-      font-size: 12.5px;
+      gap: 6px;
+      margin-bottom: 14px;
+      font-size: 11px;
       font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
       color: var(--text-main);
     }
     .field input {
-      height: 36px;
-      padding: 0 10px;
+      min-height: 44px;
+      padding: 0 12px;
       border: 1px solid var(--border-strong);
       border-radius: 0;
       background: var(--bg-surface);
       color: var(--text-main);
+      font-size: 13.5px;
       font-weight: 400;
     }
     .field input:focus {
       outline: none;
       border-color: var(--accent);
     }
-    @media (max-width: 1200px) { .table-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-    @media (max-width: 960px) { .table-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    @media (max-width: 640px) {
-      .public-main { padding: 16px 14px 36px; }
-      .table-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-      .table-card-head { flex-direction: column; align-items: flex-start; }
+    .res-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0;
     }
-    @media (max-width: 400px) { .table-grid { grid-template-columns: 1fr; } }
+    @media (min-width: 480px) {
+      .table-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .res-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    }
+    @media (min-width: 768px) {
+      .public-main { padding: 36px 24px 64px; }
+      .floor-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+      .table-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+      .table-actions .btn { min-height: 36px; }
+    }
+    @media (min-width: 1120px) {
+      .public-main { padding: 40px 28px 72px; }
+      .table-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .table-card:hover { transform: none; }
+    }
   </style>
 </head>
 <body th:attr="data-admin-mode=${showAdmin},data-public-approvals=${showPublicApprovals},data-is-admin=${isAdmin}">
@@ -146,13 +226,13 @@
       <th:block th:unless="${showAdmin}">
         <th:block th:replace="~{fragments/customer-layout :: customer-header('tables')}"></th:block>
         <section class="cust-page-banner">
-          <img src="https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1600&q=82"
-               alt="Sảnh đón khách nhà hàng cao cấp" />
+          <img src="https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1600&q=80"
+               alt="Sơ đồ không gian phòng ăn nhà hàng RestoOS Dining" />
           <div class="cust-page-banner-scrim" aria-hidden="true"></div>
           <div class="cust-page-banner-inner">
-            <div class="cust-eyebrow">Đón tiếp &amp; Giữ chỗ</div>
-            <h1>Đặt bàn &amp; Chọn bàn trực tuyến</h1>
-            <p>Theo dõi tình trạng 10 bàn thời gian thực, mở bàn gọi món ngay hoặc đặt trước theo lịch hẹn riêng của quý khách.</p>
+            <div class="cust-eyebrow">Đón tiếp tại nhà hàng</div>
+            <h1>Chọn bàn của quý khách</h1>
+            <p>Trạng thái 10 bàn được cập nhật trực tiếp từ hệ thống. Quý khách có thể nhận bàn trống hoặc giữ chỗ trước theo khung giờ mong muốn.</p>
           </div>
         </section>
       </th:block>
@@ -223,7 +303,42 @@
           </div>
         </div>
 
-        <section id="tableGrid" class="table-grid" aria-label="Danh sách 10 bàn"></section>
+        <div class="floor-summary" th:unless="${showAdmin}" aria-label="Tổng quan trạng thái bàn">
+          <div class="floor-stat">
+            <div class="floor-stat-label">Tổng số bàn</div>
+            <div class="floor-stat-val" id="pubStatTotal">10</div>
+          </div>
+          <div class="floor-stat free">
+            <div class="floor-stat-label">Bàn trống</div>
+            <div class="floor-stat-val" id="pubStatFree">—</div>
+          </div>
+          <div class="floor-stat in-use">
+            <div class="floor-stat-label">Đang sử dụng</div>
+            <div class="floor-stat-val" id="pubStatInUse">—</div>
+          </div>
+          <div class="floor-stat reserved">
+            <div class="floor-stat-label">Đã đặt trước</div>
+            <div class="floor-stat-val" id="pubStatReserved">—</div>
+          </div>
+        </div>
+
+        <div class="toolbar" th:unless="${showAdmin}">
+          <div class="toolbar-group">
+            <div class="btn-group" role="group" aria-label="Lọc trạng thái bàn">
+              <button type="button" class="btn btn-sm active" data-table-filter="ALL" onclick="setTableFilter('ALL')">Tất cả</button>
+              <button type="button" class="btn btn-sm" data-table-filter="FREE" onclick="setTableFilter('FREE')">Trống</button>
+              <button type="button" class="btn btn-sm" data-table-filter="IN_USE" onclick="setTableFilter('IN_USE')">Đang sử dụng</button>
+              <button type="button" class="btn btn-sm" data-table-filter="RESERVED" onclick="setTableFilter('RESERVED')">Đã đặt</button>
+            </div>
+          </div>
+          <div class="legend" aria-label="Chú giải trạng thái bàn">
+            <span class="legend-item"><i class="legend-square free"></i>Trống</span>
+            <span class="legend-item"><i class="legend-square in-use"></i>Đang sử dụng</span>
+            <span class="legend-item"><i class="legend-square reserved"></i>Đã đặt</span>
+          </div>
+        </div>
+
+        <section id="tableGrid" aria-label="Sơ đồ 10 bàn"></section>
 
         <section class="panel panel-flush" th:if="${showAdmin}">
           <div class="panel-header">
@@ -255,30 +370,16 @@
 
   <!-- Reservation Modal -->
   <div id="reservationModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reservationTitle">
-    <form class="modal-box" style="width:min(520px,100%);" onsubmit="submitReservation(event)">
+    <form class="modal-box" style="width:min(460px,100%);" onsubmit="submitReservation(event)">
       <div class="modal-head">
         <h3 id="reservationTitle">Đặt trước bàn</h3>
         <button type="button" class="btn btn-sm" onclick="closeReservationModal()">Đóng</button>
       </div>
       <div class="modal-body">
-        <p id="reservationTableLabel" style="margin-bottom:14px;color:var(--text-muted);font-size:12.5px;">Bàn tự trở lại trạng thái trống nếu khách không nhận bàn sau giờ hẹn.</p>
-        <label class="field">Tên khách hàng<input id="reservationCustomerName" type="text" maxlength="100" autocomplete="name" placeholder="Nguyễn Văn A" required /></label>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-          <label class="field">Số điện thoại<input id="reservationCustomerPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="09xxxxxxxx" pattern="[0-9+() .-]{9,16}" title="Nhập số điện thoại Việt Nam gồm 10 chữ số" required /></label>
-          <label class="field">Số lượng khách<input id="reservationGuestCount" type="number" min="1" max="12" value="2" /></label>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-          <label class="field">Ngày &amp; giờ hẹn<input id="appointmentAt" type="datetime-local" required /></label>
-          <label class="field">Khu vực mong muốn
-            <select id="reservationArea" style="height:36px;padding:0 10px;border:1px solid var(--border-strong);background:var(--bg-surface);color:var(--text-main);">
-              <option value="Sảnh chính">Sảnh chính</option>
-              <option value="Gần cửa sổ">Gần cửa sổ</option>
-              <option value="Khu vực yên tĩnh">Khu vực yên tĩnh</option>
-            </select>
-          </label>
-        </div>
-        <label class="field">Email liên hệ (tùy chọn)<input id="reservationCustomerEmail" type="email" autocomplete="email" placeholder="khachhang@email.com" /></label>
-        <label class="field">Yêu cầu đặc biệt (tùy chọn)<input id="reservationNote" type="text" maxlength="200" placeholder="Ví dụ: Ghế trẻ em, bàn sinh nhật, gần bếp mở..." /></label>
+        <p id="reservationTableLabel" style="margin-bottom:14px;color:var(--text-muted);font-size:12.5px;line-height:1.5;">Bàn tự trở lại trạng thái trống nếu khách không nhận bàn trong 10 giây sau giờ hẹn.</p>
+        <label class="field">Tên khách hàng<input id="reservationCustomerName" type="text" maxlength="100" autocomplete="name" placeholder="Nhập họ và tên" required /></label>
+        <label class="field">Số điện thoại<input id="reservationCustomerPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="09xxxxxxxx" pattern="[0-9+() .-]{9,16}" title="Nhập số điện thoại Việt Nam gồm 10 chữ số" required /></label>
+        <label class="field">Ngày và giờ hẹn<input id="appointmentAt" type="datetime-local" required /></label>
       </div>
       <div class="modal-foot">
         <button class="btn" type="button" onclick="closeReservationModal()">Đóng</button>
@@ -410,7 +511,7 @@
       return `<article class="table-card ${meta.css}" onclick="onTableCardClick(${table.id})">
         <div>
           <div class="table-card-head">
-            <span class="table-name tabular">Bàn ${table.id}</span>
+            <span class="table-name tabular">Bàn ${String(table.id).padStart(2, '0')}</span>
             <span class="badge ${meta.badge}">${meta.label}</span>
           </div>
           <div class="table-detail" style="margin-top:8px;">${detail}</div>
@@ -420,17 +521,44 @@
     }
 
     function renderTableGrid() {
-      const grid = document.getElementById('tableGrid');
+      const container = document.getElementById('tableGrid');
       const filtered = lastTables.filter(table => {
         if (currentFilter === 'ALL') return true;
         if (currentFilter === 'UNLOCK') return !!table.unlockRequestPending;
         return table.status === currentFilter;
       });
       if (filtered.length === 0) {
-        grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">Không có bàn nào phù hợp với bộ lọc hiện tại.</div>';
+        container.innerHTML = '<div class="empty-state">Không có bàn nào phù hợp với bộ lọc hiện tại.</div>';
         return;
       }
-      grid.innerHTML = filtered.map(renderTable).join('');
+      if (adminMode) {
+        container.innerHTML = `<div class="table-grid">${filtered.map(renderTable).join('')}</div>`;
+        return;
+      }
+      const mainHall = filtered.filter(t => t.id <= 5);
+      const quietZone = filtered.filter(t => t.id > 5);
+      const sections = [];
+      if (mainHall.length) {
+        sections.push(`
+          <div class="floor-zone">
+            <div class="floor-zone-head">
+              <h2 class="floor-zone-title">Khu vực sảnh chính</h2>
+              <span class="floor-zone-sub">Bàn 01 – 05 · Không gian đón khách trung tâm</span>
+            </div>
+            <div class="table-grid">${mainHall.map(renderTable).join('')}</div>
+          </div>`);
+      }
+      if (quietZone.length) {
+        sections.push(`
+          <div class="floor-zone">
+            <div class="floor-zone-head">
+              <h2 class="floor-zone-title">Khu vực cửa sổ &amp; yên tĩnh</h2>
+              <span class="floor-zone-sub">Bàn 06 – 10 · Không gian riêng tư, ánh sáng dịu</span>
+            </div>
+            <div class="table-grid">${quietZone.map(renderTable).join('')}</div>
+          </div>`);
+      }
+      container.innerHTML = sections.join('');
     }
 
     function onTableCardClick(tableId) {
@@ -661,6 +789,15 @@
           document.getElementById('statTablesInUse').textContent = String(lastTables.filter(t => t.status === 'IN_USE').length);
           document.getElementById('statTablesReserved').textContent = String(lastTables.filter(t => t.status === 'RESERVED').length);
           document.getElementById('statUnlockPendingSub').textContent = `${requests.length} yêu cầu trả bàn chờ duyệt`;
+        } else {
+          const totalEl = document.getElementById('pubStatTotal');
+          const freeEl = document.getElementById('pubStatFree');
+          const inUseEl = document.getElementById('pubStatInUse');
+          const reservedEl = document.getElementById('pubStatReserved');
+          if (totalEl) totalEl.textContent = String(lastTables.length);
+          if (freeEl) freeEl.textContent = String(lastTables.filter(t => t.status === 'FREE').length);
+          if (inUseEl) inUseEl.textContent = String(lastTables.filter(t => t.status === 'IN_USE').length);
+          if (reservedEl) reservedEl.textContent = String(lastTables.filter(t => t.status === 'RESERVED').length);
         }
       } catch (error) {
         showAlert('Không kết nối được với máy chủ quản lý bàn.');
