@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="_csrf" th:content="${_csrf.token}" />
   <meta name="_csrf_header" th:content="${_csrf.headerName}" />
-  <title>Dashboard — RestoOS Enterprise</title>
+  <title>Dashboard — RestoOS</title>
   <th:block th:replace="~{fragments/layout :: head-assets}"></th:block>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
@@ -18,18 +18,27 @@
       <th:block th:replace="~{fragments/layout :: topbar('Tổng quan', 'Dashboard')}"></th:block>
 
       <main class="page-content">
-        <div class="view-header">
-          <div>
-            <h1 class="view-title">Tổng quan vận hành nhà hàng</h1>
-            <p class="view-desc">Dữ liệu thực thời từ cơ sở dữ liệu: doanh thu, đơn hàng, trạng thái bàn, giao dịch và điều phối bếp.</p>
+        <!-- Editorial Fine Dining Hero -->
+        <section class="hero-banner">
+          <img class="hero-banner-img"
+               src="https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1600&q=80"
+               alt="Không gian nhà hàng cao cấp"
+               onerror="this.style.display='none'" />
+          <div class="hero-banner-scrim" aria-hidden="true"></div>
+          <div class="hero-banner-content">
+            <div>
+              <div class="hero-eyebrow">Tổng quan vận hành trực tuyến</div>
+              <h1 class="hero-title">Điều hành nhà hàng &amp; gian bếp mở</h1>
+              <p class="hero-desc">Theo dõi thời gian thực doanh thu xác thực, lưu lượng bàn phục vụ, đơn hàng và năng suất chế biến của đội ngũ đầu bếp.</p>
+            </div>
+            <div class="hero-actions">
+              <button type="button" class="btn btn-hero" id="dashRefreshBtn">Làm mới dữ liệu</button>
+              <a th:href="@{/admin/tables}" class="btn btn-hero" data-admin-only th:classappend="${!isAdmin} ? ' hidden' : ''">Quản lý bàn</a>
+              <a th:href="@{/admin/orders}" class="btn btn-hero-primary" data-admin-only th:classappend="${!isAdmin} ? ' hidden' : ''">Điều phối đơn hàng</a>
+              <button type="button" class="btn btn-hero" id="dashStartSimBtn">Bắt đầu mô phỏng bếp</button>
+            </div>
           </div>
-          <div class="view-actions">
-            <button type="button" class="btn" id="dashRefreshBtn">Làm mới dữ liệu</button>
-            <a th:href="@{/admin/tables}" class="btn" data-admin-only th:classappend="${!isAdmin} ? ' hidden' : ''">Quản lý bàn</a>
-            <a th:href="@{/admin/orders}" class="btn btn-primary" data-admin-only th:classappend="${!isAdmin} ? ' hidden' : ''">Điều phối đơn hàng</a>
-            <button type="button" class="btn btn-subtle" id="dashStartSimBtn">Bắt đầu mô phỏng bếp</button>
-          </div>
-        </div>
+        </section>
 
         <div id="dashErrorBanner" class="alert alert-danger hidden" role="alert">
           <span id="dashErrorText">Không thể tải dữ liệu Dashboard từ máy chủ.</span>
@@ -38,7 +47,7 @@
 
         <!-- Financial & Operational KPIs (Admin sees full financial + operational metrics) -->
         <div class="grid-4" data-admin-only th:classappend="${!isAdmin} ? ' hidden' : ''">
-          <div class="kpi-card tone-success">
+          <div class="kpi-card tone-gold">
             <div class="kpi-label">Tổng doanh thu</div>
             <div class="kpi-value" id="kpiTotalRevenue">—</div>
             <div class="kpi-sub">
@@ -55,7 +64,7 @@
             <div class="kpi-value" id="kpiSuccessTx">—</div>
             <div class="kpi-sub">
               <span id="kpiPendingFailedTxSub">0 đang chờ · 0 thất bại</span> ·
-              <a th:href="@{/admin/payments}" class="kpi-link">Xem</a>
+              <a th:href="@{/admin/payments}" class="kpi-link">Xem chi tiết</a>
             </div>
           </div>
           <div class="kpi-card tone-neutral">
@@ -77,7 +86,7 @@
             <div class="kpi-value" id="kpiProcessingOrders">0</div>
             <div class="kpi-sub" id="kpiProcessingBreakdownSub">0 chờ nấu · 0 đang nấu</div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card tone-gold">
             <div class="kpi-label">Bàn đang sử dụng</div>
             <div class="kpi-value" id="kpiTablesInUse">0</div>
             <div class="kpi-sub" id="kpiTablesReservedSub">0 bàn đã đặt trước</div>
@@ -90,19 +99,20 @@
         </div>
 
         <!-- Kitchen Live Strip -->
-        <div class="panel" style="margin-bottom:16px;">
-          <div class="panel-header" style="margin-bottom:10px;">
+        <div class="panel" style="margin-bottom:18px;">
+          <div class="panel-header" style="margin-bottom:12px;">
             <div>
               <div class="panel-title">Tiến độ bếp trực tiếp</div>
               <div class="panel-subtitle" id="kitchenStatusSubtitle">Trạng thái: Chưa bắt đầu</div>
             </div>
-            <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:12px;" class="tabular">
+            <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:12px;" class="tabular">
               <span>Tổng: <strong id="kTotal">0</strong></span>
               <span style="color:var(--success);">Hoàn thành: <strong id="kDone">0</strong></span>
               <span style="color:var(--warning);">Đang nấu: <strong id="kCooking">0</strong></span>
               <span style="color:var(--text-muted);">Đang chờ: <strong id="kWaiting">0</strong></span>
               <span style="color:var(--text-muted);">Thời gian: <strong id="kElapsed">0.0s</strong></span>
               <a th:href="@{/queue.html}" class="btn btn-sm">Mở hàng đợi</a>
+              <a th:href="@{/logs.html}" class="btn btn-sm">Nhật ký hoạt động</a>
             </div>
           </div>
           <div class="progress-track">
@@ -166,6 +176,67 @@
             <div class="chart-canvas-wrap">
               <canvas id="chefOutputChart"></canvas>
             </div>
+          </div>
+        </div>
+
+        <!-- Signature Dishes Showcase (Real Photography) -->
+        <div class="panel" style="margin-bottom:18px;">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Món ăn đặc trưng của nhà hàng</div>
+              <div class="panel-subtitle">Hình ảnh thực tế các món nổi bật trong thực đơn phục vụ</div>
+            </div>
+            <a th:href="@{/dishes.html}" class="btn btn-sm">Xem thực đơn</a>
+          </div>
+          <div class="gallery-grid" id="signatureGallery">
+            <article class="gallery-card">
+              <div class="gallery-img-wrap">
+                <img class="gallery-img" src="https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=600&q=80" alt="Phở Bò Tái Lăn" onerror="this.style.visibility='hidden'" />
+              </div>
+              <div class="gallery-body">
+                <div>
+                  <div class="gallery-name">Phở Bò Tái Lăn</div>
+                  <div class="gallery-meta">Phở · Bún · Mì</div>
+                </div>
+                <div class="gallery-price">55.000 ₫</div>
+              </div>
+            </article>
+            <article class="gallery-card">
+              <div class="gallery-img-wrap">
+                <img class="gallery-img" src="https://images.unsplash.com/photo-1529042410759-befb1204b468?auto=format&fit=crop&w=600&q=80" alt="Bún Chả Hà Nội" onerror="this.style.visibility='hidden'" />
+              </div>
+              <div class="gallery-body">
+                <div>
+                  <div class="gallery-name">Bún Chả Hà Nội</div>
+                  <div class="gallery-meta">Đặc sản</div>
+                </div>
+                <div class="gallery-price">50.000 ₫</div>
+              </div>
+            </article>
+            <article class="gallery-card">
+              <div class="gallery-img-wrap">
+                <img class="gallery-img" src="https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=600&q=80" alt="Cá Kho Tộ" onerror="this.style.visibility='hidden'" />
+              </div>
+              <div class="gallery-body">
+                <div>
+                  <div class="gallery-name">Cá Kho Tộ</div>
+                  <div class="gallery-meta">Món chính</div>
+                </div>
+                <div class="gallery-price">85.000 ₫</div>
+              </div>
+            </article>
+            <article class="gallery-card">
+              <div class="gallery-img-wrap">
+                <img class="gallery-img" src="https://images.unsplash.com/photo-1455619452474-d2be8b1e70cd?auto=format&fit=crop&w=600&q=80" alt="Lẩu Thái Hải Sản" onerror="this.style.visibility='hidden'" />
+              </div>
+              <div class="gallery-body">
+                <div>
+                  <div class="gallery-name">Lẩu Thái Hải Sản</div>
+                  <div class="gallery-meta">Lẩu dùng chung</div>
+                </div>
+                <div class="gallery-price">289.000 ₫</div>
+              </div>
+            </article>
           </div>
         </div>
 
@@ -286,14 +357,19 @@
     const { apiFetch, escapeHtml, formatVND, formatDateTime, showToast, confirmAction, setTopbarKitchenStatus, refreshNotifications } = window.RMS;
 
     const COLORS = {
-      accent: '#315B75',
-      success: '#27845B',
-      warning: '#C28A32',
-      danger: '#C34D4D',
-      muted: '#78838D',
-      border: '#E2E6E9',
-      text: '#263238'
+      primary: '#263B32',
+      olive: '#6B765F',
+      gold: '#B18A56',
+      success: '#438263',
+      warning: '#C18B45',
+      danger: '#B94C43',
+      muted: '#77786F',
+      border: '#E7E2D9',
+      text: '#292B27'
     };
+
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const chartAnimDuration = reducedMotion ? 0 : 280;
 
     Chart.defaults.font.family = "'Be Vietnam Pro', 'Inter', system-ui, sans-serif";
     Chart.defaults.color = COLORS.muted;
@@ -304,14 +380,17 @@
     const revenueCanvas = document.getElementById('revenueChart');
     const revenueChart = revenueCanvas ? new Chart(revenueCanvas.getContext('2d'), {
       type: 'bar',
-      data: { labels: [], datasets: [{ label: 'Doanh thu (₫)', data: [], backgroundColor: COLORS.accent, borderRadius: 0, maxBarThickness: 28 }] },
+      data: { labels: [], datasets: [{ label: 'Doanh thu (₫)', data: [], backgroundColor: COLORS.primary, borderRadius: 0, maxBarThickness: 28 }] },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        animation: { duration: 180 },
+        animation: { duration: chartAnimDuration },
         plugins: {
           legend: { display: false },
           tooltip: {
+            backgroundColor: '#263B32',
+            titleFont: { weight: '600' },
+            cornerRadius: 0,
             callbacks: {
               label: (ctx) => 'Doanh thu: ' + formatVND(ctx.raw)
             }
@@ -338,7 +417,7 @@
         labels: ['Hoàn thành', 'Đang nấu', 'Chờ xử lý', 'Đã hủy'],
         datasets: [{
           data: [0, 0, 0, 0],
-          backgroundColor: [COLORS.success, COLORS.warning, COLORS.accent, COLORS.danger],
+          backgroundColor: [COLORS.success, COLORS.warning, COLORS.primary, COLORS.danger],
           borderWidth: 2,
           borderColor: '#FFFFFF'
         }]
@@ -346,12 +425,13 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        cutout: '58%',
-        animation: { duration: 180 },
+        cutout: '60%',
+        animation: { duration: chartAnimDuration },
         plugins: {
+          tooltip: { backgroundColor: '#263B32', cornerRadius: 0 },
           legend: {
             position: 'bottom',
-            labels: { color: COLORS.text, font: { size: 11.5 }, boxWidth: 10, padding: 12 }
+            labels: { color: COLORS.text, font: { size: 11.5 }, boxWidth: 10, padding: 14 }
           }
         }
       }
@@ -364,20 +444,22 @@
         datasets: [{
           label: 'Số đơn hàng',
           data: [],
-          borderColor: COLORS.accent,
-          backgroundColor: 'rgba(49, 91, 117, 0.08)',
+          borderColor: COLORS.gold,
+          backgroundColor: 'rgba(177, 138, 86, 0.12)',
           borderWidth: 2,
-          pointRadius: 2.5,
-          pointBackgroundColor: COLORS.accent,
-          tension: 0,
+          pointRadius: 3,
+          pointBackgroundColor: COLORS.primary,
+          pointBorderColor: '#FFFFFF',
+          pointBorderWidth: 1,
+          tension: 0.15,
           fill: true
         }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        animation: { duration: 180 },
-        plugins: { legend: { display: false } },
+        animation: { duration: chartAnimDuration },
+        plugins: { legend: { display: false }, tooltip: { backgroundColor: '#263B32', cornerRadius: 0 } },
         scales: {
           x: { grid: { display: false }, ticks: { color: COLORS.muted, font: { size: 11 } } },
           y: { beginAtZero: true, grid: { color: COLORS.border }, ticks: { precision: 0, color: COLORS.muted, font: { size: 11 } } }
@@ -387,12 +469,12 @@
 
     const chefOutputChart = new Chart(document.getElementById('chefOutputChart').getContext('2d'), {
       type: 'bar',
-      data: { labels: [], datasets: [{ label: 'Số món hoàn thành', data: [], backgroundColor: COLORS.success, borderRadius: 0, maxBarThickness: 28 }] },
+      data: { labels: [], datasets: [{ label: 'Số món hoàn thành', data: [], backgroundColor: COLORS.olive, borderRadius: 0, maxBarThickness: 28 }] },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        animation: { duration: 180 },
-        plugins: { legend: { display: false } },
+        animation: { duration: chartAnimDuration },
+        plugins: { legend: { display: false }, tooltip: { backgroundColor: '#263B32', cornerRadius: 0 } },
         scales: {
           x: { grid: { display: false }, ticks: { color: COLORS.muted, font: { size: 11 } } },
           y: { beginAtZero: true, grid: { color: COLORS.border }, ticks: { precision: 0, color: COLORS.muted, font: { size: 11 } } }
@@ -450,6 +532,8 @@
     async function startKitchenSim() {
       const btn = document.getElementById('dashStartSimBtn');
       btn.disabled = true;
+      const prevText = btn.textContent;
+      btn.textContent = 'Đang khởi chạy...';
       try {
         await apiFetch('/api/start?chefs=3', { method: 'POST' });
         showToast('Đã khởi chạy phiên mô phỏng bếp (3 đầu bếp).', 'success');
@@ -457,6 +541,7 @@
       } catch (err) {
         showToast(err.message || 'Không thể bắt đầu mô phỏng bếp.', 'danger');
       } finally {
+        btn.textContent = prevText;
         btn.disabled = false;
       }
     }
@@ -468,7 +553,6 @@
 
       setTopbarKitchenStatus(kitchen);
 
-      // Core operational KPIs
       document.getElementById('kpiTotalOrders').textContent = String(kpis.totalOrders || 0);
       document.getElementById('kpiCompletedPaidOrdersSub').textContent =
         `${kpis.completedOrders || 0} hoàn thành · ${kpis.paidOrders || 0} đã thanh toán`;
@@ -480,7 +564,6 @@
       document.getElementById('kpiTablesFree').textContent = String(kpis.tablesFree || 0);
       document.getElementById('kpiTablesTotalSub').textContent = `Trên tổng số ${kpis.tablesTotal || 10} bàn`;
 
-      // Kitchen progress strip
       const kTotal = Number(kitchen.dishesTotal) || 0;
       const kDone = Number(kitchen.dishesDone) || 0;
       const kCooking = Number(kitchen.dishesCooking) || 0;
@@ -501,7 +584,6 @@
       bar.className = 'progress-bar' + (kTotal > 0 && kDone === kTotal && !kitchen.isRunning ? ' success' : kitchen.isRunning ? ' warning' : '');
       document.getElementById('dashStartSimBtn').disabled = !!kitchen.isRunning;
 
-      // Charts
       const dist = data.orderStatusDistribution || {};
       orderStatusChart.data.datasets[0].data = [
         Number(dist.done) || 0,
@@ -521,7 +603,6 @@
       chefOutputChart.data.datasets[0].data = chefStats.map(c => Number(c.dishesCooked) || 0);
       chefOutputChart.update();
 
-      // Recent orders table
       const orders = Array.isArray(data.recentOrders) ? data.recentOrders : [];
       const ordersBody = document.getElementById('recentOrdersBody');
       if (orders.length === 0) {
@@ -534,12 +615,11 @@
             <td>${escapeHtml(o.name)}</td>
             <td class="text-right tabular">${escapeHtml(o.quantity)}</td>
             <td class="text-right tabular" style="font-weight:600;">${escapeHtml(formatVND(o.amountVnd))}</td>
-            <td>${orderStatusBadge(o.status)}${o.paid ? ' <span class="badge badge-accent">Đã TT</span>' : ''}</td>
+            <td>${orderStatusBadge(o.status)}${o.paid ? ' <span class="badge badge-gold">Đã TT</span>' : ''}</td>
           </tr>
         `).join('');
       }
 
-      // Admin-only financial KPIs & tables
       if (data.isAdmin) {
         document.getElementById('kpiTotalRevenue').textContent = formatVND(kpis.totalRevenueVnd || 0);
         document.getElementById('kpiMonthlyRevenueSub').textContent = `Tháng này: ${formatVND(kpis.monthlyRevenueVnd || 0)}`;
