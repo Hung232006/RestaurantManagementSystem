@@ -13,6 +13,7 @@ import java.util.Map;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -44,6 +45,23 @@ class KitchenApiControllerTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.state").value("PREPARING"))
             .andExpect(jsonPath("$.chefCount").value(3));
+    }
+
+    @Test
+    void includesQueuedCustomerOrdersAndReportsKitchenBusy() throws Exception {
+        when(kitchenService.getStatus()).thenReturn(Map.of(
+                "state", "PREPARING", "isRunning", false, "chefCount", 3));
+        when(customerOrderService.getKitchenItems()).thenReturn(List.of(Map.of(
+                "id", "42", "name", "Phở bò", "status", "WAITING", "chefName", "Đầu bếp 1")));
+
+        mockMvc.perform(get("/api/status"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.isRunning").value(true))
+                .andExpect(jsonPath("$.dishes.length()").value(1))
+                .andExpect(jsonPath("$.dishes[0].id").value("42"))
+                .andExpect(jsonPath("$.dishes[0].status").value("WAITING"));
+
+        verify(customerOrderService, times(1)).getKitchenItems();
     }
 
     @Test

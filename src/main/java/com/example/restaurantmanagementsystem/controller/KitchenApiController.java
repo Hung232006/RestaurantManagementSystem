@@ -44,6 +44,8 @@ public class KitchenApiController {
     @GetMapping("/api/status")
     public Map<String, Object> status() {
         Map<String, Object> status = new LinkedHashMap<>(kitchenService.getStatus());
+        List<Map<String, Object>> customerKitchenItems = customerOrderService == null
+                ? List.of() : customerOrderService.getKitchenItems();
         List<Map<String, Object>> dishes = new ArrayList<>();
         Object simulationDishes = status.get("dishes");
         if (simulationDishes instanceof List<?> list) {
@@ -52,7 +54,7 @@ public class KitchenApiController {
                 dishes.add(dish);
             }
         }
-        if (customerOrderService != null) dishes.addAll(customerOrderService.getKitchenItems());
+        dishes.addAll(customerKitchenItems);
         status.put("dishes", dishes);
         Map<String, Map<String, Object>> mergedChefs = new LinkedHashMap<>();
         Object simulationChefStats = status.get("chefStats");
@@ -97,8 +99,11 @@ public class KitchenApiController {
         }
         status.put("logs", logs);
         status.put("isRunning", Boolean.TRUE.equals(status.get("isRunning"))
-                || customerOrderService != null && customerOrderService.getKitchenItems().stream()
-                        .anyMatch(item -> "COOKING".equals(item.get("status"))));
+                || customerKitchenItems.stream().anyMatch(item -> {
+                    Object itemStatus = item.get("status");
+                    return "WAITING".equals(itemStatus) || "QUEUED".equals(itemStatus)
+                            || "COOKING".equals(itemStatus);
+                }));
         return status;
     }
 
