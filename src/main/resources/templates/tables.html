@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="_csrf" th:content="${_csrf.token}" />
   <meta name="_csrf_header" th:content="${_csrf.headerName}" />
-  <title th:text="${showAdmin ? 'Quản lý bàn — RestoOS Enterprise' : 'Đặt bàn &amp; Chọn bàn — RestoOS Dining'}">Quản lý bàn — RestoOS</title>
+  <title th:text="${showAdmin ? 'Quản lý bàn — An Yên Dining' : 'Chọn bàn — An Yên Dining'}">Quản lý bàn — An Yên Dining</title>
   <th:block th:replace="~{fragments/layout :: head-assets}"></th:block>
   <link rel="stylesheet" th:unless="${showAdmin}" th:href="@{/css/customer.css}" />
   <style>
@@ -227,7 +227,7 @@
         <th:block th:replace="~{fragments/customer-layout :: customer-header('tables')}"></th:block>
         <section class="cust-page-banner">
           <img src="https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1600&q=80"
-               alt="Sơ đồ không gian phòng ăn nhà hàng RestoOS Dining" />
+               alt="Sơ đồ không gian phòng ăn nhà hàng An Yên Dining" />
           <div class="cust-page-banner-scrim" aria-hidden="true"></div>
           <div class="cust-page-banner-inner">
             <div class="cust-eyebrow">Đón tiếp tại nhà hàng</div>

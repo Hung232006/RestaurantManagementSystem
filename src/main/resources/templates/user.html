@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="_csrf" th:content="${_csrf.token}" />
     <meta name="_csrf_header" th:content="${_csrf.headerName}" />
-    <title th:text="${showAdmin ? 'Điều phối đơn hàng — RestoOS Enterprise' : 'Gọi món tại bàn — RestoOS Dining'}">RestoOS Kitchen &amp; Ordering</title>
+    <title th:text="${showAdmin ? 'Điều phối đơn hàng — An Yên Dining' : 'Gọi món tại bàn — An Yên Dining'}">An Yên Dining — Gọi món tại bàn</title>
     <th:block th:replace="~{fragments/layout :: head-assets}"></th:block>
     <link rel="stylesheet" th:unless="${showAdmin}" th:href="@{/css/customer.css}" />
     <style>
@@ -42,6 +42,11 @@
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body {
+          max-width: 100%;
+          overflow-x: clip;
+        }
 
         body {
           font-family: var(--font-sans);
@@ -80,6 +85,7 @@
         .admin-main-wrap .stat-value { font-size: 22px; font-variant-numeric: tabular-nums; }
 
         .header-inner {
+          width: 100%;
           max-width: 1360px;
           margin: 0 auto;
           padding: 0 24px;
@@ -147,7 +153,13 @@
           border-color: var(--info-border);
         }
 
-        .main-container { max-width: 1360px; margin: 0 auto; padding: 24px; }
+        .main-container {
+          width: 100%;
+          max-width: 1360px;
+          margin: 0 auto;
+          padding: 24px;
+          min-width: 0;
+        }
 
         .page-header {
           display: flex;
@@ -163,10 +175,10 @@
         .page-title { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
         .page-subtitle { font-size: 14px; color: var(--text-secondary); margin-top: 4px; }
 
-        .menu-discovery { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
-        .menu-search { display: flex; align-items: center; gap: 9px; min-height: 42px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); color: var(--text-secondary); }
-        .menu-search input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--text-primary); font: inherit; }
-        .menu-filter-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+        .menu-discovery { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; min-width: 0; max-width: 100%; }
+        .menu-search { display: flex; align-items: center; gap: 9px; min-height: 42px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); color: var(--text-secondary); width: 100%; }
+        .menu-search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text-primary); font: inherit; }
+        .menu-filter-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; max-width: 100%; -webkit-overflow-scrolling: touch; }
         .menu-filter { min-height: 32px; padding: 5px 11px; border: 1px solid var(--border); border-radius: 0; background: var(--surface); color: var(--text-secondary); white-space: nowrap; font: inherit; font-size: 12.5px; cursor: pointer; }
         .menu-filter.active { border-color: var(--primary); background: var(--info-bg); color: var(--primary); font-weight: 600; }
         .dish-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
@@ -240,15 +252,23 @@
 
         .customer-grid {
           display: grid;
-          grid-template-columns: 1fr 410px;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
           gap: 24px;
           align-items: start;
+          width: 100%;
+          min-width: 0;
+        }
+        .customer-grid > * {
+          min-width: 0;
+          max-width: 100%;
         }
 
         .menu-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+          grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
           gap: 16px;
+          width: 100%;
+          min-width: 0;
         }
 
         .dish-card {
@@ -580,12 +600,12 @@
         }
 
         @media (max-width: 640px) {
-          .header-inner { padding: 0 12px; }
+          .header-inner { padding: 0 16px; }
           .main-container { padding: 16px; }
+          .menu-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
           .customer-header-actions { width: 100%; justify-content: flex-start !important; }
           .customer-header-actions .btn { flex: 1 1 100%; }
           .stats-grid { grid-template-columns: 1fr; }
-          .brand span { display: none; }
           .modal-backdrop { padding: 12px; }
           .modal { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); }
           .modal-header, .modal-body { padding: 16px; }
@@ -608,14 +628,9 @@
     <header class="app-header" th:unless="${showAdmin}">
         <div class="header-inner">
             <a href="/" class="brand" style="text-decoration:none;">
-                <div class="brand-mark" aria-hidden="true">RM</div>
-                <span>RestoOS Dining</span>
+                <div class="brand-mark" aria-hidden="true">AY</div>
+                <span>An Yên Dining</span>
             </a>
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <a href="/menu" style="color:#E2E6E1;text-decoration:none;font-size:11.5px;letter-spacing:0.06em;text-transform:uppercase;padding:7px 12px;border:1px solid rgba(255,255,255,0.22);">Thực đơn</a>
-                <a href="/checkout" style="color:#DFC7A0;text-decoration:none;font-size:11.5px;letter-spacing:0.06em;text-transform:uppercase;padding:7px 12px;border:1px solid rgba(177,138,86,0.5);">Thanh toán</a>
-                <a href="/tables" style="color:#E2E6E1;text-decoration:none;font-size:11.5px;letter-spacing:0.06em;text-transform:uppercase;padding:7px 12px;border:1px solid rgba(255,255,255,0.22);">Chọn bàn</a>
-            </div>
         </div>
     </header>
 

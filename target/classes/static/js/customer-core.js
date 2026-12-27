@@ -245,7 +245,7 @@
                 </span>
               </div>
               <p style="font-size:13px;line-height:1.65;color:var(--text-muted);margin-bottom:14px;">
-                ${escapeHtml(dish.description || 'Món ăn được chế biến tươi mới mỗi ngày từ nguyên liệu chọn lọc tại bếp RestoOS.')}
+                ${escapeHtml(dish.description || 'Món ăn được chế biến tươi mới mỗi ngày từ nguyên liệu chọn lọc tại bếp An Yên Dining.')}
               </p>
               ${dish.ingredients ? `
                 <div style="padding:10px 12px;background:var(--bg-main);border:1px solid var(--border);margin-bottom:14px;">
