@@ -54,16 +54,35 @@ public class KitchenApiController {
         }
         if (customerOrderService != null) dishes.addAll(customerOrderService.getKitchenItems());
         status.put("dishes", dishes);
-        List<Map<String, Object>> chefStats = new ArrayList<>();
+        Map<String, Map<String, Object>> mergedChefs = new LinkedHashMap<>();
         Object simulationChefStats = status.get("chefStats");
         if (simulationChefStats instanceof List<?> list) {
             for (Object item : list) if (item instanceof Map<?, ?> map) {
                 @SuppressWarnings("unchecked") Map<String, Object> chef = (Map<String, Object>) map;
-                chefStats.add(chef);
+                String name = String.valueOf(chef.getOrDefault("chefName", "")).trim();
+                if (!name.isEmpty()) mergedChefs.put(name, new LinkedHashMap<>(chef));
             }
         }
-        if (customerOrderService != null) chefStats.addAll(customerOrderService.getKitchenChefStats());
-        status.put("chefStats", chefStats);
+        if (customerOrderService != null) {
+            for (Map<String, Object> realChef : customerOrderService.getKitchenChefStats()) {
+                String name = String.valueOf(realChef.getOrDefault("chefName", "")).trim();
+                if (name.isEmpty()) continue;
+                Map<String, Object> existing = mergedChefs.get(name);
+                if (existing == null) {
+                    mergedChefs.put(name, new LinkedHashMap<>(realChef));
+                } else {
+                    int cooked = toInt(existing.get("dishesCooked")) + toInt(realChef.get("dishesCooked"));
+                    int totalSec = toInt(existing.get("totalCookTimeSeconds")) + toInt(realChef.get("totalCookTimeSeconds"));
+                    existing.put("dishesCooked", cooked);
+                    existing.put("totalCookTimeSeconds", totalSec);
+                    String current = String.valueOf(realChef.getOrDefault("currentDish", "—"));
+                    if (!current.isBlank() && !"—".equals(current)) {
+                        existing.put("currentDish", current);
+                    }
+                }
+            }
+        }
+        status.put("chefStats", new ArrayList<>(mergedChefs.values()));
         List<Map<String, Object>> logs = new ArrayList<>();
         if (customerOrderService != null) logs.addAll(customerOrderService.getKitchenLogs());
         Object simulationLogs = status.get("logs");
@@ -170,9 +189,27 @@ public class KitchenApiController {
     @PostMapping("/api/compare")
     public ResponseEntity<?> compare() {
         try {
-            return ResponseEntity.ok(Map.of("benchmarkHistory", kitchenService.compareChefCounts()));
+            List<String> results = kitchenService.compareChefCounts();
+            boolean allZero = results != null && !results.isEmpty()
+                    && results.stream().allMatch(s -> s != null && s.contains("0.0 giây"));
+            if (allZero && customerOrderService != null) {
+                List<String> realEstimate = customerOrderService.estimateChefComparison();
+                if (realEstimate != null && !realEstimate.isEmpty()) {
+                    results = realEstimate;
+                }
+            }
+            return ResponseEntity.ok(Map.of("benchmarkHistory", results == null ? List.of() : results));
         } catch (IllegalStateException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    private int toInt(Object value) {
+        if (value instanceof Number n) return n.intValue();
+        try {
+            return value == null ? 0 : Integer.parseInt(String.valueOf(value).trim());
+        } catch (NumberFormatException ignored) {
+            return 0;
         }
     }
 }

@@ -279,15 +279,64 @@ public class CustomerOrderService {
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> getKitchenChefStats() {
-        Map<String, List<CustomerOrderItemEntity>> grouped = orderItems.findKitchenActiveItems().stream()
-                .filter(item -> "COOKING".equals(item.getStatus()) && item.getChefName() != null)
-                .collect(Collectors.groupingBy(CustomerOrderItemEntity::getChefName, LinkedHashMap::new, Collectors.toList()));
-        return grouped.entrySet().stream().map(entry -> Map.<String, Object>of(
-                "chefName", entry.getKey(),
-                "currentDish", entry.getValue().get(0).getName(),
-                "dishesCooked", 0,
-                "totalCookTimeSeconds", 0
-        )).toList();
+        Map<String, int[]> countsAndSeconds = new LinkedHashMap<>();
+        Map<String, String> currentDishByChef = new LinkedHashMap<>();
+
+        for (CustomerOrderItemEntity item : orderItems.findKitchenCompletedItems()) {
+            String chef = item.getChefName();
+            if (chef == null || chef.isBlank()) continue;
+            int[] stats = countsAndSeconds.computeIfAbsent(chef, k -> new int[]{0, 0});
+            stats[0] += 1;
+            stats[1] += Math.max(0, item.getCookSeconds());
+        }
+
+        for (CustomerOrderItemEntity item : orderItems.findKitchenActiveItems()) {
+            if ("COOKING".equals(item.getStatus()) && item.getChefName() != null && !item.getChefName().isBlank()) {
+                String chef = item.getChefName();
+                countsAndSeconds.computeIfAbsent(chef, k -> new int[]{0, 0});
+                currentDishByChef.putIfAbsent(chef, item.getName());
+            }
+        }
+
+        return countsAndSeconds.entrySet().stream()
+                .map(entry -> {
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    row.put("chefName", entry.getKey());
+                    row.put("currentDish", currentDishByChef.getOrDefault(entry.getKey(), "—"));
+                    row.put("dishesCooked", entry.getValue()[0]);
+                    row.put("totalCookTimeSeconds", entry.getValue()[1]);
+                    return row;
+                })
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> estimateChefComparison() {
+        List<CustomerOrderItemEntity> items = orderItems.findAllByOrderByIdAsc().stream()
+                .filter(item -> !"CANCELLED".equals(item.getStatus()))
+                .toList();
+        if (items.isEmpty()) return List.of();
+
+        List<String> results = new ArrayList<>();
+        for (int cooks : List.of(1, 3, 5)) {
+            double[] workload = new double[cooks];
+            for (CustomerOrderItemEntity item : items) {
+                int leastBusy = 0;
+                for (int i = 1; i < workload.length; i++) {
+                    if (workload[i] < workload[leastBusy]) leastBusy = i;
+                }
+                workload[leastBusy] += Math.max(1, item.getCookSeconds());
+            }
+            double totalSeconds = 0;
+            for (double s : workload) totalSeconds = Math.max(totalSeconds, s);
+            results.add(String.format(
+                    java.util.Locale.ROOT,
+                    "Chế độ %d đầu bếp hoàn thành trong %.1f giây",
+                    cooks,
+                    totalSeconds
+            ));
+        }
+        return results;
     }
 
     @Transactional(readOnly = true)
