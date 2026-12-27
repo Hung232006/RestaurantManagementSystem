@@ -5,61 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="_csrf" th:content="${_csrf.token}" />
   <meta name="_csrf_header" th:content="${_csrf.headerName}" />
-  <title th:text="${showAdmin ? 'Quản lý bàn — RestoOS Enterprise' : 'Chọn bàn — RestoOS'}">Quản lý bàn — RestoOS</title>
+  <title th:text="${showAdmin ? 'Quản lý bàn — RestoOS Enterprise' : 'Đặt bàn &amp; Chọn bàn — RestoOS Dining'}">Quản lý bàn — RestoOS</title>
   <th:block th:replace="~{fragments/layout :: head-assets}"></th:block>
+  <link rel="stylesheet" th:unless="${showAdmin}" th:href="@{/css/customer.css}" />
   <style>
-    .public-topbar {
-      height: 56px;
-      background: #202A35;
-      color: #FFFFFF;
-      border-bottom: 1px solid #182029;
-    }
-    .public-topbar-inner {
-      max-width: 1280px;
-      height: 100%;
-      margin: 0 auto;
-      padding: 0 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-    .public-brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 14px;
-      font-weight: 700;
-      color: #FFFFFF;
-      text-decoration: none;
-    }
-    .public-logo {
-      width: 28px;
-      height: 28px;
-      background: #315B75;
-      color: #FFFFFF;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 12px;
-      font-weight: 700;
-      border: 1px solid rgba(255,255,255,0.15);
-    }
-    .public-nav a {
-      color: #CBD3DA;
-      text-decoration: none;
-      font-size: 12.5px;
-      padding: 6px 10px;
-      border: 1px solid rgba(255,255,255,0.18);
-    }
-    .public-nav a:hover {
-      background: rgba(255,255,255,0.08);
-      color: #FFFFFF;
-    }
     .public-main {
       max-width: 1280px;
       margin: 0 auto;
-      padding: 24px 24px 48px;
+      padding: 36px 28px 60px;
     }
     .legend {
       display: flex;
@@ -190,18 +143,19 @@
         <th:block th:replace="~{fragments/layout :: topbar('Quản lý nhà hàng', 'Quản lý bàn')}"></th:block>
       </th:block>
 
-      <header class="public-topbar" th:unless="${showAdmin}">
-        <div class="public-topbar-inner">
-          <a th:href="@{/}" class="public-brand">
-            <span class="public-logo">RM</span>
-            <span>RestoOS — Chọn bàn gọi món</span>
-          </a>
-          <nav class="public-nav">
-            <a th:href="@{/login}" th:unless="${isAdmin}">Đăng nhập quản trị</a>
-            <a th:href="@{/index.html}" th:if="${isAdmin}">Vào Dashboard</a>
-          </nav>
-        </div>
-      </header>
+      <th:block th:unless="${showAdmin}">
+        <th:block th:replace="~{fragments/customer-layout :: customer-header('tables')}"></th:block>
+        <section class="cust-page-banner">
+          <img src="https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1600&q=82"
+               alt="Sảnh đón khách nhà hàng cao cấp" />
+          <div class="cust-page-banner-scrim" aria-hidden="true"></div>
+          <div class="cust-page-banner-inner">
+            <div class="cust-eyebrow">Đón tiếp &amp; Giữ chỗ</div>
+            <h1>Đặt bàn &amp; Chọn bàn trực tuyến</h1>
+            <p>Theo dõi tình trạng 10 bàn thời gian thực, mở bàn gọi món ngay hoặc đặt trước theo lịch hẹn riêng của quý khách.</p>
+          </div>
+        </section>
+      </th:block>
 
       <main th:class="${showAdmin ? 'page-content' : 'public-main'}">
         <div class="view-header" th:if="${showAdmin}">
@@ -301,16 +255,30 @@
 
   <!-- Reservation Modal -->
   <div id="reservationModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reservationTitle">
-    <form class="modal-box" style="width:min(440px,100%);" onsubmit="submitReservation(event)">
+    <form class="modal-box" style="width:min(520px,100%);" onsubmit="submitReservation(event)">
       <div class="modal-head">
         <h3 id="reservationTitle">Đặt trước bàn</h3>
         <button type="button" class="btn btn-sm" onclick="closeReservationModal()">Đóng</button>
       </div>
       <div class="modal-body">
-        <p id="reservationTableLabel" style="margin-bottom:14px;color:var(--text-muted);font-size:12.5px;">Bàn tự trở lại trạng thái trống nếu khách không nhận bàn trong 10 giây sau giờ hẹn.</p>
-        <label class="field">Tên khách<input id="reservationCustomerName" type="text" maxlength="100" autocomplete="name" required /></label>
-        <label class="field">Số điện thoại<input id="reservationCustomerPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="09xxxxxxxx" pattern="[0-9+() .-]{9,16}" title="Nhập số điện thoại Việt Nam gồm 10 chữ số" required /></label>
-        <label class="field">Ngày và giờ<input id="appointmentAt" type="datetime-local" required /></label>
+        <p id="reservationTableLabel" style="margin-bottom:14px;color:var(--text-muted);font-size:12.5px;">Bàn tự trở lại trạng thái trống nếu khách không nhận bàn sau giờ hẹn.</p>
+        <label class="field">Tên khách hàng<input id="reservationCustomerName" type="text" maxlength="100" autocomplete="name" placeholder="Nguyễn Văn A" required /></label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <label class="field">Số điện thoại<input id="reservationCustomerPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="09xxxxxxxx" pattern="[0-9+() .-]{9,16}" title="Nhập số điện thoại Việt Nam gồm 10 chữ số" required /></label>
+          <label class="field">Số lượng khách<input id="reservationGuestCount" type="number" min="1" max="12" value="2" /></label>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <label class="field">Ngày &amp; giờ hẹn<input id="appointmentAt" type="datetime-local" required /></label>
+          <label class="field">Khu vực mong muốn
+            <select id="reservationArea" style="height:36px;padding:0 10px;border:1px solid var(--border-strong);background:var(--bg-surface);color:var(--text-main);">
+              <option value="Sảnh chính">Sảnh chính</option>
+              <option value="Gần cửa sổ">Gần cửa sổ</option>
+              <option value="Khu vực yên tĩnh">Khu vực yên tĩnh</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">Email liên hệ (tùy chọn)<input id="reservationCustomerEmail" type="email" autocomplete="email" placeholder="khachhang@email.com" /></label>
+        <label class="field">Yêu cầu đặc biệt (tùy chọn)<input id="reservationNote" type="text" maxlength="200" placeholder="Ví dụ: Ghế trẻ em, bàn sinh nhật, gần bếp mở..." /></label>
       </div>
       <div class="modal-foot">
         <button class="btn" type="button" onclick="closeReservationModal()">Đóng</button>
@@ -319,6 +287,8 @@
     </form>
   </div>
 
+  <th:block th:unless="${showAdmin}" th:replace="~{fragments/customer-layout :: customer-footer}"></th:block>
+  <th:block th:unless="${showAdmin}" th:replace="~{fragments/customer-layout :: customer-scripts}"></th:block>
   <th:block th:if="${showAdmin}" th:replace="~{fragments/layout :: layout-scripts}"></th:block>
   <script>
     const csrfHeaderName = document.querySelector('meta[name="_csrf_header"]').content;

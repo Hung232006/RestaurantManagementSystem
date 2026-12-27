@@ -25,11 +25,46 @@ public class KitchenController {
         return "index";
     }
 
-    @GetMapping({"/", "/tables"})
+    @GetMapping({"/", "/home"})
+    public String customerHome(Model model, HttpServletRequest request) {
+        materializeCsrfToken(request);
+        return "home";
+    }
+
+    @GetMapping("/menu")
+    public String customerMenu(Model model, HttpServletRequest request) {
+        materializeCsrfToken(request);
+        return "menu";
+    }
+
+    @GetMapping("/cart")
+    public String customerCart(Model model, HttpServletRequest request) {
+        materializeCsrfToken(request);
+        return "cart";
+    }
+
+    @GetMapping("/checkout")
+    public String customerCheckout(Model model, HttpServletRequest request) {
+        materializeCsrfToken(request);
+        return "checkout";
+    }
+
+    @GetMapping("/payments/history")
+    public String customerPaymentHistory(Model model, HttpServletRequest request) {
+        materializeCsrfToken(request);
+        return "payment-history";
+    }
+
+    @GetMapping("/account")
+    public String customerAccount(Model model, HttpServletRequest request) {
+        materializeCsrfToken(request);
+        return "account";
+    }
+
+    @GetMapping({"/tables", "/reservations"})
     public String tableLanding(Model model, HttpServletRequest request, Authentication authentication) {
         materializeCsrfToken(request);
-        model.addAttribute("showAdmin", authentication != null && authentication.getAuthorities().stream()
-                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority())));
+        model.addAttribute("showAdmin", false);
         model.addAttribute("showPublicApprovals", false);
         return "tables";
     }
@@ -66,7 +101,7 @@ public class KitchenController {
         return "user";
     }
 
-    @GetMapping("/thanhtoanthanhcong.html")
+    @GetMapping({"/thanhtoanthanhcong.html", "/payment-result"})
     public String paymentSuccess() {
         return "thanhtoanthanhcong";
     }

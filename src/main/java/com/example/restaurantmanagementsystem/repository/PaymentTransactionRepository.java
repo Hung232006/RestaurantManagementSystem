@@ -35,6 +35,8 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
 
     List<PaymentTransactionEntity> findAllByStatusOrderByPaidAtDesc(String status);
 
+    List<PaymentTransactionEntity> findAllByTableIdAndTableSessionId(Integer tableId, String tableSessionId);
+
     List<PaymentTransactionEntity> findAllByStatusAndPaidAtGreaterThanEqualAndPaidAtLessThan(
             String status, OffsetDateTime start, OffsetDateTime end);
 }

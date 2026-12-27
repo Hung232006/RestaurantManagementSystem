@@ -1,10 +1,13 @@
 D:\RestaurantManagementSystem\src\main\java\com\example\restaurantmanagementsystem\config\RabbitMessagingConfiguration.java
 D:\RestaurantManagementSystem\src\main\java\com\example\restaurantmanagementsystem\config\SecurityConfig.java
+D:\RestaurantManagementSystem\src\main\java\com\example\restaurantmanagementsystem\controller\AccountApiController.java
 D:\RestaurantManagementSystem\src\main\java\com\example\restaurantmanagementsystem\controller\AdminDiningTableApiController.java
 D:\RestaurantManagementSystem\src\main\java\com\example\restaurantmanagementsystem\controller\AdminRevenueApiController.java
 D:\RestaurantManagementSystem\src\main\java\com\example\restaurantmanagementsystem\controller\AuthController.java
 D:\RestaurantManagementSystem\src\main\java\com\example\restaurantmanagementsystem\controller\CustomerOrderApiController.java
+D:\RestaurantManagementSystem\src\main\java\com\example\restaurantmanagementsystem\controller\DashboardApiController.java
 D:\RestaurantManagementSystem\src\main\java\com\example\restaurantmanagementsystem\controller\DiningTableApiController.java
+D:\RestaurantManagementSystem\src\main\java\com\example\restaurantmanagementsystem\controller\GlobalUserModelAdvice.java
 D:\RestaurantManagementSystem\src\main\java\com\example\restaurantmanagementsystem\controller\KitchenApiController.java
 D:\RestaurantManagementSystem\src\main\java\com\example\restaurantmanagementsystem\controller\KitchenController.java
 D:\RestaurantManagementSystem\src\main\java\com\example\restaurantmanagementsystem\dto\CustomerOrderItemRequest.java
@@ -41,8 +44,10 @@ D:\RestaurantManagementSystem\src\main\java\com\example\restaurantmanagementsyst
 D:\RestaurantManagementSystem\src\main\java\com\example\restaurantmanagementsystem\repository\RestaurantOutboxEventRepository.java
 D:\RestaurantManagementSystem\src\main\java\com\example\restaurantmanagementsystem\RestaurantManagementSystemApplication.java
 D:\RestaurantManagementSystem\src\main\java\com\example\restaurantmanagementsystem\service\CustomerOrderService.java
+D:\RestaurantManagementSystem\src\main\java\com\example\restaurantmanagementsystem\service\DashboardService.java
 D:\RestaurantManagementSystem\src\main\java\com\example\restaurantmanagementsystem\service\DatabaseUserDetailsService.java
 D:\RestaurantManagementSystem\src\main\java\com\example\restaurantmanagementsystem\service\DiningTableService.java
+D:\RestaurantManagementSystem\src\main\java\com\example\restaurantmanagementsystem\service\EmbeddedKitchenWorker.java
 D:\RestaurantManagementSystem\src\main\java\com\example\restaurantmanagementsystem\service\KitchenService.java
 D:\RestaurantManagementSystem\src\main\java\com\example\restaurantmanagementsystem\service\KitchenWorkerListener.java
 D:\RestaurantManagementSystem\src\main\java\com\example\restaurantmanagementsystem\service\RegistrationService.java
