@@ -477,6 +477,11 @@
         .log-time { color: #94A3B8; margin-right: 8px; }
         .empty-state { padding: 20px 12px; text-align: center; color: var(--text-secondary); font-size: 13px; }
         .hidden { display: none !important; }
+        body[data-view-only="true"] .customer-grid > div:first-child,
+        body[data-view-only="true"] .customer-grid > div:last-child > .panel:nth-child(2),
+        body[data-view-only="true"] .table-code-card,
+        body[data-view-only="true"] #btnRequestTableUnlock,
+        body[data-view-only="true"] #btnPayBill { display: none !important; }
 
         /* MODAL */
         .modal-backdrop {
@@ -584,7 +589,7 @@
         }
     </style>
 </head>
-<body th:attr="data-admin-mode=${showAdmin},data-table-id=${tableId},data-table-session-id=${tableSessionId},data-is-admin=${isAdmin}">
+<body th:attr="data-admin-mode=${showAdmin},data-table-id=${tableId},data-table-session-id=${tableSessionId},data-is-admin=${isAdmin},data-view-only=${tableViewOnly}">
 <div th:class="${showAdmin ? 'app-shell' : ''}">
   <th:block th:if="${showAdmin}">
     <th:block th:replace="~{fragments/layout :: sidebar('orders')}"></th:block>
@@ -923,12 +928,13 @@
     const csrfToken = document.querySelector('meta[name="_csrf"]').content;
     const currentTableId = Number(document.body.dataset.tableId || 0);
     const currentTableSessionId = document.body.dataset.tableSessionId || '';
+    const viewOnly = document.body.dataset.viewOnly === 'true';
     const tableEntryCodeStorageKey = `restaurant-table-entry-code-v1:${currentTableId}:${currentTableSessionId}`;
     let initialTableEntryCode = currentTableId > 0
       ? sessionStorage.getItem(tableEntryCodeStorageKey) : null;
     if (currentTableId > 0) sessionStorage.removeItem(tableEntryCodeStorageKey);
     let tableAccessCode = '';
-    let tableAccessGranted = document.body.dataset.adminMode === 'true';
+    let tableAccessGranted = document.body.dataset.adminMode === 'true' || viewOnly;
     if (currentTableId > 0 && currentTableSessionId) {
       localStorage.setItem(`restaurant-active-table-session-v1:${currentTableId}`, currentTableSessionId);
     }
@@ -1028,6 +1034,18 @@
 
     loadOrderState();
 
+    if (viewOnly) {
+      const title = document.querySelector('#view-customer .page-title');
+      const subtitle = document.querySelector('#view-customer .page-subtitle');
+      const backLink = document.querySelector('.app-header a[href="/"]');
+      if (title) title.textContent = `Xem Bàn ${currentTableId}`;
+      if (subtitle) subtitle.textContent = 'Chế độ chỉ xem · Không thể chỉnh sửa đơn hàng hoặc thanh toán.';
+      if (backLink) {
+        backLink.href = '/admin/tables';
+        backLink.textContent = 'Quay lại quản lý bàn';
+      }
+    }
+
     const formatVND = (num) => num.toLocaleString('vi-VN') + ' ₫';
 
     async function refreshMonthlyRevenue() {
@@ -1057,6 +1075,7 @@
     }
 
     async function requestCurrentTableUnlock() {
+      if (viewOnly) return;
       if (currentTableId < 1 || !currentTableSessionId) return;
       const button = document.getElementById('btnRequestTableUnlock');
       if (button) button.disabled = true;
@@ -1204,6 +1223,7 @@
     }
 
     function updateCartQty(dishId, delta) {
+      if (viewOnly) return;
       paidBanner = false;
       const current = cart[dishId] || 0;
       const next = current + delta;
@@ -1282,6 +1302,7 @@
     }
 
     async function submitOrder() {
+      if (viewOnly) return;
       const entries = Object.entries(cart);
       if (entries.length === 0 || orderSubmissionInProgress) return;
 
@@ -1374,6 +1395,7 @@
     }
 
     async function cancelOrderItem(orderId) {
+      if (viewOnly) return;
       const idx = orders.findIndex(o => o.id === orderId);
       if (idx === -1 || orders[idx].status !== 'preparing') return;
       try {
@@ -1397,6 +1419,7 @@
     }
 
     function openPaymentModal() {
+      if (viewOnly) return;
       const allCompleted = orders.length > 0 && orders.every(o => o.status === 'completed');
       if (!allCompleted) return;
       clearPaymentModalMessage();
@@ -1464,6 +1487,7 @@
     }
 
     async function confirmPayment() {
+      if (viewOnly) return;
       const orderIds = orders.map(order => order.id);
       if (orderIds.length === 0 || orders.some(order => order.status !== 'completed')) {
         showPaymentModalMessage('Đơn hàng chưa sẵn sàng thanh toán. Vui lòng chờ tất cả món hoàn thành.');
@@ -1769,7 +1793,7 @@
             </div>
             ${o.status === 'cooking' ? `<div class="progress-track"><div class="progress-fill" style="width:${o.progress}%;"></div></div>` : ''}
             <div style="display:flex;justify-content:flex-end;">
-              ${o.status === 'preparing'
+              ${!viewOnly && o.status === 'preparing'
                 ? `<button class="btn btn-danger btn-sm" onclick="cancelOrderItem('${o.id}')"><i data-lucide="x" style="width:14px;height:14px;"></i>Hủy món</button>`
                 : o.status === 'cooking'
                   ? `<span style="font-size:12px;color:var(--text-secondary);display:inline-flex;align-items:center;gap:4px;"><i data-lucide="lock" style="width:12px;height:12px;"></i>Không thể hủy khi đang nấu</span>`
@@ -1868,12 +1892,14 @@
             unlockButton.textContent = 'Đã gửi yêu cầu trả bàn';
           }
 
-          const tableOrdersResponse = await fetch(
-            `/api/tables/${currentTableId}/orders?sessionId=${encodeURIComponent(currentTableSessionId)}`,
-            { cache: 'no-store', headers: { 'X-Table-Access-Code': tableAccessCode } }
-          );
+          const tableOrdersResponse = viewOnly
+            ? await fetch(`/api/admin/tables/${currentTableId}/view-orders`, { cache: 'no-store' })
+            : await fetch(
+                `/api/tables/${currentTableId}/orders?sessionId=${encodeURIComponent(currentTableSessionId)}`,
+                { cache: 'no-store', headers: { 'X-Table-Access-Code': tableAccessCode } }
+              );
           if (tableOrdersResponse.status === 409) {
-            window.location.replace('/');
+            window.location.replace(viewOnly ? '/admin/tables' : '/');
             return;
           }
           if (tableOrdersResponse.ok) {
@@ -1890,7 +1916,7 @@
             sharedKitchenChefCount = summary.chefCount || sharedKitchenChefCount;
             sharedKitchenActiveCount = summary.activeDishCount || 0;
           }
-          const statusResults = await Promise.all(orders.map(async order => {
+          const statusResults = viewOnly ? [] : await Promise.all(orders.map(async order => {
             try {
               const response = await fetch(`/api/customer/orders/${encodeURIComponent(order.id)}?tableId=${currentTableId}&sessionId=${encodeURIComponent(currentTableSessionId)}`, {
                 cache: 'no-store', headers: { 'X-Table-Access-Code': tableAccessCode }

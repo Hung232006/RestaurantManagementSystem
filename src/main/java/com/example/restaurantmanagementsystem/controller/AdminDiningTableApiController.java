@@ -34,6 +34,20 @@ public class AdminDiningTableApiController {
         );
     }
 
+    @GetMapping("/{tableId}/view-orders")
+    public ResponseEntity<?> viewTableOrders(@PathVariable int tableId) {
+        try {
+            String sessionId = diningTableService.getActiveSessionId(tableId);
+            if (sessionId == null) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(Map.of("message", "Bàn không còn được sử dụng."));
+            }
+            return ResponseEntity.ok(customerOrderService.getTableOrderSummaries(tableId, sessionId));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
     @PostMapping("/{tableId}/unlock-requests/{requestId}/approve")
     public ResponseEntity<?> approveUnlock(
             @PathVariable int tableId,
@@ -48,6 +62,27 @@ public class AdminDiningTableApiController {
                         () -> diningTableService.approveUnlock(tableId, requestId));
             }
             return ResponseEntity.ok(Map.of("message", "Đã duyệt trả bàn " + tableId + "."));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/{tableId}/release")
+    public ResponseEntity<?> releaseTable(@PathVariable int tableId) {
+        try {
+            String sessionId = diningTableService.getActiveSessionId(tableId);
+            if (sessionId == null) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(Map.of("message", "Bàn không còn được sử dụng."));
+            }
+            customerOrderService.approveTableUnlock(tableId, sessionId, () -> {
+                if (!diningTableService.releaseAdminSession(tableId, sessionId)) {
+                    throw new IllegalStateException("Phiên sử dụng bàn đã thay đổi. Vui lòng tải lại.");
+                }
+            });
+            return ResponseEntity.ok(Map.of("message", "Đã trả bàn " + tableId + "."));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         } catch (IllegalStateException e) {
