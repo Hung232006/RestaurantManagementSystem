@@ -206,11 +206,19 @@ public class CustomerOrderService {
             throw new IllegalArgumentException("Bàn hoặc phiên sử dụng bàn không hợp lệ.");
         }
         List<CustomerOrderItemEntity> waiting = orderItems.findTableItemsForUpdate(tableId, tableSessionId, "WAITING");
-        if (waiting.isEmpty()) return false;
+        List<CustomerOrderItemEntity> queued = orderItems.findTableItemsForUpdate(tableId, tableSessionId, "QUEUED");
+        List<CustomerOrderItemEntity> cooking = orderItems.findTableItemsForUpdate(tableId, tableSessionId, "COOKING");
+        if (waiting.isEmpty()) {
+            // A repeated click can happen while the first request is already queued or cooking.
+            // Re-publish queued work so it can recover if a worker missed the original delivery.
+            queued.forEach(item -> outboxEvents.save(new RestaurantOutboxEventEntity("START_COOKING", item.getId())));
+            return !queued.isEmpty() || !cooking.isEmpty();
+        }
         for (CustomerOrderItemEntity item : waiting) {
             item.setStatus("QUEUED");
             outboxEvents.save(new RestaurantOutboxEventEntity("START_COOKING", item.getId()));
         }
+        queued.forEach(item -> outboxEvents.save(new RestaurantOutboxEventEntity("START_COOKING", item.getId())));
         return true;
     }
 

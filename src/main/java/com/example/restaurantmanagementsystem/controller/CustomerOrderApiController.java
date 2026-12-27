@@ -42,7 +42,7 @@ public class CustomerOrderApiController {
             return started
                     ? ResponseEntity.ok(Map.of("started", true))
                     : ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT)
-                            .body(Map.of("message", "Hóa đơn này không còn món chờ nấu."));
+                            .body(Map.of("message", "Hóa đơn này không còn món chờ nấu. Vui lòng tải lại trạng thái hóa đơn."));
         } catch (IllegalStateException e) {
             return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT)
                     .body(Map.of("message", e.getMessage()));

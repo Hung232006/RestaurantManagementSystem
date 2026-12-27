@@ -116,7 +116,7 @@ public class KitchenApiController {
             return started
                     ? ResponseEntity.ok(kitchenService.getStatus())
                     : ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
-                            "message", "Bếp đang nấu hoặc hóa đơn này không còn món chờ nấu."
+                            "message", "Hóa đơn này không còn món chờ nấu. Vui lòng tải lại trạng thái hóa đơn."
                     ));
         } catch (IllegalStateException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));

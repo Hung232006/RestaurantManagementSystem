@@ -1,6 +1,7 @@
 package com.example.restaurantmanagementsystem.controller;
 
 import com.example.restaurantmanagementsystem.payment.service.VnPayPaymentService;
+import com.example.restaurantmanagementsystem.service.CustomerOrderService;
 import com.example.restaurantmanagementsystem.service.KitchenService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,13 +23,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class KitchenApiControllerTest {
 
     private KitchenService kitchenService;
+    private CustomerOrderService customerOrderService;
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         kitchenService = mock(KitchenService.class);
+        customerOrderService = mock(CustomerOrderService.class);
         mockMvc = MockMvcBuilders
-            .standaloneSetup(new KitchenApiController(kitchenService, mock(VnPayPaymentService.class)))
+            .standaloneSetup(new KitchenApiController(
+                    kitchenService, customerOrderService, mock(VnPayPaymentService.class)))
             .build();
     }
 
@@ -72,6 +76,18 @@ class KitchenApiControllerTest {
         mockMvc.perform(post("/api/start"))
             .andExpect(status().isConflict())
             .andExpect(jsonPath("$.message").value("Bếp đang chạy."));
+    }
+
+    @Test
+    void returnsClearMessageWhenInvoiceHasNoWaitingItems() throws Exception {
+        when(customerOrderService.startTableInvoice(4, "session-4")).thenReturn(false);
+
+        mockMvc.perform(post("/api/admin/kitchen/start-invoice")
+                        .contentType("application/json")
+                        .content("{\"tableId\":4,\"tableSessionId\":\"session-4\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message")
+                        .value("Hóa đơn này không còn món chờ nấu. Vui lòng tải lại trạng thái hóa đơn."));
     }
 
     @Test
