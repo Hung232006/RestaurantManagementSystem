@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -63,6 +64,19 @@ public class KitchenApiController {
         }
         if (customerOrderService != null) chefStats.addAll(customerOrderService.getKitchenChefStats());
         status.put("chefStats", chefStats);
+        List<Map<String, Object>> logs = new ArrayList<>();
+        if (customerOrderService != null) logs.addAll(customerOrderService.getKitchenLogs());
+        Object simulationLogs = status.get("logs");
+        if (simulationLogs instanceof List<?> list) {
+            List<Map<String, Object>> simLogList = new ArrayList<>();
+            for (Object item : list) if (item instanceof Map<?, ?> map) {
+                @SuppressWarnings("unchecked") Map<String, Object> log = (Map<String, Object>) map;
+                simLogList.add(log);
+            }
+            Collections.reverse(simLogList);
+            logs.addAll(simLogList);
+        }
+        status.put("logs", logs);
         status.put("isRunning", Boolean.TRUE.equals(status.get("isRunning"))
                 || customerOrderService != null && customerOrderService.getKitchenItems().stream()
                         .anyMatch(item -> "COOKING".equals(item.get("status"))));

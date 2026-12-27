@@ -3,6 +3,7 @@ package com.example.restaurantmanagementsystem.service;
 import com.example.restaurantmanagementsystem.dto.CustomerOrderItemRequest;
 import com.example.restaurantmanagementsystem.entity.CustomerOrderItemEntity;
 import com.example.restaurantmanagementsystem.entity.RestaurantOutboxEventEntity;
+import com.example.restaurantmanagementsystem.model.CookingLog;
 import com.example.restaurantmanagementsystem.repository.CustomerOrderItemRepository;
 import com.example.restaurantmanagementsystem.repository.RestaurantOutboxEventRepository;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -23,6 +25,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class CustomerOrderService {
+
+    private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private final CustomerOrderItemRepository orderItems;
     private final RestaurantOutboxEventRepository outboxEvents;
@@ -265,6 +269,13 @@ public class CustomerOrderService {
         )).toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> getKitchenLogs() {
+        return orderItems.findKitchenCompletedItems().stream()
+                .map(this::toKitchenLog)
+                .toList();
+    }
+
     @Transactional
     public CookPlan beginOrResumeCooking(long itemId, String chefName) {
         CustomerOrderItemEntity item = orderItems.findForUpdate(itemId)
@@ -391,6 +402,24 @@ public class CustomerOrderService {
         result.put("cookingStartedAtMillis", item.getCookingStartedAt() == null
                 ? 0 : item.getCookingStartedAt().toInstant().toEpochMilli());
         return result;
+    }
+
+    private Map<String, Object> toKitchenLog(CustomerOrderItemEntity item) {
+        String startTime = item.getCookingStartedAt() == null
+                ? "—"
+                : item.getCookingStartedAt().atZoneSameInstant(BUSINESS_ZONE).format(CookingLog.TIME_FORMATTER);
+        String endTime = item.getCompletedAt() == null
+                ? "—"
+                : item.getCompletedAt().atZoneSameInstant(BUSINESS_ZONE).format(CookingLog.TIME_FORMATTER);
+        Map<String, Object> log = new LinkedHashMap<>();
+        log.put("chefName", item.getChefName());
+        log.put("dishId", String.valueOf(item.getId()));
+        log.put("dishName", item.getName());
+        log.put("startTime", startTime);
+        log.put("endTime", endTime);
+        log.put("durationSeconds", item.getCookSeconds());
+        log.put("status", "DONE");
+        return log;
     }
 
     public record PaymentQuote(long amountVnd, List<String> orderIds) {
