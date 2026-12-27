@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:fragment="customer-head">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" th:href="@{/css/enterprise.css}" />
+    <link rel="stylesheet" th:href="@{/css/customer.css}" />
+  </th:block>
+</head>
+<body>
+
+<header th:fragment="customer-header(activeNav)" class="cust-header">
+  <div class="cust-header-inner">
+    <a th:href="@{/}" class="cust-brand">
+      <span class="cust-brand-mark" aria-hidden="true">RM</span>
+      <span>
+        <div class="cust-brand-name">RestoOS</div>
+        <div class="cust-brand-sub">Ẩm thực Việt đương đại</div>
+      </span>
+    </a>
+
+    <nav class="cust-nav" aria-label="Điều hướng khách hàng">
+      <a th:href="@{/}" class="cust-nav-link" th:classappend="${activeNav == 'home'} ? ' active' : ''">Trang chủ</a>
+      <a th:href="@{/menu}" class="cust-nav-link" th:classappend="${activeNav == 'menu'} ? ' active' : ''">Thực đơn</a>
+      <a th:href="@{/tables}" class="cust-nav-link" th:classappend="${activeNav == 'tables'} ? ' active' : ''">Đặt bàn</a>
+      <a th:href="@{/cart}" class="cust-nav-link" th:classappend="${activeNav == 'cart'} ? ' active' : ''">
+        Giỏ hàng<span class="cust-nav-count hidden" data-cart-count>0</span>
+      </a>
+      <a th:href="@{/payments/history}" class="cust-nav-link" th:classappend="${activeNav == 'payments'} ? ' active' : ''">Giao dịch</a>
+    </nav>
+
+    <div class="cust-header-actions">
+      <a th:href="@{/index.html}" class="cust-header-outline hidden" data-admin-link>Quản trị</a>
+      <a th:href="@{/login}" class="cust-header-outline" data-auth-label>Đăng nhập</a>
+      <a th:href="@{/tables}" class="cust-header-cta">Đặt bàn ngay</a>
+    </div>
+
+    <button type="button" class="cust-mobile-toggle" id="custMobileToggle" aria-expanded="false" aria-controls="custMobileMenu">
+      Menu
+    </button>
+  </div>
+
+  <div class="cust-mobile-menu" id="custMobileMenu">
+    <a th:href="@{/}" class="cust-nav-link">Trang chủ</a>
+    <a th:href="@{/menu}" class="cust-nav-link">Thực đơn</a>
+    <a th:href="@{/tables}" class="cust-nav-link">Đặt bàn &amp; Chọn bàn</a>
+    <a th:href="@{/cart}" class="cust-nav-link">Giỏ hàng (<span data-cart-count>0</span>)</a>
+    <a th:href="@{/checkout}" class="cust-nav-link">Thanh toán</a>
+    <a th:href="@{/payments/history}" class="cust-nav-link">Lịch sử giao dịch</a>
+    <a th:href="@{/account}" class="cust-nav-link" data-auth-label>Tài khoản / Đăng nhập</a>
+    <a th:href="@{/index.html}" class="cust-nav-link hidden" data-admin-link>Khu vực quản trị</a>
+  </div>
+</header>
+
+<footer th:fragment="customer-footer" class="cust-footer">
+  <div class="cust-container">
+    <div class="cust-footer-grid">
+      <div>
+        <div class="cust-brand" style="margin-bottom:14px;">
+          <span class="cust-brand-mark" aria-hidden="true">RM</span>
+          <span>
+            <div class="cust-brand-name">RestoOS Dining</div>
+            <div class="cust-brand-sub">Bếp mở &amp; Đặt bàn trực tuyến</div>
+          </span>
+        </div>
+        <p style="font-size:13px;line-height:1.65;color:#A9B4AB;max-width:340px;">
+          Không gian ẩm thực Việt tinh tế kết hợp quy trình phục vụ minh bạch, theo dõi bếp trực tiếp và thanh toán điện tử bảo mật qua VNPay.
+        </p>
+      </div>
+
+      <div>
+        <h4>Khám phá</h4>
+        <ul class="cust-footer-links">
+          <li><a th:href="@{/}">Trang chủ</a></li>
+          <li><a th:href="@{/menu}">Thực đơn nhà hàng</a></li>
+          <li><a th:href="@{/tables}">Đặt bàn &amp; Chọn bàn</a></li>
+          <li><a th:href="@{/cart}">Giỏ hàng của bạn</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4>Tài khoản &amp; Thanh toán</h4>
+        <ul class="cust-footer-links">
+          <li><a th:href="@{/checkout}">Thanh toán trực tuyến</a></li>
+          <li><a th:href="@{/payments/history}">Lịch sử giao dịch</a></li>
+          <li><a th:href="@{/account}">Tài khoản cá nhân</a></li>
+          <li><a th:href="@{/login}">Đăng nhập hệ thống</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4>Liên hệ</h4>
+        <ul class="cust-footer-links">
+          <li style="font-size:13px;color:#E2E6E1;">128 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh</li>
+          <li style="font-size:13px;color:#CBD3CC;" class="tabular">Hotline: 028 3822 6688</li>
+          <li style="font-size:13px;color:#CBD3CC;">Email: booking@restoos.vn</li>
+          <li style="font-size:12.5px;color:#93A096;">Mở cửa: 10:00 — 22:30 hằng ngày</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="cust-footer-bottom">
+      <span>RestoOS Hospitality. Bảo lưu mọi quyền.</span>
+      <span>Thanh toán điện tử xác thực bảo mật qua cổng VNPay.</span>
+    </div>
+  </div>
+</footer>
+
+<th:block th:fragment="customer-scripts">
+  <script th:src="@{/js/customer-core.js}"></script>
+</th:block>
+
+</body>
+</html>

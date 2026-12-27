@@ -21,12 +21,16 @@ public class SecurityConfig {
         http
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
-                    "/", "/tables", "/user", "/user.html", "/thanhtoanthanhcong.html", "/login", "/register", "/error", "/favicon.ico",
+                    "/", "/home", "/menu", "/cart", "/reservations", "/checkout",
+                    "/payments/history", "/payment-result", "/account",
+                    "/tables", "/user", "/user.html", "/thanhtoanthanhcong.html",
+                    "/login", "/register", "/error", "/favicon.ico",
                     "/api/customer/**",
                     "/api/tables/**",
                     "/api/payments/vnpay/return", "/api/payments/vnpay/ipn",
                     "/css/**", "/js/**", "/images/**", "/webjars/**"
                 ).permitAll()
+                .requestMatchers("/api/account/**").authenticated()
                 .requestMatchers("/admin/**", "/api/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
             )

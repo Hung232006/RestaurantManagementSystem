@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="_csrf" th:content="${_csrf.token}" />
+  <meta name="_csrf_header" th:content="${_csrf.headerName}" />
+  <title>Giỏ hàng — RestoOS Dining</title>
+  <th:block th:replace="~{fragments/customer-layout :: customer-head}"></th:block>
+</head>
+<body class="cust-body">
+  <th:block th:replace="~{fragments/customer-layout :: customer-header('cart')}"></th:block>
+
+  <main class="cust-main">
+    <section class="cust-page-banner">
+      <img src="https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1600&q=82"
+           alt="Không gian bàn ăn RestoOS Dining" />
+      <div class="cust-page-banner-scrim" aria-hidden="true"></div>
+      <div class="cust-page-banner-inner">
+        <div class="cust-eyebrow">Đơn hàng đang chọn</div>
+        <h1>Giỏ hàng của quý khách</h1>
+        <p>Đơn giá và trạng thái còn món được đồng bộ tự động từ máy chủ trước khi gửi vào bếp hoặc thanh toán.</p>
+      </div>
+    </section>
+
+    <section class="cust-section" style="padding-top:36px;">
+      <div class="cust-container">
+        <div id="cartAlertBox" class="alert alert-warning hidden" role="alert"></div>
+
+        <div class="two-col-layout">
+          <div class="panel">
+            <div class="panel-header" style="padding-bottom:14px;border-bottom:1px solid var(--border);margin-bottom:0;">
+              <div>
+                <h2 class="panel-title">Danh sách món đã chọn</h2>
+                <div class="panel-subtitle" id="cartItemCountSub">0 món trong giỏ</div>
+              </div>
+              <button type="button" class="btn btn-sm btn-danger" id="clearCartBtn">Xóa tất cả</button>
+            </div>
+            <div id="cartListContainer">
+              <div class="loading-state">Đang đồng bộ giỏ hàng với dữ liệu thực đơn...</div>
+            </div>
+          </div>
+
+          <aside class="panel summary-sticky">
+            <div class="panel-header" style="padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:12px;">
+              <h2 class="panel-title">Tóm tắt đơn hàng</h2>
+            </div>
+
+            <div class="summary-row">
+              <span>Tạm tính</span>
+              <strong id="cartSubtotal">0 ₫</strong>
+            </div>
+            <div class="summary-row">
+              <span>Phí phục vụ</span>
+              <strong>0 ₫</strong>
+            </div>
+            <div class="summary-row total">
+              <span>Tổng cộng</span>
+              <strong id="cartGrandTotal">0 ₫</strong>
+            </div>
+
+            <div style="margin-top:14px;padding:12px;background:var(--bg-main);border:1px solid var(--border);font-size:12px;color:var(--text-muted);line-height:1.55;">
+              Đơn giá hiển thị chỉ mang tính tham khảo từ danh mục hiện hành. Máy chủ sẽ tính lại số tiền chính thức khi tạo đơn và thanh toán VNPay.
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:10px;margin-top:18px;">
+              <button type="button" class="btn btn-primary btn-lg" id="proceedOrderBtn">
+                Tiến hành đặt món &amp; chọn bàn
+              </button>
+              <a th:href="@{/checkout}" class="btn btn-gold btn-lg" id="goCheckoutBtn">
+                Đi đến trang thanh toán
+              </a>
+              <a th:href="@{/menu}" class="btn btn-lg">Tiếp tục chọn món</a>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <th:block th:replace="~{fragments/customer-layout :: customer-footer}"></th:block>
+  <th:block th:replace="~{fragments/customer-layout :: customer-scripts}"></th:block>
+
+  <script>
+    (async function () {
+      const {
+        loadMenuCatalog, escapeHtml, formatVND, FALLBACK_IMG, MAX_QTY_PER_DISH,
+        getCart, setCartItem, clearCart, getActiveTableContext, showToast
+      } = window.CustomerApp;
+
+      let catalog = [];
+
+      function showAlert(msg, type = 'warning') {
+        const box = document.getElementById('cartAlertBox');
+        if (!msg) {
+          box.classList.add('hidden');
+          box.textContent = '';
+          return;
+        }
+        box.className = `alert alert-${type}`;
+        box.textContent = msg;
+        box.classList.remove('hidden');
+      }
+
+      function render() {
+        const cart = getCart();
+        const byId = new Map(catalog.map(item => [Number(item.id), item]));
+        const entries = Object.values(cart).filter(e => e && Number(e.qty) > 0);
+        const container = document.getElementById('cartListContainer');
+        const clearBtn = document.getElementById('clearCartBtn');
+        const proceedBtn = document.getElementById('proceedOrderBtn');
+
+        if (!entries.length) {
+          container.innerHTML = `
+            <div class="empty-state" style="margin-top:18px;">
+              Giỏ hàng của quý khách hiện đang trống. Hãy khám phá thực đơn để thêm món ăn yêu thích.
+            </div>`;
+          document.getElementById('cartItemCountSub').textContent = '0 món trong giỏ';
+          document.getElementById('cartSubtotal').textContent = '0 ₫';
+          document.getElementById('cartGrandTotal').textContent = '0 ₫';
+          clearBtn.disabled = true;
+          proceedBtn.disabled = true;
+          showAlert('');
+          return;
+        }
+
+        clearBtn.disabled = false;
+        let subtotal = 0;
+        let totalQty = 0;
+        let hasUnavailable = false;
+        const rows = [];
+
+        entries.forEach(entry => {
+          const dish = byId.get(Number(entry.id));
+          if (!dish) {
+            hasUnavailable = true;
+            return;
+          }
+          const qty = Math.max(1, Math.min(MAX_QTY_PER_DISH, Number(entry.qty) || 1));
+          const available = dish.available !== false;
+          if (!available) hasUnavailable = true;
+          const lineTotal = Number(dish.priceVnd) * qty;
+          subtotal += lineTotal;
+          totalQty += qty;
+
+          rows.push(`
+            <div class="cart-line">
+              <img class="cart-line-img" src="${escapeHtml(dish.imageUrl || FALLBACK_IMG)}"
+                   alt="${escapeHtml(dish.name)}" onerror="this.src='${FALLBACK_IMG}'" />
+              <div>
+                <div class="cart-line-title">${escapeHtml(dish.name)}</div>
+                <div class="cart-line-price">
+                  ${escapeHtml(formatVND(dish.priceVnd))} / phần · ${escapeHtml(dish.category)}
+                  ${available ? '' : ' · <span style="color:var(--danger);font-weight:600;">Tạm hết món</span>'}
+                </div>
+                <input class="cart-note-input" type="text" maxlength="200"
+                       data-note-id="${dish.id}"
+                       placeholder="Ghi chú cho nhà bếp (ít cay, không hành...)"
+                       value="${escapeHtml(entry.note || '')}" />
+              </div>
+              <div class="cart-line-actions" style="display:flex;flex-direction:column;align-items:flex-end;gap:10px;">
+                <strong class="tabular" style="font-family:var(--font-serif);font-size:17px;color:var(--accent);">
+                  ${escapeHtml(formatVND(lineTotal))}
+                </strong>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <div class="qty-stepper">
+                    <button type="button" data-delta-id="${dish.id}" data-delta="-1" aria-label="Giảm">-</button>
+                    <span>${qty}</span>
+                    <button type="button" data-delta-id="${dish.id}" data-delta="1" aria-label="Tăng" ${qty >= MAX_QTY_PER_DISH ? 'disabled' : ''}>+</button>
+                  </div>
+                  <button type="button" class="btn btn-sm btn-danger" data-remove-id="${dish.id}">Xóa</button>
+                </div>
+              </div>
+            </div>
+          `);
+        });
+
+        container.innerHTML = rows.join('');
+        document.getElementById('cartItemCountSub').textContent = `${totalQty} phần · ${rows.length} món`;
+        document.getElementById('cartSubtotal').textContent = formatVND(subtotal);
+        document.getElementById('cartGrandTotal').textContent = formatVND(subtotal);
+        proceedBtn.disabled = hasUnavailable || rows.length === 0;
+        if (hasUnavailable) {
+          showAlert('Một số món trong giỏ hiện không còn phục vụ. Vui lòng xóa khỏi giỏ trước khi đặt hàng.', 'danger');
+        } else {
+          showAlert('');
+        }
+
+        container.querySelectorAll('[data-delta-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = Number(btn.dataset.deltaId);
+            const cur = Number(getCart()[String(id)]?.qty || 0);
+            const next = Math.max(0, Math.min(MAX_QTY_PER_DISH, cur + Number(btn.dataset.delta)));
+            setCartItem(id, next);
+            render();
+          });
+        });
+        container.querySelectorAll('[data-remove-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            setCartItem(Number(btn.dataset.removeId), 0);
+            showToast('Đã xóa món khỏi giỏ hàng.', 'info');
+            render();
+          });
+        });
+        container.querySelectorAll('[data-note-id]').forEach(input => {
+          input.addEventListener('change', () => {
+            const id = Number(input.dataset.noteId);
+            const cur = Number(getCart()[String(id)]?.qty || 1);
+            setCartItem(id, cur, input.value.trim());
+          });
+        });
+      }
+
+      document.getElementById('clearCartBtn').addEventListener('click', () => {
+        if (!window.confirm('Xóa toàn bộ món trong giỏ hàng?')) return;
+        clearCart();
+        render();
+      });
+
+      document.getElementById('proceedOrderBtn').addEventListener('click', () => {
+        const ctx = getActiveTableContext();
+        if (ctx && ctx.tableId && ctx.sessionId) {
+          window.location.assign(`/user.html?tableId=${encodeURIComponent(ctx.tableId)}&sessionId=${encodeURIComponent(ctx.sessionId)}`);
+        } else {
+          showToast('Vui lòng chọn bàn để gửi đơn vào bếp.', 'info');
+          window.location.assign('/tables');
+        }
+      });
+
+      try {
+        catalog = await loadMenuCatalog(true);
+        render();
+      } catch (e) {
+        document.getElementById('cartListContainer').innerHTML =
+          '<div class="empty-state" style="margin-top:18px;">Không thể kết nối máy chủ để đồng bộ giỏ hàng.</div>';
+      }
+    })();
+  </script>
+</body>
+</html>

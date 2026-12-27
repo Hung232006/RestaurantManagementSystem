@@ -133,29 +133,210 @@ public class KitchenService {
         return price == null ? MENU_ALIASES_VND.get(itemName.trim()) : price;
     }
 
+    private static final List<MenuItemMeta> MENU_CATALOG = List.of(
+        new MenuItemMeta(1, "Phở Bò Tái Lăn", 55_000L, "pho", "Phở · Bún · Mì", true, null,
+            "Nước dùng ninh xương bò 12 giờ cùng thịt bò tái lăn thơm tỏi, hành hoa và quẩy giòn.",
+            "Xương bò, thịt thăn bò tái, bánh phở tươi, gừng nướng, quế, hồi, hành lá.",
+            "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(2, "Bún Chả Hà Nội", 50_000L, "pho", "Phở · Bún · Mì", true, null,
+            "Thịt ba chỉ và chả viên nướng than hoa, dùng kèm nước mắm chua ngọt và rau sống.",
+            "Thịt ba chỉ, chả băm, bún tươi, đu đủ xanh, cà rốt, rau thơm.",
+            "https://images.unsplash.com/photo-1529042410759-befb1204b468?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(3, "Cơm Tấm Sườn Bì", 60_000L, "rice", "Cơm", true, null,
+            "Cơm tấm dẻo thơm cùng sườn cốt lết nướng mật ong, bì heo, chả trứng và mỡ hành.",
+            "Gạo tấm, sườn cốt lết, bì heo, chả trứng hấp, dưa chua, nước mắm.",
+            "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(4, "Bánh Mì Thịt Nướng", 35_000L, "mains", "Món chính", false, null,
+            "Ổ bánh mì giòn rụm kẹp thịt nướng sả ớt, đồ chua, ngò rí và sốt đặc biệt.",
+            "Bánh mì đặc ruột, thịt nạc vai nướng, dưa leo, đồ chua, pate, ngò rí.",
+            "https://images.unsplash.com/photo-1600454309261-3dc9b7597637?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(5, "Gỏi Cuốn Tôm Thịt", 40_000L, "sides", "Khai vị", true, null,
+            "Bánh tráng mỏng cuốn tôm sú tươi, thịt ba chỉ luộc, bún và rau thơm, chấm tương đậu phộng.",
+            "Tôm sú, thịt ba chỉ, bánh tráng, bún tươi, xà lách, hẹ, tương đậu.",
+            "https://images.unsplash.com/photo-1553621042-f6e147245754?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(6, "Bún Bò Huế", 60_000L, "pho", "Phở · Bún · Mì", false, null,
+            "Vị cay thơm sả ớt và mắm ruốc Huế đặc trưng với bắp bò, chả cua và huyết mềm.",
+            "Bắp bò, chả cua, bún sợi to, sả, mắm ruốc Huế, rau chuối bào.",
+            "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(7, "Mì Xào Hải Sản", 65_000L, "pho", "Phở · Bún · Mì", false, null,
+            "Sợi mì vàng dai xào lửa lớn với tôm, mực tươi và rau củ giòn ngọt.",
+            "Mì trứng, tôm tươi, mực ống, cải ngọt, cà rốt, hành tây, dầu hào.",
+            "https://images.unsplash.com/photo-1612929633738-8fe44f7ec841?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(8, "Cơm Chiên Dương Châu", 50_000L, "rice", "Cơm", false, null,
+            "Hạt cơm tơi vàng óng chiên cùng lạp xưởng, tôm, trứng gà và đậu Hà Lan.",
+            "Cơm nguội, lạp xưởng, tôm tươi, trứng gà, đậu Hà Lan, cà rốt, hành lá.",
+            "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(9, "Cà Ri Gà Nước Cốt Dừa", 70_000L, "mains", "Món chính", false, null,
+            "Thịt gà mềm thấm gia vị cà ri sánh mịn cùng khoai lang và nước cốt dừa béo nhẹ.",
+            "Đùi gà, khoai lang, cà rốt, nước cốt dừa, sả cây, lá cà ri, bột cà ri.",
+            "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(10, "Sườn Xào Chua Ngọt", 75_000L, "mains", "Món chính", false, null,
+            "Sườn non chiên vàng áo sốt chua ngọt đậm đà cùng ớt chuông và hành tây.",
+            "Sườn non heo, ớt chuông, hành tây, cà chua, giấm gạo, đường phèn.",
+            "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(11, "Combo 2 người - Bún Chả & Gỏi Cuốn", 82_000L, "combo", "Combo", false, 2,
+            "Bún chả Hà Nội và gỏi cuốn tôm thịt trọn vị cho bữa ăn 2 người. Giá lẻ 90.000 ₫.",
+            "1 phần Bún Chả Hà Nội, 1 phần Gỏi Cuốn Tôm Thịt, nước chấm và rau sống.",
+            "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(12, "Combo 3 người - Cơm Tấm, Bún Bò & Gỏi Cuốn", 145_000L, "combo", "Combo", false, 3,
+            "Cơm tấm sườn bì, bún bò Huế và gỏi cuốn tôm thịt dành cho 3 người. Giá lẻ 160.000 ₫.",
+            "1 phần Cơm Tấm Sườn Bì, 1 phần Bún Bò Huế, 1 phần Gỏi Cuốn Tôm Thịt.",
+            "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(13, "Bò Lúc Lắc", 95_000L, "mains", "Món chính", true, null,
+            "Thăn bò Úc cắt vuông xào lửa lớn cùng bơ tỏi, ớt chuông giòn và hành tây.",
+            "Thăn bò Úc, ớt chuông đỏ vàng, hành tây, tỏi băm, bơ lạt, tiêu đen.",
+            "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(14, "Gà Nướng Mật Ong", 110_000L, "mains", "Món chính", false, null,
+            "Gà ta tẩm mật ong rừng nướng vàng óng, da giòn thịt mọng nước thơm lừng.",
+            "Gà ta thả vườn, mật ong rừng, tỏi, sả, nước mắm, tiêu xanh.",
+            "https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(15, "Hủ Tiếu Nam Vang", 60_000L, "pho", "Phở · Bún · Mì", false, null,
+            "Nước dùng thanh ngọt hầm xương heo, ăn kèm tôm tươi, thịt băm, trứng cút và cần tàu.",
+            "Hủ tiếu dai, tôm sú, thịt băm, gan heo, trứng cút, hẹ, giá đỗ.",
+            "https://images.unsplash.com/photo-1552611052-33e04de081de?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(16, "Bún Riêu Cua", 55_000L, "pho", "Phở · Bún · Mì", false, null,
+            "Nước dùng chua dịu từ cà chua và giấm bỗng, riêu cua đồng béo thơm cùng đậu phụ chiên.",
+            "Cua đồng tươi, cà chua, đậu phụ, bún tươi, hành phi, rau muống chẻ.",
+            "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(17, "Cá Kho Tộ", 85_000L, "mains", "Món chính", false, null,
+            "Cá bống/cá lóc kho trong tộ đất cùng nước màu đường thốt nốt, tiêu xanh và ớt hiểm.",
+            "Cá lóc đồng, thịt ba chỉ, nước mắm cốt, tiêu xanh, hành tím, ớt hiểm.",
+            "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(18, "Trà Đào Cam Sả", 35_000L, "drinks", "Nước uống", true, null,
+            "Trà đen ủ lạnh hòa cùng đào ngâm giòn, cam vàng tươi và hương sả thanh mát.",
+            "Trà đen, đào ngâm, cam vàng, sả tươi, mật ong.",
+            "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(19, "Trà Tắc Mật Ong", 25_000L, "drinks", "Nước uống", false, null,
+            "Thức uống giải nhiệt dịu nhẹ từ trà xanh, nước cốt tắc tươi và mật ong nguyên chất.",
+            "Trà xanh, quả tắc tươi, mật ong nguyên chất, đá viên.",
+            "https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(20, "Cà Phê Sữa Đá", 25_000L, "drinks", "Nước uống", false, null,
+            "Cà phê phin rang mộc đậm vị kết hợp sữa đặc béo mịn kiểu Việt Nam truyền thống.",
+            "Cà phê Robusta rang mộc, sữa đặc có đường, đá tinh khiết.",
+            "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(21, "Nước Ép Cam Tươi", 35_000L, "drinks", "Nước uống", false, null,
+            "Cam sành mọng nước ép tươi nguyên chất, giàu vitamin C và vị ngọt thanh tự nhiên.",
+            "Cam sành tươi 100%, đá viên tùy chọn.",
+            "https://images.unsplash.com/photo-1600271886742-f049cd451bba?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(22, "Nước Ép Dưa Hấu", 30_000L, "drinks", "Nước uống", false, null,
+            "Dưa hấu đỏ chín cây ép lạnh giữ trọn vị ngọt mát sảng khoái.",
+            "Dưa hấu tươi, lá bạc hà trang trí.",
+            "https://images.unsplash.com/photo-1587049352851-8d4e89133924?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(23, "Nước Ép Ổi", 30_000L, "drinks", "Nước uống", false, null,
+            "Ổi hồng giòn thơm ép tươi nguyên chất, hậu vị ngọt dịu dễ uống.",
+            "Ổi hồng tươi, chút muối biển nhẹ.",
+            "https://images.unsplash.com/photo-1603569283847-aa295f0d016a?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(24, "Nước Chanh Dây", 30_000L, "drinks", "Nước uống", false, null,
+            "Chanh dây chín mọng thơm nồng, vị chua ngọt cân bằng giải nhiệt tức thì.",
+            "Chanh dây tươi, đường phèn, nước lọc tinh khiết.",
+            "https://images.unsplash.com/photo-1536935338788-846bb9981813?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(25, "Soda Chanh", 30_000L, "drinks", "Nước uống", false, null,
+            "Nước soda có ga mát lạnh hòa quyện cùng chanh tươi và syrup thanh nhẹ.",
+            "Nước soda, chanh tươi, syrup đường, lá bạc hà.",
+            "https://images.unsplash.com/photo-1513558161293-cdaf765edfd7?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(26, "Coca-Cola", 20_000L, "drinks", "Nước uống", false, null,
+            "Nước giải khát Coca-Cola ướp lạnh phục vụ kèm đá viên.",
+            "Coca-Cola lon 330ml ướp lạnh.",
+            "https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(27, "Nước Suối", 15_000L, "drinks", "Nước uống", false, null,
+            "Nước khoáng thiên nhiên đóng chai tinh khiết, phục vụ mát hoặc thường.",
+            "Nước khoáng thiên nhiên 500ml.",
+            "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(28, "Lẩu Thái Hải Sản", 289_000L, "hotpot", "Lẩu", true, null,
+            "Nồi lẩu chua cay chuẩn vị Tomyum cùng tôm, mực, nghêu và rau nấm tươi, phù hợp 2–3 người.",
+            "Tôm sú, mực, nghêu, lá chanh, sả, riềng, nấm kim châm, rau muống.",
+            "https://images.unsplash.com/photo-1455619452474-d2be8b1e70cd?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(29, "Lẩu Gà Lá É", 249_000L, "hotpot", "Lẩu", false, null,
+            "Nước lẩu thanh ngọt gà ta cùng lá é thơm đặc trưng và măng tươi, phù hợp 2–3 người.",
+            "Gà ta, lá é tươi, măng củ, ớt xiêm xanh, nấm bào ngư.",
+            "https://images.unsplash.com/photo-1559847844-5315695dadae?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(30, "Lẩu Bò Nhúng Dấm", 299_000L, "hotpot", "Lẩu", false, null,
+            "Bắp bò mềm ngọt nhúng nước dấm dừa thanh vị, cuốn bánh tráng rau sống, phù hợp 2–3 người.",
+            "Bắp bò tươi, nước dừa tươi, dấm gạo, sả, hành tây, bánh tráng.",
+            "https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(31, "Lẩu Riêu Cua Bắp Bò", 289_000L, "hotpot", "Lẩu", false, null,
+            "Riêu cua đồng béo ngậy cùng bắp bò thái mỏng, đậu phụ và rau đồng ăn kèm.",
+            "Cua đồng xay, bắp bò hoa, đậu phụ chiên, cà chua, rau muống.",
+            "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(32, "Lẩu Nấm Thập Cẩm", 239_000L, "hotpot", "Lẩu", false, null,
+            "Nước dùng thanh ngọt từ củ quả kết hợp 5 loại nấm tươi theo mùa giàu dinh dưỡng.",
+            "Nấm đông cô, nấm kim châm, nấm đùi gà, nấm linh chi, táo đỏ, kỷ tử.",
+            "https://images.unsplash.com/photo-1512003867696-6d5ce6835040?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(33, "Lẩu Cá Kèo Lá Giang", 269_000L, "hotpot", "Lẩu", false, null,
+            "Cá kèo tươi nấu cùng lá giang chua dịu mang đậm phong vị miền Nam.",
+            "Cá kèo tươi, lá giang, rau nhút, bông điên điển, cà chua, ớt.",
+            "https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(34, "Lẩu Mắm Miền Tây", 299_000L, "hotpot", "Lẩu", false, null,
+            "Nước lẩu mắm cá linh đậm đà quyện hương sả ớt, ăn kèm hải sản và rau miền Tây.",
+            "Mắm cá linh, cá ba sa, tôm, mực, cà tím, rau đắng, bông súng.",
+            "https://images.unsplash.com/photo-1563379926898-05f4575a45d8?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(35, "Lẩu Gà Ớt Hiểm", 269_000L, "hotpot", "Lẩu", false, null,
+            "Gà hầm ớt hiểm xanh cay nồng ấm bụng, điểm vị ngọt thanh của táo tàu và nấm.",
+            "Gà ta, ớt hiểm xanh, kỷ tử, nấm hương, sả cây, rau xà lách xoong.",
+            "https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(36, "Lẩu Hải Sản Chua Cay", 319_000L, "hotpot", "Lẩu", false, null,
+            "Tôm sú, mực ống và cá hồi phi lê trong nước lẩu chua cay nồng ấm.",
+            "Tôm sú, mực, phi lê cá, nghêu, cà chua, thơm, rau thập cẩm.",
+            "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(37, "Lẩu Chay Rau Nấm", 229_000L, "hotpot", "Lẩu", false, null,
+            "Lựa chọn thanh đạm với nước dùng rau củ ngọt tự nhiên, đậu hũ non và nấm tươi.",
+            "Đậu hũ non, nấm tươi, bắp Mỹ, cải thảo, cà rốt, tàu hũ ky.",
+            "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(38, "Rau Muống Xào Tỏi", 45_000L, "vegetables", "Rau xào", true, null,
+            "Rau muống non xanh giòn xào lửa lớn cùng tỏi đập dập thơm lừng.",
+            "Rau muống non, tỏi ta, dầu ăn, gia vị nhẹ.",
+            "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(39, "Cải Thìa Xào Nấm", 55_000L, "vegetables", "Rau xào", false, null,
+            "Cải thìa giòn ngọt kết hợp nấm đông cô tươi thấm sốt dầu hào thanh nhẹ.",
+            "Cải thìa, nấm đông cô tươi, tỏi, sốt dầu hào.",
+            "https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(40, "Bông Cải Xào Dầu Hào", 65_000L, "vegetables", "Rau xào", false, null,
+            "Bông cải xanh tươi chần vừa tới rồi xào nhanh với dầu hào và cà rốt tỉa hoa.",
+            "Bông cải xanh, cà rốt, tỏi, sốt dầu hào.",
+            "https://images.unsplash.com/photo-1543339308-43e59d6b73a6?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(41, "Đậu Que Xào Tỏi", 50_000L, "vegetables", "Rau xào", false, null,
+            "Đậu que giòn tươi xào nhanh cùng tỏi vàng dậy mùi, giữ màu xanh tự nhiên.",
+            "Đậu que non, tỏi băm, tiêu đen, gia vị.",
+            "https://images.unsplash.com/photo-1567306226416-28f0efdc88ce?auto=format&fit=crop&w=900&q=82"),
+        new MenuItemMeta(42, "Rau Củ Xào Thập Cẩm", 55_000L, "vegetables", "Rau xào", false, null,
+            "Bông cải, bắp non, đậu Hà Lan và cà rốt xào chín tới thanh mát.",
+            "Bông cải xanh, bắp non, đậu Hà Lan, cà rốt, nấm mèo.",
+            "https://images.unsplash.com/photo-1540420828642-fca2c5c18abe?auto=format&fit=crop&w=900&q=82")
+    );
+
     public List<Map<String, Object>> getMenuCatalog() {
-        return MENU_PRICES_VND.entrySet().stream()
-                .sorted(Map.Entry.comparingByKey())
-                .map(entry -> {
+        return MENU_CATALOG.stream()
+                .map(meta -> {
                     Map<String, Object> item = new LinkedHashMap<>();
-                    item.put("name", entry.getKey());
-                    item.put("priceVnd", entry.getValue());
-                    item.put("category", classifyMenuCategory(entry.getKey()));
+                    item.put("id", meta.id());
+                    item.put("name", meta.name());
+                    item.put("priceVnd", meta.priceVnd());
+                    item.put("categoryKey", meta.categoryKey());
+                    item.put("category", meta.category());
+                    item.put("bestSeller", meta.bestSeller());
+                    item.put("people", meta.people());
+                    item.put("description", meta.description());
+                    item.put("ingredients", meta.ingredients());
+                    item.put("imageUrl", meta.imageUrl());
+                    item.put("available", true);
+                    item.put("cookSeconds", 5);
                     return item;
                 })
                 .toList();
     }
 
-    private String classifyMenuCategory(String name) {
-        String lower = name.toLowerCase(java.util.Locale.ROOT);
-        if (lower.startsWith("combo")) return "Combo";
-        if (lower.startsWith("lẩu")) return "Lẩu";
-        if (lower.contains("xào tỏi") || lower.contains("xào nấm") || lower.contains("xào dầu hào") || lower.contains("rau củ")) return "Rau xào";
-        if (lower.startsWith("trà") || lower.startsWith("nước") || lower.startsWith("cà phê") || lower.startsWith("soda") || lower.startsWith("coca")) return "Nước uống";
-        if (lower.startsWith("phở") || lower.startsWith("bún") || lower.startsWith("hủ tiếu") || lower.startsWith("mì ")) return "Phở · Bún · Mì";
-        if (lower.startsWith("cơm")) return "Cơm";
-        if (lower.startsWith("gỏi")) return "Khai vị";
-        return "Món chính";
+    private record MenuItemMeta(
+            int id,
+            String name,
+            long priceVnd,
+            String categoryKey,
+            String category,
+            boolean bestSeller,
+            Integer people,
+            String description,
+            String ingredients,
+            String imageUrl
+    ) {
     }
 
     public synchronized Map<String, Object> generateMenu(int count) {

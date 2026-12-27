@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="_csrf" th:content="${_csrf.token}" />
+  <meta name="_csrf_header" th:content="${_csrf.headerName}" />
+  <title>Lịch sử thanh toán — RestoOS Dining</title>
+  <th:block th:replace="~{fragments/customer-layout :: customer-head}"></th:block>
+</head>
+<body class="cust-body">
+  <th:block th:replace="~{fragments/customer-layout :: customer-header('payments')}"></th:block>
+
+  <main class="cust-main">
+    <section class="cust-page-banner">
+      <img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1600&q=82"
+           alt="Không gian nhà hàng cao cấp RestoOS Dining" />
+      <div class="cust-page-banner-scrim" aria-hidden="true"></div>
+      <div class="cust-page-banner-inner">
+        <div class="cust-eyebrow">Đối soát giao dịch</div>
+        <h1>Lịch sử thanh toán</h1>
+        <p>Chỉ chủ phiên bàn có mã truy cập hợp lệ mới xem được danh sách giao dịch phát sinh của bàn đó.</p>
+      </div>
+    </section>
+
+    <section class="cust-section" style="padding-top:34px;">
+      <div class="cust-container">
+        <div id="histAlert" class="alert hidden" role="alert"></div>
+
+        <!-- Table Verification Form -->
+        <div class="panel" style="margin-bottom:20px;">
+          <div class="panel-header" style="padding-bottom:12px;border-bottom:1px solid var(--border);">
+            <div>
+              <h2 class="panel-title">Xác thực phiên bàn cần tra cứu</h2>
+              <div class="panel-subtitle">Để bảo mật, lịch sử giao dịch chỉ hiển thị khi nhập đúng số bàn và mã bàn 3 chữ số.</div>
+            </div>
+            <span class="badge badge-neutral" id="histAuthBadge">Chưa xác thực</span>
+          </div>
+          <form id="histVerifyForm" style="display:grid;grid-template-columns:1fr 1fr auto;gap:14px;align-items:end;margin-top:14px;">
+            <div class="form-field" style="margin-bottom:0;">
+              <label for="histTableId">Số bàn</label>
+              <select id="histTableId" required>
+                <option value="">Chọn bàn</option>
+                <option value="1">Bàn 1</option>
+                <option value="2">Bàn 2</option>
+                <option value="3">Bàn 3</option>
+                <option value="4">Bàn 4</option>
+                <option value="5">Bàn 5</option>
+                <option value="6">Bàn 6</option>
+                <option value="7">Bàn 7</option>
+                <option value="8">Bàn 8</option>
+                <option value="9">Bàn 9</option>
+                <option value="10">Bàn 10</option>
+              </select>
+            </div>
+            <div class="form-field" style="margin-bottom:0;">
+              <label for="histAccessCode">Mã vào bàn (3 chữ số)</label>
+              <input id="histAccessCode" type="text" inputmode="numeric" maxlength="3" pattern="[0-9]{3}"
+                     placeholder="Ví dụ: 482" required />
+            </div>
+            <button type="submit" class="btn btn-primary" style="height:42px;" id="histVerifyBtn">Tra cứu giao dịch</button>
+          </form>
+        </div>
+
+        <!-- Filters -->
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <input id="histFromDate" type="date" class="input-control" aria-label="Từ ngày" />
+            <input id="histToDate" type="date" class="input-control" aria-label="Đến ngày" />
+            <select id="histMethod" class="select-control" aria-label="Phương thức thanh toán">
+              <option value="ALL">Tất cả phương thức</option>
+              <option value="VNPay">VNPay</option>
+            </select>
+            <select id="histStatus" class="select-control" aria-label="Trạng thái giao dịch">
+              <option value="ALL">Tất cả trạng thái</option>
+              <option value="PAID">Thành công</option>
+              <option value="PENDING">Đang chờ</option>
+              <option value="FAILED">Thất bại / Hủy</option>
+            </select>
+            <input id="histSearch" type="search" class="input-control search" placeholder="Tìm mã GD, mã VNPay, mã đơn..." />
+            <button type="button" class="btn btn-primary" id="histApplyBtn">Lọc</button>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="panel panel-flush">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Mã giao dịch</th>
+                  <th>Mã đơn hàng</th>
+                  <th>Ngày thanh toán</th>
+                  <th>Phương thức</th>
+                  <th class="text-right">Số tiền</th>
+                  <th>Trạng thái</th>
+                  <th class="text-right">Chi tiết</th>
+                </tr>
+              </thead>
+              <tbody id="histTableBody">
+                <tr><td colspan="7" class="empty-state">Vui lòng xác thực bàn để xem lịch sử thanh toán.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Detail Modal -->
+  <div id="histDetailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="histDetailTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="histDetailTitle">Chi tiết giao dịch</h3>
+        <button type="button" class="btn btn-sm" id="histModalCloseBtn">Đóng</button>
+      </div>
+      <div class="modal-body" id="histDetailBody"></div>
+    </div>
+  </div>
+
+  <th:block th:replace="~{fragments/customer-layout :: customer-footer}"></th:block>
+  <th:block th:replace="~{fragments/customer-layout :: customer-scripts}"></th:block>
+
+  <script>
+    (async function () {
+      const { apiFetch, escapeHtml, formatVND, formatDateTime, getActiveTableContext, saveActiveTableContext } = window.CustomerApp;
+
+      let tableId = 0;
+      let sessionId = '';
+      let accessCode = '';
+      let rows = [];
+
+      const ctx = getActiveTableContext();
+      if (ctx) {
+        tableId = ctx.tableId;
+        sessionId = ctx.sessionId;
+        accessCode = ctx.accessCode || '';
+        document.getElementById('histTableId').value = String(tableId);
+        if (accessCode) document.getElementById('histAccessCode').value = accessCode;
+      }
+
+      const alertBox = document.getElementById('histAlert');
+      function showAlert(msg, type = 'warning') {
+        if (!msg) { alertBox.classList.add('hidden'); return; }
+        alertBox.className = `alert alert-${type}`;
+        alertBox.textContent = msg;
+        alertBox.classList.remove('hidden');
+      }
+
+      function statusBadge(st) {
+        if (st === 'PAID') return '<span class="badge badge-success">Thành công</span>';
+        if (st === 'PENDING') return '<span class="badge badge-warning">Đang chờ</span>';
+        return '<span class="badge badge-danger">Thất bại / Hủy</span>';
+      }
+
+      async function loadHistory() {
+        if (!tableId || !sessionId || !accessCode) return;
+        const tbody = document.getElementById('histTableBody');
+        const status = document.getElementById('histStatus').value;
+        const q = document.getElementById('histSearch').value.trim();
+        const fromDate = document.getElementById('histFromDate').value;
+        const toDate = document.getElementById('histToDate').value;
+        const methodFilter = document.getElementById('histMethod').value;
+
+        try {
+          const url = `/api/customer/payments/history?tableId=${tableId}&sessionId=${encodeURIComponent(sessionId)}`
+            + `&status=${encodeURIComponent(status)}&q=${encodeURIComponent(q)}`
+            + `&fromDate=${encodeURIComponent(fromDate)}&toDate=${encodeURIComponent(toDate)}`;
+          const data = await apiFetch(url, { headers: { 'X-Table-Access-Code': accessCode } });
+          rows = (Array.isArray(data) ? data : []).filter(tx => methodFilter === 'ALL' || tx.paymentMethod === methodFilter);
+          document.getElementById('histAuthBadge').textContent = `Bàn ${tableId} đã xác thực`;
+          document.getElementById('histAuthBadge').className = 'badge badge-success';
+          showAlert('');
+
+          if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Không tìm thấy giao dịch phù hợp cho phiên bàn này.</td></tr>';
+            return;
+          }
+
+          tbody.innerHTML = rows.map((tx, idx) => `
+            <tr>
+              <td class="tabular" style="font-weight:600;">${escapeHtml(tx.transactionRef)}</td>
+              <td>${tx.orderCount || 0} đơn</td>
+              <td class="tabular">${escapeHtml(formatDateTime(tx.paidAt || tx.expiresAt))}</td>
+              <td>${escapeHtml(tx.paymentMethod || 'VNPay')}</td>
+              <td class="text-right tabular" style="font-weight:600;color:var(--accent);">${escapeHtml(formatVND(tx.amountVnd))}</td>
+              <td>${statusBadge(tx.status)}</td>
+              <td class="text-right"><button type="button" class="btn btn-sm" data-open-idx="${idx}">Xem</button></td>
+            </tr>
+          `).join('');
+
+          tbody.querySelectorAll('[data-open-idx]').forEach(btn => {
+            btn.addEventListener('click', () => openDetail(rows[Number(btn.dataset.openIdx)]));
+          });
+        } catch (err) {
+          showAlert(err.message || 'Không thể tải lịch sử giao dịch.', 'danger');
+          tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Chưa thể hiển thị dữ liệu giao dịch.</td></tr>';
+        }
+      }
+
+      function openDetail(tx) {
+        if (!tx) return;
+        const itemsHtml = Array.isArray(tx.items) && tx.items.length
+          ? tx.items.map(i => `
+              <div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12.5px;">
+                <span>${escapeHtml(i.name)} × ${Number(i.qty)}</span>
+                <strong class="tabular">${escapeHtml(formatVND(i.amountVnd))}</strong>
+              </div>`).join('')
+          : '<div style="font-size:12.5px;color:var(--text-muted);">Không có chi tiết dòng món.</div>';
+        document.getElementById('histDetailBody').innerHTML = `
+          <div class="chef-detail-list" style="margin-bottom:16px;">
+            <div class="chef-detail-item"><span class="chef-detail-key">Mã giao dịch</span><span class="chef-detail-val tabular">${escapeHtml(tx.transactionRef)}</span></div>
+            <div class="chef-detail-item"><span class="chef-detail-key">Mã VNPay</span><span class="chef-detail-val tabular">${escapeHtml(tx.vnpTransactionNo || '—')}</span></div>
+            <div class="chef-detail-item"><span class="chef-detail-key">Phương thức</span><span class="chef-detail-val">${escapeHtml(tx.paymentMethod || 'VNPay')}</span></div>
+            <div class="chef-detail-item"><span class="chef-detail-key">Số tiền</span><span class="chef-detail-val tabular" style="color:var(--accent);font-weight:700;">${escapeHtml(formatVND(tx.amountVnd))}</span></div>
+            <div class="chef-detail-item"><span class="chef-detail-key">Trạng thái</span><span class="chef-detail-val">${statusBadge(tx.status)}</span></div>
+            <div class="chef-detail-item"><span class="chef-detail-key">Thời gian</span><span class="chef-detail-val tabular">${escapeHtml(formatDateTime(tx.paidAt || tx.expiresAt))}</span></div>
+          </div>
+          <div style="font-size:10.5px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Món ăn trong hóa đơn</div>
+          <div style="border:1px solid var(--border);padding:8px 12px;background:var(--bg-main);">${itemsHtml}</div>
+        `;
+        document.getElementById('histDetailModal').classList.remove('hidden');
+      }
+
+      document.getElementById('histModalCloseBtn').addEventListener('click', () => {
+        document.getElementById('histDetailModal').classList.add('hidden');
+      });
+      document.getElementById('histDetailModal').addEventListener('click', e => {
+        if (e.target.id === 'histDetailModal') document.getElementById('histDetailModal').classList.add('hidden');
+      });
+
+      document.getElementById('histVerifyForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const tId = Number(document.getElementById('histTableId').value || 0);
+        const code = document.getElementById('histAccessCode').value.trim();
+        if (!tId || !/^\d{3}$/.test(code)) {
+          showAlert('Vui lòng chọn bàn và nhập mã truy cập gồm 3 chữ số.', 'danger');
+          return;
+        }
+        try {
+          const res = await apiFetch(`/api/tables/${tId}/access`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sessionId: null, accessCode: code })
+          });
+          tableId = tId;
+          sessionId = res.sessionId;
+          accessCode = code;
+          saveActiveTableContext({ tableId, sessionId, accessCode });
+          await loadHistory();
+        } catch (err) {
+          showAlert(err.message || 'Mã bàn không chính xác.', 'danger');
+        }
+      });
+
+      document.getElementById('histApplyBtn').addEventListener('click', loadHistory);
+      document.getElementById('histSearch').addEventListener('keydown', e => { if (e.key === 'Enter') loadHistory(); });
+
+      if (tableId && sessionId && accessCode) {
+        await loadHistory();
+      }
+    })();
+  </script>
+</body>
+</html>

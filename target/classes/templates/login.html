@@ -1,135 +1,38 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Đăng nhập quản trị — Restaurant Management System</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <title>Đăng nhập quản trị — RestoOS</title>
+    <th:block th:replace="~{fragments/layout :: head-assets}"></th:block>
     <style>
-        :root {
-          --navy: #315B75;
-          --navy-dark: #202A35;
-          --navy-mid: #315B75;
-          --navy-hover: #274A60;
-          --ink: #263238;
-          --muted: #78838D;
-          --border: #E2E6E9;
-          --error: #C34D4D;
-          --success: #27845B;
-          --info: #315B75;
-        }
-
-        *, *::before, *::after {
-          box-sizing: border-box;
-        }
-
         html, body {
-          margin: 0;
-          min-height: 100vh;
-          font-family: 'Inter', system-ui, -apple-system, sans-serif;
-          color: var(--ink);
-          background: #ffffff;
+          background-color: var(--bg-main);
           overflow-x: hidden;
         }
 
-        /* Split-screen layout */
-        .split-screen {
-          display: flex;
+        .auth-shell {
+          display: grid;
+          grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
           min-height: 100vh;
           width: 100%;
         }
 
         .auth-panel {
-          width: 50%;
-          min-height: 100vh;
-          background: #ffffff;
+          background-color: var(--bg-surface);
           display: flex;
           flex-direction: column;
           justify-content: space-between;
-          padding: 28px 48px;
-          position: relative;
-          z-index: 2;
+          padding: 36px 56px;
+          border-right: 1px solid var(--border);
+          animation: pageFadeUp 0.28s var(--ease-out);
         }
 
-        .welcome-panel {
-          width: 50%;
-          min-height: 100vh;
-          position: relative;
-          overflow: hidden;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          padding: 28px 48px;
-          color: #ffffff;
-          background: #202A35;
-          border-left: 1px solid #182029;
-        }
-
-        /* Flat enterprise surface — decorative waves disabled */
-        .wave-layer, .wave-svg { display: none; }
-
-        .wave-cream {
-          width: 68%;
-          height: 135%;
-          top: -24%;
-          left: 10%;
-          background: linear-gradient(155deg, #fff4de 0%, #f5dec0 38%, #89c2e6 78%, transparent 100%);
-          transform: rotate(22deg);
-          opacity: 0.92;
-          animation: waveCream 12s ease-in-out infinite alternate;
-        }
-
-        .wave-cyan {
-          width: 75%;
-          height: 95%;
-          bottom: -24%;
-          right: -14%;
-          background: radial-gradient(circle at 30% 30%, #6cb5e3 0%, #2a6db0 54%, transparent 78%);
-          opacity: 0.85;
-          animation: waveCyan 14s ease-in-out infinite alternate;
-        }
-
-        .wave-warm {
-          width: 54%;
-          height: 75%;
-          top: 8%;
-          right: -14%;
-          background: radial-gradient(circle at 45% 40%, #fae3c6 0%, #d8c3b8 48%, transparent 75%);
-          opacity: 0.72;
-          animation: waveWarm 10s ease-in-out infinite alternate;
-        }
-
-        @keyframes waveCream {
-          0% { transform: translate3d(0, 0, 0) rotate(20deg) scale(1); }
-          100% { transform: translate3d(3%, -3%, 0) rotate(26deg) scale(1.05); }
-        }
-
-        @keyframes waveCyan {
-          0% { transform: translate3d(0, 0, 0) scale(1); }
-          100% { transform: translate3d(-4%, -4%, 0) scale(1.08); }
-        }
-
-        @keyframes waveWarm {
-          0% { transform: translate3d(0, 0, 0) scale(1); }
-          100% { transform: translate3d(-3%, 4%, 0) scale(1.06); }
-        }
-
-        .wave-svg {
-          position: absolute;
-          inset: 0;
-          width: 100%;
-          height: 100%;
-          opacity: 0.45;
-          pointer-events: none;
-        }
-
-        /* Brand */
         .auth-header {
           display: flex;
           align-items: center;
-          gap: 12px;
+          justify-content: space-between;
+          gap: 16px;
         }
 
         .brand-link {
@@ -137,337 +40,459 @@
           align-items: center;
           gap: 12px;
           text-decoration: none;
-          color: var(--navy);
+          color: var(--text-main);
         }
 
-        .brand-text {
-          font-size: 15px;
-          line-height: 1.15;
-          font-weight: 700;
-          letter-spacing: -0.01em;
-        }
-
-        /* Authentication form */
-        .auth-body {
-          width: 100%;
-          max-width: 380px;
-          margin: auto;
-          padding: 24px 0;
-        }
-
-        .avatar-circle {
-          width: 52px;
-          height: 52px;
-          border-radius: 2px;
-          background: #202A35;
-          color: #ffffff;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          margin: 0 auto 20px;
-        }
-
-        /* Mode Tabs (Login / Register) */
-        .mode-tabs {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          background: #F5F6F7;
-          padding: 0;
-          border-radius: 0;
-          margin-bottom: 18px;
-          border: 1px solid var(--border);
-        }
-
-        .mode-tab {
-          border: none;
-          background: transparent;
-          color: var(--muted);
-          font-size: 12px;
-          font-weight: 600;
-          letter-spacing: 0.04em;
-          text-transform: uppercase;
-          padding: 10px 14px;
-          border-radius: 0;
-          cursor: pointer;
-          transition: background 0.15s ease, color 0.15s ease;
-        }
-
-        .mode-tab.active {
-          background: var(--navy);
-          color: #ffffff;
-        }
-
-        /* Feedback Banner */
-        .feedback-banner {
-          display: none;
-          margin-bottom: 14px;
-          padding: 10px 12px;
-          border-radius: 2px;
-          font-size: 12.5px;
-          font-weight: 500;
-          border: 1px solid transparent;
-          border-left-width: 3px;
-        }
-
-        .feedback-banner.show { display: block; }
-        .feedback-banner.success { background: #EEF7F2; color: var(--success); border-color: #BFE0CF; border-left-color: var(--success); }
-        .feedback-banner.error { background: #FBF0F0; color: var(--error); border-color: #E9C4C4; border-left-color: var(--error); }
-        .feedback-banner.info { background: #ECF2F6; color: var(--info); border-color: #C4D4DF; border-left-color: var(--info); }
-
-        /* Form Controls */
-        .auth-form {
-          display: flex;
-          flex-direction: column;
-          gap: 14px;
-        }
-
-        .pill-input {
-          display: flex;
-          align-items: center;
-          height: 42px;
-          padding: 0 12px;
-          border: 1px solid #CDD4DA;
-          border-radius: 0;
-          background: #ffffff;
-          transition: border-color 0.15s ease;
-        }
-
-        .pill-input:focus-within {
-          border-color: var(--navy);
-        }
-
-        .pill-input svg {
-          width: 19px;
-          height: 19px;
-          color: var(--navy);
-          flex-shrink: 0;
-          margin-right: 12px;
-        }
-
-        .pill-input input {
-          width: 100%;
-          border: none;
-          background: transparent;
-          font-size: 13px;
-          font-weight: 600;
-          color: var(--ink);
-          outline: none;
-        }
-
-        .pill-input input::placeholder {
-          color: #94a3b8;
-          font-weight: 500;
-          letter-spacing: 0;
-        }
-
-        .eye-btn {
-          border: none;
-          background: transparent;
-          color: var(--muted);
-          padding: 6px;
-          border-radius: 9999px;
-          cursor: pointer;
+        .brand-monogram {
+          width: 34px;
+          height: 34px;
+          border: 1px solid var(--gold);
+          background-color: var(--bg-sidebar);
+          color: var(--gold);
           display: inline-flex;
           align-items: center;
           justify-content: center;
+          font-family: var(--font-serif);
+          font-size: 13px;
+          font-weight: 700;
+          letter-spacing: 0.04em;
+          flex-shrink: 0;
         }
 
-        .eye-btn:hover {
-          background: #f1f5f9;
-          color: var(--navy);
+        .brand-name {
+          font-family: var(--font-serif);
+          font-size: 17px;
+          font-weight: 600;
+          letter-spacing: 0.02em;
+          line-height: 1.15;
         }
 
-        .eye-btn svg {
-          margin-right: 0;
-          width: 16px;
-          height: 16px;
+        .brand-sub {
+          font-size: 10px;
+          letter-spacing: 0.14em;
+          text-transform: uppercase;
+          color: var(--text-muted);
+          margin-top: 2px;
+        }
+
+        .auth-body {
+          width: 100%;
+          max-width: 400px;
+          margin: auto 0;
+          padding: 36px 0;
+        }
+
+        .auth-eyebrow {
+          font-size: 10.5px;
+          font-weight: 600;
+          letter-spacing: 0.16em;
+          text-transform: uppercase;
+          color: var(--gold);
+          margin-bottom: 8px;
+        }
+
+        .auth-heading {
+          font-family: var(--font-serif);
+          font-size: 30px;
+          font-weight: 600;
+          color: var(--text-main);
+          line-height: 1.18;
+          margin-bottom: 8px;
+        }
+
+        .auth-subtext {
+          font-size: 13px;
+          color: var(--text-muted);
+          margin-bottom: 24px;
+          line-height: 1.55;
+        }
+
+        .mode-tabs {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          background-color: var(--bg-main);
+          border: 1px solid var(--border);
+          margin-bottom: 20px;
+        }
+
+        .mode-tab {
+          border: 0;
+          background: transparent;
+          color: var(--text-muted);
+          font-size: 11.5px;
+          font-weight: 600;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          padding: 11px 14px;
+          cursor: pointer;
+          transition: background-color 0.18s ease, color 0.18s ease;
+        }
+
+        .mode-tab:hover:not(.active) {
+          color: var(--text-main);
+          background-color: var(--bg-subtle);
+        }
+
+        .mode-tab.active {
+          background-color: var(--accent);
+          color: #FFFFFF;
+        }
+
+        .feedback-banner {
+          display: none;
+          margin-bottom: 16px;
+          padding: 11px 14px;
+          border: 1px solid transparent;
+          border-left-width: 3px;
+          font-size: 12.5px;
+          font-weight: 500;
+          line-height: 1.45;
+        }
+
+        .feedback-banner.show { display: block; }
+        .feedback-banner.success { background: var(--success-soft); color: #26513C; border-color: var(--success-border); border-left-color: var(--success); }
+        .feedback-banner.error { background: var(--danger-soft); color: #8A312A; border-color: var(--danger-border); border-left-color: var(--danger); }
+        .feedback-banner.info { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); border-left-color: var(--accent); }
+
+        .auth-form {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+        }
+
+        .field-group {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+
+        .field-label-top {
+          font-size: 11px;
+          font-weight: 600;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: var(--text-main);
+        }
+
+        .input-shell {
+          display: flex;
+          align-items: center;
+          height: 44px;
+          border: 1px solid var(--border-strong);
+          background-color: var(--bg-surface);
+          transition: border-color 0.16s ease, background-color 0.16s ease;
+        }
+
+        .input-shell:focus-within {
+          border-color: var(--accent);
+        }
+
+        .input-shell input {
+          width: 100%;
+          height: 100%;
+          padding: 0 13px;
+          border: 0;
+          background: transparent;
+          font-size: 13.5px;
+          color: var(--text-main);
+          outline: none;
+        }
+
+        .input-shell input::placeholder {
+          color: #9A9B91;
+        }
+
+        .toggle-pw-btn {
+          height: 100%;
+          padding: 0 13px;
+          border: 0;
+          border-left: 1px solid var(--border);
+          background: var(--bg-main);
+          color: var(--text-muted);
+          font-size: 11px;
+          font-weight: 600;
+          letter-spacing: 0.06em;
+          text-transform: uppercase;
+          cursor: pointer;
+          white-space: nowrap;
+          transition: background-color 0.16s ease, color 0.16s ease;
+        }
+
+        .toggle-pw-btn:hover {
+          background: var(--bg-subtle);
+          color: var(--accent);
         }
 
         .field-error {
           display: none;
-          margin: 5px 0 0 16px;
-          font-size: 11px;
+          font-size: 11.5px;
           font-weight: 500;
-          color: var(--error);
+          color: var(--danger);
         }
 
         .field-error.show { display: block; }
 
         .confirm-group { display: none; }
-        .confirm-group.show { display: block; }
-
-        .submit-btn {
-          width: 100%;
-          height: 42px;
-          border: none;
-          border-radius: 0;
-          background: var(--navy);
-          color: #ffffff;
-          font-size: 13px;
-          font-weight: 600;
-          letter-spacing: 0.06em;
-          text-transform: uppercase;
-          cursor: pointer;
-          transition: background 0.15s ease;
-        }
-
-        .submit-btn:hover { background: var(--navy-hover); }
+        .confirm-group.show { display: flex; }
 
         .remember-label {
           display: inline-flex;
           align-items: center;
-          gap: 8px;
-          margin: 2px 4px 0;
+          gap: 9px;
           cursor: pointer;
           user-select: none;
-          color: #334155;
-          font-weight: 500;
-          font-size: 12px;
+          color: var(--text-muted);
+          font-size: 12.5px;
+          width: fit-content;
         }
 
-        .remember-dot {
-          width: 14px;
-          height: 14px;
-          border-radius: 9999px;
-          border: 1.5px solid var(--navy);
+        .remember-box {
+          width: 15px;
+          height: 15px;
+          border: 1px solid var(--border-strong);
+          background: var(--bg-surface);
           display: inline-flex;
           align-items: center;
           justify-content: center;
+          transition: border-color 0.16s ease, background-color 0.16s ease;
         }
 
-        .remember-input:checked + .remember-dot::after {
+        .remember-input:checked + .remember-box {
+          background-color: var(--accent);
+          border-color: var(--accent);
+        }
+
+        .remember-input:checked + .remember-box::after {
           content: '';
           width: 7px;
           height: 7px;
-          border-radius: 9999px;
-          background: var(--navy);
+          background-color: #FFFFFF;
         }
 
-        .sr-only {
-          position: absolute;
-          width: 1px;
-          height: 1px;
-          overflow: hidden;
-          clip: rect(0, 0, 0, 0);
-          white-space: nowrap;
+        .submit-btn {
+          width: 100%;
+          height: 44px;
+          border: 1px solid var(--accent);
+          background-color: var(--accent);
+          color: #FFFFFF;
+          font-size: 12px;
+          font-weight: 600;
+          letter-spacing: 0.12em;
+          text-transform: uppercase;
+          cursor: pointer;
+          transition: background-color 0.16s ease, transform 0.1s ease;
+          margin-top: 4px;
         }
 
-        .hidden { display: none !important; }
+        .submit-btn:hover { background-color: var(--accent-hover); }
+        .submit-btn:active { transform: translateY(1px); }
 
-        /* Public customer link */
-        .guest-link {
+        .auth-footer {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          padding-top: 18px;
+          border-top: 1px solid var(--border);
+          font-size: 12px;
+          color: var(--text-muted);
+        }
+
+        .auth-footer a {
+          color: var(--accent);
+          text-decoration: none;
+          font-weight: 500;
+          border-bottom: 1px solid var(--gold-border);
+          padding-bottom: 1px;
+        }
+
+        .auth-footer a:hover {
+          color: var(--gold);
+          border-bottom-color: var(--gold);
+        }
+
+        /* Visual Fine Dining Panel */
+        .visual-panel {
           position: relative;
-          z-index: 20;
+          min-height: 100vh;
+          background-color: var(--bg-sidebar);
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          padding: 36px 52px;
+          color: #FFFFFF;
+        }
+
+        .visual-photo {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          object-position: center;
+          transition: transform 0.9s var(--ease-out);
+        }
+
+        .visual-panel:hover .visual-photo {
+          transform: scale(1.025);
+        }
+
+        .visual-scrim {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(180deg, rgba(28, 43, 36, 0.62) 0%, rgba(28, 43, 36, 0.36) 44%, rgba(24, 36, 30, 0.90) 100%);
+          pointer-events: none;
+        }
+
+        .visual-top {
+          position: relative;
+          z-index: 2;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+        }
+
+        .guest-link {
           display: inline-flex;
           align-items: center;
-          min-height: 36px;
-          padding: 0 14px;
-          border: 1px solid rgba(255, 255, 255, 0.25);
-          border-radius: 0;
-          color: rgba(255, 255, 255, 0.92);
+          height: 36px;
+          padding: 0 16px;
+          border: 1px solid rgba(255, 255, 255, 0.42);
+          background: rgba(28, 43, 36, 0.35);
+          color: #FFFFFF;
           text-decoration: none;
-          font-size: 12.5px;
+          font-size: 11.5px;
           font-weight: 500;
-          transition: background 0.15s ease, border-color 0.15s ease;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          transition: background-color 0.16s ease, border-color 0.16s ease;
         }
 
         .guest-link:hover {
-          background: rgba(255, 255, 255, 0.12);
-          border-color: rgba(255, 255, 255, 0.68);
+          background: rgba(177, 138, 86, 0.25);
+          border-color: var(--gold);
         }
 
-        /* Right Hero Copy */
-        .welcome-hero {
+        .visual-hero {
           position: relative;
-          z-index: 10;
-          margin-top: auto;
-          max-width: 440px;
-          margin-left: auto;
-          text-align: right;
-          padding-top: 48px;
+          z-index: 2;
+          max-width: 520px;
+          padding-top: 40px;
         }
 
-        .welcome-title {
-          margin: 0 0 14px;
-          font-size: clamp(40px, 4.5vw, 58px);
-          font-weight: 800;
-          letter-spacing: -0.02em;
-          text-shadow: 0 2px 12px rgba(15, 29, 69, 0.25);
+        .visual-rule {
+          width: 48px;
+          height: 2px;
+          background-color: var(--gold);
+          margin-bottom: 18px;
         }
 
-        .welcome-desc {
-          margin: 0 0 22px auto;
-          max-width: 360px;
-          font-size: 13px;
+        .visual-title {
+          font-family: var(--font-serif);
+          font-size: clamp(32px, 3.6vw, 46px);
+          font-weight: 600;
+          line-height: 1.15;
+          letter-spacing: -0.01em;
+          margin-bottom: 14px;
+        }
+
+        .visual-desc {
+          font-size: 14px;
           line-height: 1.65;
-          color: rgba(255, 255, 255, 0.92);
+          color: rgba(247, 245, 240, 0.88);
+          margin-bottom: 24px;
+          max-width: 440px;
+        }
+
+        .visual-highlights {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 16px;
+          padding-top: 20px;
+          border-top: 1px solid rgba(255, 255, 255, 0.22);
+        }
+
+        .vh-label {
+          font-size: 10px;
+          letter-spacing: 0.14em;
+          text-transform: uppercase;
+          color: #DFC7A0;
+          margin-bottom: 4px;
+        }
+
+        .vh-value {
+          font-family: var(--font-serif);
+          font-size: 16px;
+          font-weight: 600;
+          color: #FFFFFF;
         }
 
         .switch-prompt {
-          margin: 0;
-          font-size: 13px;
-          color: rgba(255, 255, 255, 0.92);
+          margin-top: 22px;
+          font-size: 12.5px;
+          color: rgba(247, 245, 240, 0.85);
         }
 
         .switch-link-btn {
-          border: none;
+          border: 0;
           background: transparent;
-          color: #ffffff;
-          font-size: 13px;
-          font-weight: 700;
+          color: #DFC7A0;
+          font-size: 12.5px;
+          font-weight: 600;
           text-decoration: underline;
           text-underline-offset: 4px;
           cursor: pointer;
-          margin-left: 4px;
+          margin-left: 6px;
         }
 
-        /* Responsive (< 900px) */
-        @media (max-width: 900px) {
-          .split-screen { flex-direction: column; }
+        .switch-link-btn:hover {
+          color: #FFFFFF;
+        }
 
-          .auth-panel,
-          .welcome-panel {
-            width: 100%;
-            min-height: auto;
-            padding: 24px 22px;
+        @media (max-width: 960px) {
+          .auth-shell {
+            grid-template-columns: 1fr;
           }
-
-          .welcome-panel { min-height: 400px; }
-
-          .welcome-hero {
-            margin-left: 0;
+          .auth-panel {
+            padding: 28px 24px;
+            border-right: 0;
+            border-bottom: 1px solid var(--border);
+          }
+          .auth-body {
             max-width: 100%;
-            text-align: left;
-            padding-top: 44px;
+            padding: 28px 0;
           }
-
-          .welcome-desc { margin-left: 0; }
+          .visual-panel {
+            min-height: 360px;
+            padding: 28px 24px;
+          }
+          .visual-highlights {
+            grid-template-columns: 1fr;
+            gap: 12px;
+          }
         }
     </style>
 </head>
 <body>
-<main class="split-screen">
-    <!-- Admin sign-in and registration -->
+<main class="auth-shell">
     <div id="auth-left" class="auth-panel">
         <header class="auth-header">
             <a href="/" class="brand-link">
-                <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-                    <rect x="4" y="5" width="20" height="20" rx="5" fill="#243568" />
-                    <rect x="14" y="15" width="20" height="20" rx="5" fill="#243568" fill-opacity="0.9" stroke="#ffffff" stroke-width="2.5" />
-                </svg>
-                <span class="brand-text">NHÀ HÀNG<br />QUẢN TRỊ</span>
+                <span class="brand-monogram" aria-hidden="true">RM</span>
+                <span>
+                    <div class="brand-name">RestoOS</div>
+                    <div class="brand-sub">Hospitality Suite</div>
+                </span>
             </a>
         </header>
 
         <div class="auth-body">
-            <div class="avatar-circle" aria-hidden="true">
-                <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="8.2" r="3.6" />
-                    <path d="M5.5 19.5c0-3.2 2.9-5.5 6.5-5.5s6.5 2.3 6.5 5.5" />
-                </svg>
-            </div>
+            <div class="auth-eyebrow">Cổng điều hành nội bộ</div>
+            <h1 class="auth-heading" id="formTitle">Đăng nhập</h1>
+            <p class="auth-subtext" id="formSubtitle">Truy cập hệ thống quản trị bàn, thực đơn, điều phối bếp và doanh thu nhà hàng.</p>
 
-            <!-- Mode Tabs -->
             <div class="mode-tabs" role="tablist" aria-label="Chế độ tài khoản">
                 <button type="button" id="tabLogin" class="mode-tab active" role="tab" aria-selected="true" onclick="switchMode('login')">
                     Đăng nhập
@@ -480,91 +505,80 @@
             <div id="authFeedback" class="feedback-banner" role="status" aria-live="polite"></div>
 
             <form id="authForm" class="auth-form" method="post" th:action="@{/login}" novalidate>
-                <div>
-                    <label for="usernameInput" class="sr-only">Tên đăng nhập</label>
-                    <div class="pill-input">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <circle cx="12" cy="8" r="3.5" />
-                            <path d="M6 20c0-2.8 2.7-4.8 6-4.8s6 2 6 4.8" />
-                        </svg>
-                        <input id="usernameInput" name="username" type="text" autocomplete="username" placeholder="Tên đăng nhập" />
+                <div class="field-group">
+                    <label for="usernameInput" class="field-label-top">Tên đăng nhập</label>
+                    <div class="input-shell">
+                        <input id="usernameInput" name="username" type="text" autocomplete="username" placeholder="Nhập tên đăng nhập" />
                     </div>
                     <p id="usernameError" class="field-error"></p>
                 </div>
 
-                <div>
-                    <label for="passwordInput" class="sr-only">Mật khẩu</label>
-                    <div class="pill-input">
-                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                            <path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zm-7-2a2 2 0 0 1 4 0v2h-4V7zm3 8.73V17a1 1 0 1 1-2 0v-1.27a1.5 1.5 0 1 1 2 0z" />
-                        </svg>
-                        <input id="passwordInput" name="password" type="password" autocomplete="current-password" placeholder="Mật khẩu" />
-                        <button type="button" class="eye-btn" onclick="togglePasswordVisibility()" aria-label="Hiện hoặc ẩn mật khẩu">
-                            <svg id="eyeOpen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
-                                <circle cx="12" cy="12" r="3" />
-                            </svg>
-                            <svg id="eyeOff" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.8 21.8 0 0 1 5.06-5.94" />
-                                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 5c7 0 11 7 11 7a21.85 21.85 0 0 1-2.16 3.19" />
-                                <line x1="1" y1="1" x2="23" y2="23" />
-                            </svg>
-                        </button>
+                <div class="field-group">
+                    <label for="passwordInput" class="field-label-top">Mật khẩu</label>
+                    <div class="input-shell">
+                        <input id="passwordInput" name="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" />
+                        <button type="button" id="togglePwBtn" class="toggle-pw-btn" onclick="togglePasswordVisibility()" aria-label="Hiện hoặc ẩn mật khẩu">Hiện</button>
                     </div>
                     <p id="passwordError" class="field-error"></p>
                 </div>
 
-                <div id="confirmGroup" class="confirm-group">
-                    <label for="confirmPasswordInput" class="sr-only">Xác nhận mật khẩu</label>
-                    <div class="pill-input">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                            <path d="m9 12 2 2 4-4" />
-                        </svg>
-                        <input id="confirmPasswordInput" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Xác nhận mật khẩu" />
+                <div id="confirmGroup" class="field-group confirm-group">
+                    <label for="confirmPasswordInput" class="field-label-top">Xác nhận mật khẩu</label>
+                    <div class="input-shell">
+                        <input id="confirmPasswordInput" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Nhập lại mật khẩu" />
                     </div>
                     <p id="confirmPasswordError" class="field-error"></p>
                 </div>
 
-                <button type="submit" id="submitBtn" class="submit-btn">Đăng nhập</button>
-
                 <label id="rememberGroup" class="remember-label">
                     <input id="rememberMe" name="remember-me" type="checkbox" class="remember-input sr-only" />
-                    <span class="remember-dot" aria-hidden="true"></span>
-                    <span>Ghi nhớ đăng nhập</span>
+                    <span class="remember-box" aria-hidden="true"></span>
+                    <span>Ghi nhớ phiên đăng nhập</span>
                 </label>
+
+                <button type="submit" id="submitBtn" class="submit-btn">Đăng nhập</button>
             </form>
         </div>
+
+        <footer class="auth-footer">
+            <span>Hệ thống vận hành nhà hàng cao cấp</span>
+            <a href="/">Sơ đồ chọn bàn</a>
+        </footer>
     </div>
 
-    <!-- Admin welcome panel -->
-    <div id="welcome-right" class="welcome-panel">
-        <div class="wave-layer wave-cream" aria-hidden="true"></div>
-        <div class="wave-layer wave-cyan" aria-hidden="true"></div>
-        <div class="wave-layer wave-warm" aria-hidden="true"></div>
+    <div id="welcome-right" class="visual-panel">
+        <img class="visual-photo"
+             src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1600&q=80"
+             alt="Không gian nhà hàng cao cấp với ánh sáng ấm"
+             onerror="this.style.display='none'" />
+        <div class="visual-scrim" aria-hidden="true"></div>
 
-        <svg class="wave-svg" viewBox="0 0 1000 800" preserveAspectRatio="none" aria-hidden="true">
-            <defs>
-                <linearGradient id="ribbonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#fff6e5" stop-opacity="0.72" />
-                    <stop offset="50%" stop-color="#7ec4eb" stop-opacity="0.35" />
-                    <stop offset="100%" stop-color="#15285c" stop-opacity="0" />
-                </linearGradient>
-            </defs>
-            <path
-                    d="M 280 -40 C 390 180, 120 350, 290 610 C 410 790, 690 830, 1040 580 L 1040 840 L 120 840 Z"
-                    fill="url(#ribbonGrad)"
-            />
-        </svg>
+        <div class="visual-top">
+            <span style="font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#DFC7A0;">Fine Dining Operations</span>
+            <a href="/" class="guest-link">Giao diện khách hàng</a>
+        </div>
 
-        <a href="/" class="guest-link">← Về giao diện khách hàng</a>
-
-        <section class="welcome-hero">
-            <h1 id="heroTitle" class="welcome-title">Khu vực quản trị</h1>
-            <p id="heroDesc" class="welcome-desc">Đăng nhập để quản lý thực đơn, theo dõi đơn hàng và tình trạng hoạt động của nhà bếp.</p>
+        <section class="visual-hero">
+            <div class="visual-rule" aria-hidden="true"></div>
+            <h2 id="heroTitle" class="visual-title">Khu vực quản trị</h2>
+            <p id="heroDesc" class="visual-desc">Điều phối nhịp nhàng giữa sảnh phục vụ, gian bếp mở và đối soát giao dịch trong một giao diện tinh gọn, thống nhất.</p>
+            <div class="visual-highlights">
+                <div>
+                    <div class="vh-label">Sảnh phục vụ</div>
+                    <div class="vh-value">10 Bàn trực tuyến</div>
+                </div>
+                <div>
+                    <div class="vh-label">Gian bếp mở</div>
+                    <div class="vh-value">Điều phối đa luồng</div>
+                </div>
+                <div>
+                    <div class="vh-label">Thanh toán</div>
+                    <div class="vh-value">Xác thực VNPay</div>
+                </div>
+            </div>
             <p id="switchPrompt" class="switch-prompt">
                 Chưa có tài khoản?
-                <button type="button" class="switch-link-btn" onclick="switchMode('register')">Đăng ký</button>
+                <button type="button" class="switch-link-btn" onclick="switchMode('register')">Tạo tài khoản mới</button>
             </p>
         </section>
     </div>
@@ -579,6 +593,8 @@
     const rememberGroup = document.getElementById('rememberGroup');
     const rememberInput = document.getElementById('rememberMe');
     const submitBtn = document.getElementById('submitBtn');
+    const formTitle = document.getElementById('formTitle');
+    const formSubtitle = document.getElementById('formSubtitle');
     const heroTitle = document.getElementById('heroTitle');
     const heroDesc = document.getElementById('heroDesc');
     const switchPrompt = document.getElementById('switchPrompt');
@@ -587,6 +603,7 @@
     const passwordInput = document.getElementById('passwordInput');
     const confirmPasswordInput = document.getElementById('confirmPasswordInput');
     const authForm = document.getElementById('authForm');
+    const togglePwBtn = document.getElementById('togglePwBtn');
 
     function clearErrors() {
       ['usernameError', 'passwordError', 'confirmPasswordError'].forEach((id) => {
@@ -621,16 +638,20 @@
       confirmGroup.classList.toggle('show', isRegister);
       rememberGroup.classList.toggle('hidden', isRegister);
       rememberInput.disabled = isRegister;
-      submitBtn.textContent = isRegister ? 'Đăng ký' : 'Đăng nhập';
+      submitBtn.textContent = isRegister ? 'Đăng ký tài khoản' : 'Đăng nhập';
+      formTitle.textContent = isRegister ? 'Đăng ký' : 'Đăng nhập';
+      formSubtitle.textContent = isRegister
+        ? 'Tạo tài khoản nhân viên mới để truy cập hệ thống quản trị nhà hàng.'
+        : 'Truy cập hệ thống quản trị bàn, thực đơn, điều phối bếp và doanh thu nhà hàng.';
 
       if (isRegister) {
-        heroTitle.textContent = 'Tạo tài khoản quản trị';
-        heroDesc.textContent = 'Tạo tài khoản để truy cập bảng điều khiển và quản lý hoạt động nhà hàng.';
-        switchPrompt.innerHTML = 'Đã có tài khoản? <button type="button" class="switch-link-btn" onclick="switchMode(\'login\')">Đăng nhập</button>';
+        heroTitle.textContent = 'Gia nhập đội ngũ';
+        heroDesc.textContent = 'Khởi tạo tài khoản để truy cập bảng điều khiển và phối hợp trực tiếp với sảnh phục vụ cùng gian bếp.';
+        switchPrompt.innerHTML = 'Đã có tài khoản? <button type="button" class="switch-link-btn" onclick="switchMode(\'login\')">Quay lại đăng nhập</button>';
       } else {
         heroTitle.textContent = 'Khu vực quản trị';
-        heroDesc.textContent = 'Đăng nhập để quản lý thực đơn, theo dõi đơn hàng và tình trạng hoạt động của nhà bếp.';
-        switchPrompt.innerHTML = 'Chưa có tài khoản? <button type="button" class="switch-link-btn" onclick="switchMode(\'register\')">Đăng ký</button>';
+        heroDesc.textContent = 'Điều phối nhịp nhàng giữa sảnh phục vụ, gian bếp mở và đối soát giao dịch trong một giao diện tinh gọn, thống nhất.';
+        switchPrompt.innerHTML = 'Chưa có tài khoản? <button type="button" class="switch-link-btn" onclick="switchMode(\'register\')">Tạo tài khoản mới</button>';
       }
     }
 
@@ -638,8 +659,7 @@
       const showText = passwordInput.type === 'password';
       passwordInput.type = showText ? 'text' : 'password';
       confirmPasswordInput.type = showText ? 'text' : 'password';
-      document.getElementById('eyeOpen').classList.toggle('hidden', showText);
-      document.getElementById('eyeOff').classList.toggle('hidden', !showText);
+      togglePwBtn.textContent = showText ? 'Ẩn' : 'Hiện';
     }
 
     authForm.addEventListener('submit', (e) => {
@@ -674,6 +694,8 @@
         return;
       }
 
+      submitBtn.disabled = true;
+      submitBtn.textContent = currentMode === 'login' ? 'Đang đăng nhập...' : 'Đang tạo tài khoản...';
       authForm.action = currentMode === 'login' ? '/login' : '/register';
       authForm.submit();
     });
@@ -687,9 +709,8 @@
       switchMode('register');
       showFeedback('error', query.get('registerError'));
     } else if (query.has('logout')) {
-      showFeedback('info', 'Bạn đã đăng xuất.');
+      showFeedback('info', 'Bạn đã đăng xuất khỏi hệ thống.');
     }
-
 </script>
 </body>
 </html>

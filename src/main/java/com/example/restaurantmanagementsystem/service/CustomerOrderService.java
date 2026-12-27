@@ -92,6 +92,27 @@ public class CustomerOrderService {
     }
 
     @Transactional(readOnly = true)
+    public List<Map<String, Object>> getOrderInvoiceItems(List<String> orderIds) {
+        if (orderIds == null || orderIds.isEmpty()) return List.of();
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (String orderId : orderIds) {
+            List<CustomerOrderItemEntity> units = orderItems.findAllByOrderIdOrderByUnitNumber(orderId);
+            if (units.isEmpty()) continue;
+            CustomerOrderItemEntity first = units.get(0);
+            int qty = units.size();
+            long unitPrice = first.getPriceVnd();
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", orderId);
+            row.put("name", first.getName());
+            row.put("qty", qty);
+            row.put("unitPriceVnd", unitPrice);
+            row.put("amountVnd", Math.multiplyExact(unitPrice, qty));
+            result.add(row);
+        }
+        return result;
+    }
+
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> getTableOrderSummaries(int tableId, String tableSessionId) {
         Map<String, List<CustomerOrderItemEntity>> grouped = orderItems
                 .findAllByTableIdAndTableSessionIdOrderByCreatedAtAsc(tableId, tableSessionId)

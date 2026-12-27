@@ -74,6 +74,32 @@ public class VnPayController {
         }
     }
 
+    @GetMapping("/customer/payments/config")
+    public Map<String, Object> paymentConfig() {
+        return paymentService.getPaymentConfig();
+    }
+
+    @GetMapping("/customer/payments/history")
+    public ResponseEntity<?> tablePaymentHistory(
+            @RequestParam Integer tableId,
+            @RequestParam String sessionId,
+            @RequestParam(required = false, defaultValue = "ALL") String status,
+            @RequestParam(required = false, defaultValue = "") String q,
+            @RequestParam(required = false, defaultValue = "") String fromDate,
+            @RequestParam(required = false, defaultValue = "") String toDate,
+            @RequestHeader(name = "X-Table-Access-Code", required = false) String accessCode
+    ) {
+        if (tableId == null || sessionId == null || sessionId.isBlank()) {
+            return ResponseEntity.badRequest().body(message("Thiếu thông tin phiên bàn."));
+        }
+        if (!diningTableService.verifyAccessCode(tableId, sessionId, accessCode)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(message("Mã bàn không hợp lệ hoặc phiên bàn đã kết thúc."));
+        }
+        return ResponseEntity.ok(paymentService.getTablePaymentHistory(
+                tableId, sessionId, status, q, fromDate, toDate));
+    }
+
     @GetMapping("/customer/payments/vnpay/{transactionRef}")
     public ResponseEntity<?> paymentStatus(@PathVariable String transactionRef) {
         try {
@@ -88,30 +114,36 @@ public class VnPayController {
         CallbackResult result = paymentService.processCallback(params);
         String status = "invalid";
         String transactionRef = result.transactionRef();
+        String vnpCode = params.getOrDefault("vnp_ResponseCode", "");
         VnPayResponse payment = null;
         if (result.validSignature() && transactionRef != null) {
             try {
                 payment = paymentService.getStatus(transactionRef);
-                status = "PAID".equals(payment.status()) ? "paid" : "failed";
+                if ("PAID".equals(payment.status())) {
+                    status = "paid";
+                } else if ("PENDING".equals(payment.status())) {
+                    status = "pending";
+                } else if (result.cancelled() || "24".equals(vnpCode)) {
+                    status = "cancelled";
+                } else {
+                    status = "failed";
+                }
             } catch (IllegalArgumentException ignored) {
                 status = "invalid";
             }
         }
-        String target;
-        if ("paid".equals(status) && transactionRef != null) {
-            target = "/thanhtoanthanhcong.html?transactionRef="
-                    + URLEncoder.encode(transactionRef, StandardCharsets.UTF_8);
-        } else {
-            target = "/user.html?payment=" + status;
-            if (transactionRef != null) {
-                target += "&transactionRef=" + URLEncoder.encode(transactionRef, StandardCharsets.UTF_8);
-            }
+        StringBuilder target = new StringBuilder("/thanhtoanthanhcong.html?result=").append(status);
+        if (transactionRef != null && !transactionRef.isBlank()) {
+            target.append("&transactionRef=").append(URLEncoder.encode(transactionRef, StandardCharsets.UTF_8));
+        }
+        if (!vnpCode.isBlank() && vnpCode.matches("[A-Za-z0-9]{1,8}")) {
+            target.append("&code=").append(URLEncoder.encode(vnpCode, StandardCharsets.UTF_8));
         }
         if (payment != null && payment.tableId() != null && payment.tableSessionId() != null) {
-            target += (target.contains("?") ? "&" : "?") + "tableId=" + payment.tableId()
-                    + "&sessionId=" + URLEncoder.encode(payment.tableSessionId(), StandardCharsets.UTF_8);
+            target.append("&tableId=").append(payment.tableId())
+                    .append("&sessionId=").append(URLEncoder.encode(payment.tableSessionId(), StandardCharsets.UTF_8));
         }
-        return new RedirectView(target, true);
+        return new RedirectView(target.toString(), true);
     }
 
     @GetMapping("/payments/vnpay/ipn")

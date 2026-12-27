@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="_csrf" th:content="${_csrf.token}" />
+  <meta name="_csrf_header" th:content="${_csrf.headerName}" />
+  <title>RestoOS Dining — Ẩm thực Việt đương đại &amp; Đặt bàn trực tuyến</title>
+  <th:block th:replace="~{fragments/customer-layout :: customer-head}"></th:block>
+</head>
+<body class="cust-body">
+  <th:block th:replace="~{fragments/customer-layout :: customer-header('home')}"></th:block>
+
+  <main class="cust-main">
+    <!-- Hero Section -->
+    <section class="home-hero">
+      <img class="home-hero-img"
+           src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1800&q=85"
+           alt="Không gian nhà hàng cao cấp RestoOS Dining với ánh sáng ấm" />
+      <div class="home-hero-scrim" aria-hidden="true"></div>
+      <div class="home-hero-content">
+        <span class="home-hero-eyebrow">Ẩm thực Việt đương đại</span>
+        <h1 class="home-hero-title">Hương vị bản địa trong không gian tinh tế</h1>
+        <p class="home-hero-desc">
+          Trải nghiệm thực đơn được chế biến tươi mới tại gian bếp mở, đặt bàn trực tuyến theo thời gian thực và thanh toán minh bạch qua cổng VNPay bảo mật.
+        </p>
+        <div class="home-hero-actions">
+          <a th:href="@{/tables}" class="btn btn-gold btn-lg">Đặt bàn ngay</a>
+          <a th:href="@{/menu}" class="btn btn-light-outline btn-lg">Xem thực đơn</a>
+        </div>
+        <div class="home-hero-stats">
+          <div>
+            <div class="hero-stat-label">Món trong thực đơn</div>
+            <div class="hero-stat-value tabular" id="heroDishCount">—</div>
+          </div>
+          <div>
+            <div class="hero-stat-label">Bàn trống hiện tại</div>
+            <div class="hero-stat-value tabular" id="heroFreeTables">—</div>
+          </div>
+          <div>
+            <div class="hero-stat-label">Giờ phục vụ</div>
+            <div class="hero-stat-value tabular">10:00 — 22:30</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Featured Dishes (loaded live from /api/customer/menu) -->
+    <section class="cust-section surface">
+      <div class="cust-container">
+        <div class="cust-section-head">
+          <div>
+            <div class="cust-eyebrow">Tuyển chọn từ bếp trưởng</div>
+            <h2 class="cust-heading">Món ăn nổi bật</h2>
+            <p class="cust-subheading">Những hương vị được thực khách yêu thích nhất, đồng bộ giá và tình trạng phục vụ trực tiếp từ hệ thống nhà hàng.</p>
+          </div>
+          <a th:href="@{/menu}" class="btn">Xem toàn bộ thực đơn</a>
+        </div>
+
+        <div class="dish-catalog-grid" id="homeFeaturedGrid">
+          <div class="loading-state" style="grid-column:1/-1;">Đang tải món ăn nổi bật từ hệ thống...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Categories -->
+    <section class="cust-section">
+      <div class="cust-container">
+        <div class="cust-section-head">
+          <div>
+            <div class="cust-eyebrow">Khám phá thực đơn</div>
+            <h2 class="cust-heading">Danh mục ẩm thực</h2>
+            <p class="cust-subheading">Lựa chọn theo phong vị từ món nước truyền thống, cơm gia đình, lẩu sum vầy đến đồ uống pha chế tươi mỗi ngày.</p>
+          </div>
+        </div>
+
+        <div class="category-grid">
+          <a th:href="@{/menu(category='pho')}" class="category-card">
+            <img src="https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=900&q=82"
+                 alt="Phở bò và món nước truyền thống" loading="lazy" />
+            <div class="category-card-scrim" aria-hidden="true"></div>
+            <div class="category-card-copy">
+              <div class="category-card-eyebrow">Món nước</div>
+              <div class="category-card-title">Phở · Bún · Mì</div>
+            </div>
+          </a>
+
+          <a th:href="@{/menu(category='mains')}" class="category-card">
+            <img src="https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=900&q=82"
+                 alt="Món chính nướng và xào lửa lớn" loading="lazy" />
+            <div class="category-card-scrim" aria-hidden="true"></div>
+            <div class="category-card-copy">
+              <div class="category-card-eyebrow">Đậm đà</div>
+              <div class="category-card-title">Món chính &amp; Cơm</div>
+            </div>
+          </a>
+
+          <a th:href="@{/menu(category='hotpot')}" class="category-card">
+            <img src="https://images.unsplash.com/photo-1455619452474-d2be8b1e70cd?auto=format&fit=crop&w=900&q=82"
+                 alt="Nồi lẩu nóng hổi dùng chung" loading="lazy" />
+            <div class="category-card-scrim" aria-hidden="true"></div>
+            <div class="category-card-copy">
+              <div class="category-card-eyebrow">Sum vầy</div>
+              <div class="category-card-title">Lẩu đặc sản</div>
+            </div>
+          </a>
+
+          <a th:href="@{/menu(category='vegetables')}" class="category-card">
+            <img src="https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=900&q=82"
+                 alt="Rau củ tươi xào tỏi" loading="lazy" />
+            <div class="category-card-scrim" aria-hidden="true"></div>
+            <div class="category-card-copy">
+              <div class="category-card-eyebrow">Thanh đạm</div>
+              <div class="category-card-title">Rau xào &amp; Khai vị</div>
+            </div>
+          </a>
+
+          <a th:href="@{/menu(category='combo')}" class="category-card">
+            <img src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=82"
+                 alt="Mâm cơm combo dành cho nhóm khách" loading="lazy" />
+            <div class="category-card-scrim" aria-hidden="true"></div>
+            <div class="category-card-copy">
+              <div class="category-card-eyebrow">Tiết kiệm</div>
+              <div class="category-card-title">Combo 2–3 người</div>
+            </div>
+          </a>
+
+          <a th:href="@{/menu(category='drinks')}" class="category-card">
+            <img src="https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=900&q=82"
+                 alt="Trà và nước ép trái cây tươi" loading="lazy" />
+            <div class="category-card-scrim" aria-hidden="true"></div>
+            <div class="category-card-copy">
+              <div class="category-card-eyebrow">Pha chế tươi</div>
+              <div class="category-card-title">Nước uống &amp; Trà</div>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Restaurant Ambiance & Story -->
+    <section class="cust-section surface">
+      <div class="cust-container">
+        <div class="story-split">
+          <div class="story-photo-stack">
+            <img class="story-photo"
+                 src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=900&q=82"
+                 alt="Bàn ăn tinh tế được bày trí cho bữa tối cao cấp" loading="lazy" />
+            <img class="story-photo offset"
+                 src="https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=900&q=82"
+                 alt="Không gian sảnh phục vụ ấm cúng và sang trọng" loading="lazy" />
+          </div>
+
+          <div class="story-body">
+            <div class="cust-eyebrow">Không gian &amp; Triết lý</div>
+            <h2 class="cust-heading" style="margin-bottom:18px;">Trải nghiệm ẩm thực mạch lạc từ bàn ăn đến gian bếp mở</h2>
+            <p>
+              Tại RestoOS Dining, mỗi bàn ăn đều được kết nối trực tiếp với hệ thống điều phối bếp. Quý khách chọn bàn trực tuyến, theo dõi tiến trình chế biến từng món ngay trên thiết bị cá nhân và hoàn tất thanh toán rõ ràng khi kết thúc bữa ăn.
+            </p>
+            <p>
+              Toàn bộ nguyên liệu được nhập mới vào buổi sáng. Từng món ăn từ nước dùng phở ninh xương 12 giờ, nồi lẩu hải sản chua cay đến ly trà đào cam sả đều giữ trọn sự chỉn chu và đồng nhất chất lượng.
+            </p>
+
+            <div class="story-metrics">
+              <div>
+                <div class="story-metric-value tabular">10</div>
+                <div class="story-metric-label">Bàn phục vụ trực tuyến</div>
+              </div>
+              <div>
+                <div class="story-metric-value tabular">3</div>
+                <div class="story-metric-label">Đầu bếp điều phối</div>
+              </div>
+              <div>
+                <div class="story-metric-value tabular">VNPay</div>
+                <div class="story-metric-label">Xác thực bảo mật</div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:12px;flex-wrap:wrap;">
+              <a th:href="@{/tables}" class="btn btn-primary btn-lg">Đặt bàn trước</a>
+              <a th:href="@{/menu}" class="btn btn-lg">Khám phá món ăn</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section class="cust-section forest">
+      <div class="cust-container">
+        <div class="cust-section-head">
+          <div>
+            <div class="cust-eyebrow">Đón tiếp quý khách</div>
+            <h2 class="cust-heading">Thông tin liên hệ &amp; Địa điểm</h2>
+            <p class="cust-subheading">Chúng tôi luôn sẵn sàng đón tiếp các bữa tối gia đình, tiếp khách đối tác và đặt bàn riêng.</p>
+          </div>
+        </div>
+
+        <div class="contact-grid">
+          <div class="contact-block">
+            <div class="contact-block-label">Địa chỉ</div>
+            <div class="contact-block-value">128 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh</div>
+            <div class="contact-block-note">Có khu vực đỗ xe ô tô và xe máy ngay cạnh sảnh chính.</div>
+          </div>
+          <div class="contact-block">
+            <div class="contact-block-label">Giờ mở cửa</div>
+            <div class="contact-block-value tabular">10:00 — 22:30</div>
+            <div class="contact-block-note">Phục vụ liên tục cả tuần, bao gồm thứ Bảy và Chủ Nhật.</div>
+          </div>
+          <div class="contact-block">
+            <div class="contact-block-label">Đặt bàn &amp; Hỗ trợ</div>
+            <div class="contact-block-value tabular">028 3822 6688</div>
+            <div class="contact-block-note">Email: booking@restoos.vn</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <th:block th:replace="~{fragments/customer-layout :: customer-footer}"></th:block>
+  <th:block th:replace="~{fragments/customer-layout :: customer-scripts}"></th:block>
+
+  <script>
+    (async function () {
+      const { loadMenuCatalog, apiFetch, escapeHtml, formatVND, FALLBACK_IMG, openDishDetailModal, setCartItem, showToast, getCart } = window.CustomerApp;
+
+      // Live table availability
+      try {
+        const tables = await apiFetch('/api/tables');
+        if (Array.isArray(tables)) {
+          const freeCount = tables.filter(t => t.status === 'FREE').length;
+          document.getElementById('heroFreeTables').textContent = `${freeCount} / ${tables.length}`;
+        }
+      } catch (e) {
+        document.getElementById('heroFreeTables').textContent = '10 bàn';
+      }
+
+      // Live featured dishes from database catalog
+      const grid = document.getElementById('homeFeaturedGrid');
+      try {
+        const items = await loadMenuCatalog();
+        document.getElementById('heroDishCount').textContent = `${items.length} món`;
+        const featured = items.filter(i => i.bestSeller).slice(0, 8);
+        if (!featured.length) {
+          grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">Thực đơn đang được cập nhật.</div>';
+          return;
+        }
+        grid.innerHTML = featured.map(dish => `
+          <article class="cust-dish-card">
+            <div class="cust-dish-img-wrap" data-detail-id="${dish.id}">
+              <img class="cust-dish-img" src="${escapeHtml(dish.imageUrl || FALLBACK_IMG)}"
+                   alt="${escapeHtml(dish.name)}" loading="lazy"
+                   onerror="this.src='${FALLBACK_IMG}'" />
+              <span class="cust-dish-flag gold">Nổi bật</span>
+            </div>
+            <div class="cust-dish-body">
+              <div class="cust-dish-cat-row">
+                <span>${escapeHtml(dish.category)}</span>
+                <span>${dish.available !== false ? 'Còn món' : 'Hết món'}</span>
+              </div>
+              <div class="cust-dish-title" data-detail-id="${dish.id}">${escapeHtml(dish.name)}</div>
+              <p class="cust-dish-desc">${escapeHtml(dish.description || '')}</p>
+              <div class="cust-dish-footer">
+                <span class="cust-dish-price">${escapeHtml(formatVND(dish.priceVnd))}</span>
+                <button type="button" class="btn btn-sm btn-primary" data-add-id="${dish.id}" ${dish.available === false ? 'disabled' : ''}>
+                  Thêm món
+                </button>
+              </div>
+            </div>
+          </article>
+        `).join('');
+
+        grid.querySelectorAll('[data-detail-id]').forEach(el => {
+          el.addEventListener('click', () => {
+            const dish = items.find(i => i.id === Number(el.dataset.detailId));
+            if (dish) openDishDetailModal(dish);
+          });
+        });
+        grid.querySelectorAll('[data-add-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const dish = items.find(i => i.id === Number(btn.dataset.addId));
+            if (!dish) return;
+            const current = Number(getCart()[String(dish.id)]?.qty || 0);
+            if (current >= 4) {
+              showToast('Mỗi món chỉ có thể chọn tối đa 4 phần trong một lượt.', 'warning');
+              return;
+            }
+            setCartItem(dish.id, current + 1);
+            showToast(`Đã thêm ${dish.name} vào giỏ hàng.`, 'success');
+          });
+        });
+      } catch (e) {
+        grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">Không thể tải thực đơn từ máy chủ. Vui lòng thử lại sau.</div>';
+      }
+    })();
+  </script>
+</body>
+</html>

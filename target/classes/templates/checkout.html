@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="_csrf" th:content="${_csrf.token}" />
+  <meta name="_csrf_header" th:content="${_csrf.headerName}" />
+  <title>Thanh toán — RestoOS Dining</title>
+  <th:block th:replace="~{fragments/customer-layout :: customer-head}"></th:block>
+</head>
+<body class="cust-body">
+  <th:block th:replace="~{fragments/customer-layout :: customer-header('cart')}"></th:block>
+
+  <main class="cust-main">
+    <section class="cust-page-banner">
+      <img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1600&q=82"
+           alt="Hóa đơn và thanh toán tại nhà hàng RestoOS" />
+      <div class="cust-page-banner-scrim" aria-hidden="true"></div>
+      <div class="cust-page-banner-inner">
+        <div class="cust-eyebrow">Hoàn tất đơn hàng</div>
+        <h1>Thanh toán an toàn</h1>
+        <p>Tổng số tiền thanh toán được xác thực trực tiếp từ dữ liệu đơn hàng trên máy chủ. Chúng tôi không lưu trữ thông tin thẻ ngân hàng.</p>
+      </div>
+    </section>
+
+    <section class="cust-section" style="padding-top:34px;">
+      <div class="cust-container">
+        <div id="checkoutAlert" class="alert hidden" role="alert"></div>
+
+        <!-- Step 1: Table verification panel when table session/access code isn't active yet -->
+        <div id="verifyTablePanel" class="panel" style="margin-bottom:24px;">
+          <div class="panel-header" style="padding-bottom:12px;border-bottom:1px solid var(--border);">
+            <div>
+              <h2 class="panel-title">Xác thực bàn thanh toán</h2>
+              <div class="panel-subtitle">Nhập số bàn và mã truy cập 3 chữ số để tải hóa đơn chính thức từ máy chủ.</div>
+            </div>
+            <span class="badge badge-neutral" id="verifyStatusBadge">Chưa xác thực</span>
+          </div>
+          <form id="verifyTableForm" style="display:grid;grid-template-columns:1fr 1fr auto;gap:14px;align-items:end;margin-top:14px;">
+            <div class="form-field" style="margin-bottom:0;">
+              <label for="coTableId">Số bàn</label>
+              <select id="coTableId" required>
+                <option value="">Chọn bàn đang sử dụng</option>
+                <option value="1">Bàn 1</option>
+                <option value="2">Bàn 2</option>
+                <option value="3">Bàn 3</option>
+                <option value="4">Bàn 4</option>
+                <option value="5">Bàn 5</option>
+                <option value="6">Bàn 6</option>
+                <option value="7">Bàn 7</option>
+                <option value="8">Bàn 8</option>
+                <option value="9">Bàn 9</option>
+                <option value="10">Bàn 10</option>
+              </select>
+            </div>
+            <div class="form-field" style="margin-bottom:0;">
+              <label for="coAccessCode">Mã vào bàn (3 chữ số)</label>
+              <input id="coAccessCode" type="text" inputmode="numeric" maxlength="3" pattern="[0-9]{3}"
+                     placeholder="Ví dụ: 482" autocomplete="one-time-code" required />
+            </div>
+            <button type="submit" class="btn btn-primary" style="height:42px;" id="verifyTableBtn">Tải hóa đơn bàn</button>
+          </form>
+        </div>
+
+        <!-- 2-Column Checkout Layout -->
+        <div class="two-col-layout">
+          <!-- LEFT COLUMN: Customer Information -->
+          <div class="panel">
+            <div class="panel-header" style="padding-bottom:12px;border-bottom:1px solid var(--border);">
+              <div>
+                <h2 class="panel-title">Thông tin khách hàng</h2>
+                <div class="panel-subtitle">Thông tin liên hệ phục vụ đối soát hóa đơn khi cần hỗ trợ.</div>
+              </div>
+            </div>
+
+            <div style="margin-top:16px;">
+              <div class="form-grid-2">
+                <div class="form-field">
+                  <label for="coFullName">Họ và tên</label>
+                  <input id="coFullName" type="text" maxlength="100" autocomplete="name" placeholder="Nguyễn Văn A" />
+                </div>
+                <div class="form-field">
+                  <label for="coPhone">Số điện thoại</label>
+                  <input id="coPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="09xxxxxxxx" />
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-field">
+                  <label for="coEmail">Email nhận thông tin</label>
+                  <input id="coEmail" type="email" autocomplete="email" placeholder="khachhang@email.com" />
+                </div>
+                <div class="form-field">
+                  <label for="coServiceType">Hình thức sử dụng dịch vụ</label>
+                  <select id="coServiceType">
+                    <option value="DINE_IN">Dùng bữa tại bàn</option>
+                    <option value="TAKEAWAY">Đóng gói mang về</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-field" style="margin-bottom:0;">
+                <label for="coOrderNote">Ghi chú đơn hàng</label>
+                <textarea id="coOrderNote" maxlength="300" placeholder="Yêu cầu xuất hóa đơn, ghi chú phục vụ..."></textarea>
+              </div>
+            </div>
+
+            <div style="margin-top:20px;padding:14px 16px;background:var(--bg-main);border:1px solid var(--border);border-left:3px solid var(--accent);font-size:12.5px;color:var(--text-muted);line-height:1.6;">
+              <strong style="color:var(--text-main);">Cam kết bảo mật giao dịch:</strong>
+              Mọi khoản thanh toán trực tuyến được chuyển hướng an toàn tới cổng thanh toán chính thức. Khóa bảo mật (Hash Secret) chỉ lưu trữ trên máy chủ và tuyệt đối không gửi xuống trình duyệt. Hệ thống chỉ ghi nhận trạng thái đã thanh toán sau khi xác minh chữ ký điện tử hợp lệ.
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN: Order Summary & Payment Methods -->
+          <aside class="panel summary-sticky">
+            <div class="panel-header" style="padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:12px;">
+              <div>
+                <h2 class="panel-title">Hóa đơn thanh toán</h2>
+                <div class="panel-subtitle" id="coTableSubtitle">Chưa chọn phiên bàn</div>
+              </div>
+              <a th:href="@{/tables}" class="btn btn-sm">Đổi bàn</a>
+            </div>
+
+            <div id="coItemsList" style="margin-bottom:14px;">
+              <div class="empty-state">Vui lòng xác thực bàn ở trên để xem danh sách món cần thanh toán.</div>
+            </div>
+
+            <div class="summary-row">
+              <span>Tạm tính</span>
+              <strong id="coSubtotal">0 ₫</strong>
+            </div>
+            <div class="summary-row">
+              <span>Phụ phí / Phí dịch vụ</span>
+              <strong>0 ₫</strong>
+            </div>
+            <div class="summary-row">
+              <span>Giảm giá</span>
+              <strong>0 ₫</strong>
+            </div>
+            <div class="summary-row total">
+              <span>Tổng thanh toán</span>
+              <strong id="coTotal">0 ₫</strong>
+            </div>
+
+            <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border);">
+              <div style="font-size:11px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-main);">
+                Phương thức thanh toán
+              </div>
+              <div id="coMethodsList" class="payment-method-list">
+                <div class="loading-state" style="padding:14px;">Đang kiểm tra phương thức thanh toán khả dụng...</div>
+              </div>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-lg" style="width:100%;" id="coSubmitPayBtn" disabled>
+              Xác nhận thanh toán
+            </button>
+            <p id="coPayHint" style="font-size:11.5px;color:var(--text-muted);text-align:center;margin-top:10px;line-height:1.5;">
+              Thanh toán khả dụng khi toàn bộ món ăn của bàn đã chế biến hoàn tất.
+            </p>
+            <div style="display:flex;justify-content:center;gap:14px;margin-top:14px;font-size:12px;">
+              <a th:href="@{/payments/history}">Lịch sử giao dịch</a>
+              <span style="color:var(--border-strong);">|</span>
+              <a th:href="@{/menu}">Xem thực đơn</a>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <th:block th:replace="~{fragments/customer-layout :: customer-footer}"></th:block>
+  <th:block th:replace="~{fragments/customer-layout :: customer-scripts}"></th:block>
+
+  <script>
+    (async function () {
+      const { apiFetch, escapeHtml, formatVND, getActiveTableContext, saveActiveTableContext, showToast } = window.CustomerApp;
+
+      const params = new URLSearchParams(window.location.search);
+      let tableId = Number(params.get('tableId') || 0);
+      let sessionId = params.get('sessionId') || '';
+      let accessCode = '';
+      let unpaidOrders = [];
+      let availableMethods = [];
+      let selectedMethod = '';
+
+      if (tableId > 0 && sessionId) {
+        const storedCode = sessionStorage.getItem(`restaurant-table-entry-code-v1:${tableId}:${sessionId}`);
+        if (storedCode) accessCode = storedCode;
+      } else {
+        const ctx = getActiveTableContext();
+        if (ctx) {
+          tableId = ctx.tableId;
+          sessionId = ctx.sessionId;
+          accessCode = ctx.accessCode || '';
+        }
+      }
+
+      if (tableId >= 1 && tableId <= 10) {
+        document.getElementById('coTableId').value = String(tableId);
+      }
+
+      const alertBox = document.getElementById('checkoutAlert');
+      function showAlert(msg, type = 'warning') {
+        if (!msg) {
+          alertBox.classList.add('hidden');
+          alertBox.textContent = '';
+          return;
+        }
+        alertBox.className = `alert alert-${type}`;
+        alertBox.textContent = msg;
+        alertBox.classList.remove('hidden');
+      }
+
+      function updateSubmitState() {
+        const btn = document.getElementById('coSubmitPayBtn');
+        const hint = document.getElementById('coPayHint');
+        const allReady = unpaidOrders.length > 0 && unpaidOrders.every(o => o.status === 'completed');
+        const hasMethod = selectedMethod === 'VNPAY' && availableMethods.some(m => m.id === 'VNPAY');
+        btn.disabled = !(tableId > 0 && sessionId && accessCode && allReady && hasMethod);
+
+        if (!availableMethods.length) {
+          hint.textContent = 'Cổng thanh toán trực tuyến chưa được cấu hình trên máy chủ. Vui lòng liên hệ nhân viên.';
+        } else if (!accessCode || !tableId) {
+          hint.textContent = 'Vui lòng xác thực số bàn và mã truy cập 3 chữ số để thanh toán.';
+        } else if (unpaidOrders.length === 0) {
+          hint.textContent = 'Bàn này hiện không có món ăn nào chờ thanh toán.';
+        } else if (!allReady) {
+          hint.textContent = 'Vui lòng chờ gian bếp hoàn thành toàn bộ món ăn trước khi thanh toán.';
+        } else {
+          hint.textContent = 'Khi nhấn xác nhận, quý khách sẽ được chuyển tới cổng thanh toán VNPay an toàn.';
+        }
+      }
+
+      async function loadPaymentMethods() {
+        const list = document.getElementById('coMethodsList');
+        try {
+          const cfg = await apiFetch('/api/customer/payments/config');
+          availableMethods = Array.isArray(cfg?.methods) ? cfg.methods : [];
+          if (!availableMethods.length) {
+            selectedMethod = '';
+            list.innerHTML = `
+              <div class="alert alert-warning" style="margin-bottom:0;">
+                Hiện chưa có cổng thanh toán trực tuyến nào được kích hoạt trên máy chủ. Quý khách vui lòng liên hệ nhân viên để được hỗ trợ thanh toán.
+              </div>`;
+            updateSubmitState();
+            return;
+          }
+          selectedMethod = availableMethods[0].id;
+          list.innerHTML = availableMethods.map(m => `
+            <label class="payment-method-option ${m.id === selectedMethod ? 'selected' : ''}" data-method-card="${escapeHtml(m.id)}">
+              <input type="radio" name="paymentMethod" class="payment-method-radio"
+                     value="${escapeHtml(m.id)}" ${m.id === selectedMethod ? 'checked' : ''} />
+              <div style="min-width:0;flex:1;">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span class="payment-method-badge">${escapeHtml(m.name)}</span>
+                  ${m.badge ? `<span class="badge badge-gold">${escapeHtml(m.badge)}</span>` : ''}
+                </div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:6px;line-height:1.45;">
+                  ${escapeHtml(m.description || '')}
+                </div>
+              </div>
+            </label>
+          `).join('');
+
+          list.querySelectorAll('input[name="paymentMethod"]').forEach(radio => {
+            radio.addEventListener('change', () => {
+              selectedMethod = radio.value;
+              list.querySelectorAll('.payment-method-option').forEach(opt => {
+                opt.classList.toggle('selected', opt.dataset.methodCard === selectedMethod);
+              });
+              updateSubmitState();
+            });
+          });
+        } catch (err) {
+          list.innerHTML = '<div class="alert alert-danger" style="margin-bottom:0;">Không thể kiểm tra cấu hình cổng thanh toán.</div>';
+        }
+        updateSubmitState();
+      }
+
+      async function loadTableOrders() {
+        if (!tableId || !sessionId || !accessCode) return;
+        const container = document.getElementById('coItemsList');
+        const badge = document.getElementById('verifyStatusBadge');
+        try {
+          const orders = await apiFetch(
+            `/api/tables/${tableId}/orders?sessionId=${encodeURIComponent(sessionId)}`,
+            { headers: { 'X-Table-Access-Code': accessCode } }
+          );
+          const list = Array.isArray(orders) ? orders : [];
+          unpaidOrders = list.filter(o => o.paymentStatus !== 'PAID');
+          saveActiveTableContext({ tableId, sessionId, accessCode });
+
+          badge.textContent = `Đã xác thực Bàn ${tableId}`;
+          badge.className = 'badge badge-success';
+          document.getElementById('coTableSubtitle').textContent = `Hóa đơn Bàn ${tableId} · ${unpaidOrders.length} dòng món chưa thanh toán`;
+
+          if (!unpaidOrders.length) {
+            container.innerHTML = '<div class="empty-state">Bàn này chưa có đơn hàng nào cần thanh toán.</div>';
+            document.getElementById('coSubtotal').textContent = '0 ₫';
+            document.getElementById('coTotal').textContent = '0 ₫';
+          } else {
+            const total = unpaidOrders.reduce((sum, o) => sum + Number(o.price) * Number(o.qty), 0);
+            container.innerHTML = unpaidOrders.map(o => {
+              const stLabel = o.status === 'completed' ? 'Đã xong' : o.status === 'cooking' ? 'Đang nấu' : 'Chờ bếp';
+              const stCls = o.status === 'completed' ? 'badge-success' : o.status === 'cooking' ? 'badge-warning' : 'badge-neutral';
+              return `
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);">
+                  <div style="min-width:0;">
+                    <div style="font-weight:600;color:var(--text-main);font-size:13.5px;">${escapeHtml(o.name)}</div>
+                    <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">
+                      SL: ${Number(o.qty)} · ${escapeHtml(formatVND(o.price))}
+                    </div>
+                  </div>
+                  <div style="text-align:right;flex-shrink:0;">
+                    <div class="tabular" style="font-weight:600;color:var(--accent);">${escapeHtml(formatVND(Number(o.price) * Number(o.qty)))}</div>
+                    <span class="badge ${stCls}" style="margin-top:3px;">${stLabel}</span>
+                  </div>
+                </div>`;
+            }).join('');
+            document.getElementById('coSubtotal').textContent = formatVND(total);
+            document.getElementById('coTotal').textContent = formatVND(total);
+          }
+          showAlert('');
+        } catch (err) {
+          badge.textContent = 'Chưa xác thực';
+          badge.className = 'badge badge-danger';
+          unpaidOrders = [];
+          showAlert(err.message || 'Không thể tải hóa đơn của bàn. Vui lòng kiểm tra mã bàn.', 'danger');
+        }
+        updateSubmitState();
+      }
+
+      document.getElementById('verifyTableForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const tId = Number(document.getElementById('coTableId').value || 0);
+        const code = document.getElementById('coAccessCode').value.trim();
+        const btn = document.getElementById('verifyTableBtn');
+        if (!tId || !/^\d{3}$/.test(code)) {
+          showAlert('Vui lòng chọn số bàn và nhập đúng mã 3 chữ số.', 'danger');
+          return;
+        }
+        btn.disabled = true;
+        try {
+          const result = await apiFetch(`/api/tables/${tId}/access`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sessionId: null, accessCode: code })
+          });
+          tableId = tId;
+          sessionId = result.sessionId;
+          accessCode = code;
+          await loadTableOrders();
+          showToast(`Đã xác thực và tải hóa đơn Bàn ${tableId}.`, 'success');
+        } catch (err) {
+          showAlert(err.message || 'Mã bàn không chính xác hoặc bàn chưa mở.', 'danger');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('coSubmitPayBtn').addEventListener('click', async () => {
+        const orderIds = unpaidOrders.map(o => o.id);
+        if (!orderIds.length || unpaidOrders.some(o => o.status !== 'completed')) {
+          showAlert('Chỉ có thể thanh toán khi toàn bộ món ăn đã hoàn thành.', 'warning');
+          return;
+        }
+        const btn = document.getElementById('coSubmitPayBtn');
+        btn.disabled = true;
+        btn.textContent = 'Đang khởi tạo giao dịch VNPay...';
+        showAlert('Đang tạo giao dịch thanh toán bảo mật tại máy chủ, vui lòng chờ...', 'info');
+        try {
+          const payment = await apiFetch('/api/customer/payments/vnpay', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Table-Access-Code': accessCode },
+            body: JSON.stringify({ orderIds, tableId, tableSessionId: sessionId })
+          });
+          if (!payment || !payment.paymentUrl) {
+            throw new Error('Máy chủ không trả về liên kết thanh toán VNPay.');
+          }
+          try {
+            sessionStorage.setItem(`restaurant-paid-invoice-v1:${payment.transactionRef}`, JSON.stringify({
+              amountVnd: Number(payment.amountVnd),
+              items: Array.isArray(payment.items) ? payment.items : []
+            }));
+          } catch (storageErr) {}
+          window.location.assign(payment.paymentUrl);
+        } catch (err) {
+          showAlert(err.message || 'Không thể khởi tạo thanh toán VNPay. Vui lòng thử lại.', 'danger');
+          btn.textContent = 'Xác nhận thanh toán';
+          updateSubmitState();
+        }
+      });
+
+      await loadPaymentMethods();
+      if (tableId && sessionId && accessCode) {
+        document.getElementById('coAccessCode').value = accessCode;
+        await loadTableOrders();
+      }
+    })();
+  </script>
+</body>
+</html>

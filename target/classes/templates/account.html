@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="_csrf" th:content="${_csrf.token}" />
+  <meta name="_csrf_header" th:content="${_csrf.headerName}" />
+  <title>Tài khoản — RestoOS Dining</title>
+  <th:block th:replace="~{fragments/customer-layout :: customer-head}"></th:block>
+</head>
+<body class="cust-body">
+  <th:block th:replace="~{fragments/customer-layout :: customer-header('account')}"></th:block>
+
+  <main class="cust-main">
+    <section class="cust-page-banner">
+      <img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1600&q=82"
+           alt="Không gian nhà hàng cao cấp" />
+      <div class="cust-page-banner-scrim" aria-hidden="true"></div>
+      <div class="cust-page-banner-inner">
+        <div class="cust-eyebrow">Khu vực cá nhân</div>
+        <h1>Tài khoản của bạn</h1>
+        <p>Quản lý thông tin đăng nhập, đổi mật khẩu bảo mật và tra cứu phiên bàn, đơn hàng và giao dịch thuộc quyền sở hữu của bạn.</p>
+      </div>
+    </section>
+
+    <section class="cust-section" style="padding-top:36px;">
+      <div class="cust-container">
+        <!-- Guest Banner -->
+        <div id="guestCard" class="panel hidden" style="margin-bottom:24px;text-align:center;padding:40px 24px;">
+          <div class="cust-eyebrow">Chưa đăng nhập</div>
+          <h2 class="cust-heading" style="font-size:26px;margin-bottom:10px;">Đăng nhập để quản lý tài khoản</h2>
+          <p style="color:var(--text-muted);max-width:480px;margin:0 auto 22px;font-size:13.5px;">
+            Đăng nhập để xem hồ sơ cá nhân, đổi mật khẩu và truy cập nhanh các chức năng được cấp quyền. Nếu bạn đang dùng bàn tại nhà hàng, bạn vẫn có thể tra cứu đơn hàng bằng mã 3 số của bàn.
+          </p>
+          <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+            <a th:href="@{/login}" class="btn btn-primary btn-lg">Đăng nhập / Đăng ký</a>
+            <a th:href="@{/payments/history}" class="btn btn-lg">Tra cứu giao dịch theo bàn</a>
+          </div>
+        </div>
+
+        <!-- Authenticated Account Workspace -->
+        <div id="accountWorkspace" class="hidden">
+          <div class="two-col-layout">
+            <div style="display:flex;flex-direction:column;gap:22px;">
+              <!-- Profile Info -->
+              <div class="panel">
+                <div class="panel-header" style="padding-bottom:12px;border-bottom:1px solid var(--border);">
+                  <h2 class="panel-title">Thông tin tài khoản</h2>
+                  <span class="badge badge-gold" id="accRoleBadge">USER</span>
+                </div>
+                <div class="chef-detail-list" style="margin-top:8px;">
+                  <div class="chef-detail-item">
+                    <span class="chef-detail-key">Tên đăng nhập</span>
+                    <span class="chef-detail-val" id="accUsername">—</span>
+                  </div>
+                  <div class="chef-detail-item">
+                    <span class="chef-detail-key">Vai trò</span>
+                    <span class="chef-detail-val" id="accRoleLabel">—</span>
+                  </div>
+                  <div class="chef-detail-item">
+                    <span class="chef-detail-key">Trạng thái</span>
+                    <span class="chef-detail-val" id="accEnabled">—</span>
+                  </div>
+                  <div class="chef-detail-item">
+                    <span class="chef-detail-key">Ngày tạo tài khoản</span>
+                    <span class="chef-detail-val tabular" id="accCreatedAt">—</span>
+                  </div>
+                </div>
+                <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);display:flex;gap:10px;flex-wrap:wrap;">
+                  <a th:href="@{/index.html}" class="btn btn-primary btn-sm hidden" id="accAdminDashLink">Vào trang quản trị</a>
+                  <a th:href="@{/admin/payments}" class="btn btn-sm hidden" id="accAdminPayLink">Quản lý giao dịch</a>
+                  <form method="post" th:action="@{/logout}" style="margin:0;">
+                    <button type="submit" class="btn btn-danger btn-sm">Đăng xuất</button>
+                  </form>
+                </div>
+              </div>
+
+              <!-- Change Password -->
+              <div class="panel">
+                <div class="panel-header" style="padding-bottom:12px;border-bottom:1px solid var(--border);">
+                  <h2 class="panel-title">Đổi mật khẩu</h2>
+                </div>
+                <div id="pwAlert" class="alert hidden" role="alert" style="margin-top:14px;"></div>
+                <form id="changePasswordForm" style="margin-top:14px;" novalidate>
+                  <div class="form-field">
+                    <label for="currentPassword">Mật khẩu hiện tại</label>
+                    <input id="currentPassword" type="password" autocomplete="current-password" required />
+                  </div>
+                  <div class="form-grid-2">
+                    <div class="form-field">
+                      <label for="newPassword">Mật khẩu mới</label>
+                      <input id="newPassword" type="password" autocomplete="new-password" minlength="6" maxlength="72" required />
+                    </div>
+                    <div class="form-field">
+                      <label for="confirmPassword">Xác nhận mật khẩu mới</label>
+                      <input id="confirmPassword" type="password" autocomplete="new-password" minlength="6" maxlength="72" required />
+                    </div>
+                  </div>
+                  <button type="submit" class="btn btn-primary" id="pwSubmitBtn">Cập nhật mật khẩu</button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Active Table Orders & Payments -->
+            <aside style="display:flex;flex-direction:column;gap:22px;">
+              <div class="panel">
+                <div class="panel-header" style="padding-bottom:12px;border-bottom:1px solid var(--border);">
+                  <h2 class="panel-title">Đơn hàng &amp; Giao dịch tại bàn</h2>
+                </div>
+                <p style="font-size:12.5px;color:var(--text-muted);margin:12px 0 16px;line-height:1.55;">
+                  Vì lý do bảo mật, đơn hàng và hóa đơn gắn với phiên bàn chỉ hiển thị khi bạn xác thực đúng số bàn và mã truy cập 3 chữ số của bàn đó.
+                </p>
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                  <a th:href="@{/tables}" class="btn btn-primary">Mở sơ đồ &amp; đặt bàn</a>
+                  <a th:href="@{/checkout}" class="btn">Đến trang thanh toán</a>
+                  <a th:href="@{/payments/history}" class="btn">Tra cứu lịch sử giao dịch</a>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <th:block th:replace="~{fragments/customer-layout :: customer-footer}"></th:block>
+  <th:block th:replace="~{fragments/customer-layout :: customer-scripts}"></th:block>
+
+  <script>
+    (async function () {
+      const { apiFetch, formatDateTime, showToast } = window.CustomerApp;
+
+      try {
+        const profile = await apiFetch('/api/account/profile');
+        document.getElementById('accountWorkspace').classList.remove('hidden');
+        document.getElementById('accUsername').textContent = profile.username || '—';
+        document.getElementById('accRoleBadge').textContent = profile.role || 'USER';
+        document.getElementById('accRoleLabel').textContent = profile.roleLabel || 'Thành viên';
+        document.getElementById('accEnabled').textContent = profile.enabled ? 'Đang hoạt động' : 'Đã khóa';
+        document.getElementById('accCreatedAt').textContent = formatDateTime(profile.createdAt);
+        if (profile.isAdmin) {
+          document.getElementById('accAdminDashLink').classList.remove('hidden');
+          document.getElementById('accAdminPayLink').classList.remove('hidden');
+        }
+      } catch (err) {
+        document.getElementById('guestCard').classList.remove('hidden');
+        return;
+      }
+
+      const pwForm = document.getElementById('changePasswordForm');
+      const pwAlert = document.getElementById('pwAlert');
+      const pwSubmitBtn = document.getElementById('pwSubmitBtn');
+
+      function setPwAlert(msg, type) {
+        pwAlert.className = `alert alert-${type}`;
+        pwAlert.textContent = msg;
+        pwAlert.classList.remove('hidden');
+      }
+
+      pwForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const currentPassword = document.getElementById('currentPassword').value;
+        const newPassword = document.getElementById('newPassword').value;
+        const confirmPassword = document.getElementById('confirmPassword').value;
+        pwAlert.classList.add('hidden');
+
+        if (!currentPassword) {
+          setPwAlert('Vui lòng nhập mật khẩu hiện tại.', 'danger');
+          return;
+        }
+        if (newPassword.length < 6) {
+          setPwAlert('Mật khẩu mới cần có ít nhất 6 ký tự.', 'danger');
+          return;
+        }
+        if (newPassword !== confirmPassword) {
+          setPwAlert('Mật khẩu xác nhận không khớp.', 'danger');
+          return;
+        }
+
+        pwSubmitBtn.disabled = true;
+        try {
+          const res = await apiFetch('/api/account/change-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ currentPassword, newPassword, confirmPassword })
+          });
+          setPwAlert(res.message || 'Đổi mật khẩu thành công.', 'success');
+          showToast('Đã cập nhật mật khẩu.', 'success');
+          pwForm.reset();
+        } catch (err) {
+          setPwAlert(err.message || 'Không thể đổi mật khẩu.', 'danger');
+        } finally {
+          pwSubmitBtn.disabled = false;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

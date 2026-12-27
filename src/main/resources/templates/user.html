@@ -5,38 +5,38 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="_csrf" th:content="${_csrf.token}" />
     <meta name="_csrf_header" th:content="${_csrf.headerName}" />
-    <title th:text="${showAdmin ? 'Điều phối đơn hàng — RestoOS Enterprise' : 'Thực đơn gọi món — RestoOS'}">RestoOS Kitchen &amp; Ordering</title>
+    <title th:text="${showAdmin ? 'Điều phối đơn hàng — RestoOS Enterprise' : 'Gọi món tại bàn — RestoOS Dining'}">RestoOS Kitchen &amp; Ordering</title>
     <th:block th:replace="~{fragments/layout :: head-assets}"></th:block>
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" th:unless="${showAdmin}" th:href="@{/css/customer.css}" />
     <style>
         :root {
-          --primary: #315B75;
-          --primary-hover: #274A60;
-          --bg-main: #F5F6F7;
+          --primary: #263B32;
+          --primary-hover: #1D2E27;
+          --bg-main: #F7F5F0;
           --surface: #FFFFFF;
-          --text-primary: #263238;
-          --text-secondary: #78838D;
-          --border: #E2E6E9;
+          --text-primary: #292B27;
+          --text-secondary: #77786F;
+          --border: #E7E2D9;
 
-          --success: #27845B;
-          --success-bg: #EEF7F2;
-          --success-border: #BFE0CF;
+          --success: #438263;
+          --success-bg: #EEF5F1;
+          --success-border: #C3DACC;
 
-          --warning: #C28A32;
-          --warning-bg: #FBF5EA;
-          --warning-border: #EBD4AC;
+          --warning: #C18B45;
+          --warning-bg: #F9F2E8;
+          --warning-border: #E7D2B3;
 
-          --error: #C34D4D;
-          --error-bg: #FBF0F0;
-          --error-border: #E9C4C4;
+          --error: #B94C43;
+          --error-bg: #F9ECEB;
+          --error-border: #E6C3BF;
 
-          --info: #315B75;
-          --info-bg: #ECF2F6;
-          --info-border: #C4D4DF;
+          --info: #263B32;
+          --info-bg: #EEF2EF;
+          --info-border: #C7D1CA;
 
           --radius-card: 2px;
           --radius-control: 0px;
-          --radius-badge: 2px;
+          --radius-badge: 0px;
           --radius-modal: 2px;
           --font-sans: 'Be Vietnam Pro', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
@@ -47,21 +47,21 @@
           font-family: var(--font-sans);
           background-color: var(--bg-main);
           color: var(--text-primary);
-          font-size: 14px;
-          line-height: 1.5;
+          font-size: 13.5px;
+          line-height: 1.55;
           -webkit-font-smoothing: antialiased;
         }
 
         .app-header {
-          background-color: #202A35;
+          background-color: #263B32;
           color: #FFFFFF;
-          border-bottom: 1px solid #182029;
+          border-bottom: 1px solid rgba(177, 138, 86, 0.30);
           position: sticky;
           top: 0;
           z-index: 40;
         }
-        .app-header .brand { color: #FFFFFF; }
-        .app-header .brand-mark { background-color: #315B75; border: 1px solid rgba(255,255,255,0.15); }
+        .app-header .brand { color: #FFFFFF; font-family: var(--font-serif); font-size: 16px; }
+        .app-header .brand-mark { background-color: transparent; color: #B18A56; border: 1px solid #B18A56; font-family: var(--font-serif); font-size: 12px; font-weight: 700; }
         .admin-main-wrap { padding: 20px 24px 36px; max-width: 1520px; width: 100%; margin: 0 auto; }
         /* Override panel padding clash with enterprise.css when nested inside user.html */
         .panel-body { padding: 16px 18px; }
@@ -264,11 +264,16 @@
 
         .dish-image {
           width: 100%;
-          height: 136px;
+          aspect-ratio: 4 / 3;
+          height: auto;
           object-fit: cover;
           display: block;
           background-color: var(--bg-main);
           border-bottom: 1px solid var(--border);
+          transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .dish-card:hover .dish-image {
+          transform: scale(1.04);
         }
 
         .dish-content { padding: 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
@@ -602,13 +607,15 @@
 
     <header class="app-header" th:unless="${showAdmin}">
         <div class="header-inner">
-            <div class="brand">
-                <div class="brand-mark">
-                    <i data-lucide="utensils" style="width:16px;height:16px;"></i>
-                </div>
-                <span>RestoOS Kitchen &amp; Ordering</span>
+            <a href="/" class="brand" style="text-decoration:none;">
+                <div class="brand-mark" aria-hidden="true">RM</div>
+                <span>RestoOS Dining</span>
+            </a>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <a href="/menu" style="color:#E2E6E1;text-decoration:none;font-size:11.5px;letter-spacing:0.06em;text-transform:uppercase;padding:7px 12px;border:1px solid rgba(255,255,255,0.22);">Thực đơn</a>
+                <a href="/checkout" style="color:#DFC7A0;text-decoration:none;font-size:11.5px;letter-spacing:0.06em;text-transform:uppercase;padding:7px 12px;border:1px solid rgba(177,138,86,0.5);">Thanh toán</a>
+                <a href="/tables" style="color:#E2E6E1;text-decoration:none;font-size:11.5px;letter-spacing:0.06em;text-transform:uppercase;padding:7px 12px;border:1px solid rgba(255,255,255,0.22);">Chọn bàn</a>
             </div>
-            <a href="/" style="color:#CBD3DA;text-decoration:none;font-size:12.5px;padding:6px 10px;border:1px solid rgba(255,255,255,0.2);">Quay lại chọn bàn</a>
         </div>
     </header>
 
@@ -645,7 +652,6 @@
                     <span style="color:var(--text-secondary);"> · Thời gian sử dụng </span><strong id="tableUseTimer">00:00:00</strong>
                 </div>
                 <div class="table-code-card" aria-live="polite">
-                    <i data-lucide="key-round" style="width:22px;height:22px;color:var(--primary);"></i>
                     <div class="table-code-copy">
                         <span class="table-code-label">MÃ VÀO BÀN</span>
                         <strong class="table-code-value" id="tableAccessCodeDisplay">•••</strong>
@@ -653,7 +659,7 @@
                     </div>
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <a class="btn btn-secondary btn-sm" href="/" style="text-decoration:none;">Quay lại chọn bàn</a>
+                    <a class="btn btn-secondary btn-sm" href="/tables" style="text-decoration:none;">Quay lại chọn bàn</a>
                     <button class="btn btn-danger btn-sm" id="btnRequestTableUnlock" onclick="requestCurrentTableUnlock()">Yêu cầu trả bàn</button>
                 </div>
             </div>
@@ -665,8 +671,7 @@
             <div>
                 <div class="menu-discovery" aria-label="Tìm kiếm và lọc thực đơn">
                     <label class="menu-search">
-                        <i data-lucide="search" style="width:17px;height:17px;flex-shrink:0;"></i>
-                        <input id="menuSearchInput" type="search" aria-label="Tìm món ăn theo tên" placeholder="Tìm món theo tên..." autocomplete="off" oninput="setMenuSearch(this.value)" />
+                        <input id="menuSearchInput" type="search" aria-label="Tìm món ăn theo tên" placeholder="Tìm món theo tên hoặc nguyên liệu..." autocomplete="off" oninput="setMenuSearch(this.value)" />
                     </label>
                     <div class="menu-filter-bar" role="group" aria-label="Nhóm món ăn">
                         <button type="button" class="menu-filter active" data-menu-filter="all" aria-pressed="true" onclick="setMenuFilter('all')">Tất cả món</button>
@@ -708,7 +713,6 @@
                             <span id="cartTotalAmount">0 ₫</span>
                         </div>
                         <button class="btn btn-primary" style="width:100%;" id="btnSubmitOrder" onclick="submitOrder()" disabled>
-                            <i data-lucide="send" style="width:16px;height:16px;"></i>
                             Gửi đơn vào bếp
                         </button>
                     </div>
@@ -727,9 +731,11 @@
                             <span id="ordersTotalAmount">0 ₫</span>
                         </div>
                         <button class="btn btn-success" style="width:100%;" id="btnPayBill" onclick="openPaymentModal()" disabled>
-                            <i data-lucide="credit-card" style="width:16px;height:16px;"></i>
-                            Thanh toán
+                            Thanh toán nhanh (VNPay)
                         </button>
+                        <a class="btn btn-secondary" style="width:100%;margin-top:8px;text-decoration:none;" th:href="@{/checkout(tableId=${tableId},sessionId=${tableSessionId})}">
+                            Mở trang Checkout chi tiết
+                        </a>
                         <p id="payHintText" style="font-size:12px;color:var(--text-secondary);margin-top:8px;text-align:center;">
                             Chưa có món ăn nào để thanh toán.
                         </p>
@@ -748,11 +754,9 @@
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button class="btn btn-secondary" onclick="simulateRushOrders()">
-                    <i data-lucide="plus-circle" style="width:16px;height:16px;"></i>
                     + Thêm 12 món giả lập
                 </button>
                 <button class="btn btn-danger" id="btnResetKitchen" onclick="resetKitchenState()">
-                    <i data-lucide="trash-2" style="width:16px;height:16px;"></i>
                     Xóa trắng bếp
                 </button>
             </div>
@@ -795,7 +799,7 @@
                     <span id="monthlyRevenueMonth">Tháng hiện tại</span> · <span id="monthlyRevenueCount">0 giao dịch</span>
                 </div>
             </div>
-            <i data-lucide="wallet" style="width:28px;height:28px;color:var(--primary);"></i>
+            <a href="/admin/payments" class="btn btn-secondary btn-sm" style="text-decoration:none;">Lịch sử giao dịch</a>
         </div>
 
         <div class="chefs-grid" id="chefsGrid"></div>
@@ -916,8 +920,7 @@
         <div class="modal-footer">
             <button class="btn btn-secondary" onclick="closePaymentModal()">Hủy</button>
             <button class="btn btn-success" onclick="confirmPayment()">
-                <i data-lucide="check" style="width:16px;height:16px;"></i>
-                Xác nhận thanh toán
+                Xác nhận thanh toán VNPay
             </button>
         </div>
     </div>
@@ -942,50 +945,8 @@
     const COOK_TIME_SECONDS = 5;
     const MAX_SLOTS_PER_CHEF = 5;
 
-    const MENU_ITEMS = [
-      { id: 1, name: "Phở Bò Tái Lăn", price: 55000, category: "pho", bestSeller: true, image: "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=600&q=80" },
-      { id: 2, name: "Bún Chả Hà Nội", price: 50000, category: "pho", bestSeller: true, image: "https://images.unsplash.com/photo-1529042410759-befb1204b468?auto=format&fit=crop&w=600&q=80" },
-      { id: 3, name: "Cơm Tấm Sườn Bì", price: 60000, category: "rice", bestSeller: true, image: "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=600&q=80" },
-      { id: 4, name: "Bánh Mì Thịt Nướng", price: 35000, category: "mains", image: "https://images.unsplash.com/photo-1600454309261-3dc9b7597637?auto=format&fit=crop&w=600&q=80" },
-      { id: 5, name: "Gỏi Cuốn Tôm Thịt", price: 40000, category: "sides", bestSeller: true, image: "https://images.unsplash.com/photo-1553621042-f6e147245754?auto=format&fit=crop&w=600&q=80" },
-      { id: 6, name: "Bún Bò Huế", price: 60000, category: "pho", image: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=600&q=80" },
-      { id: 7, name: "Mì Xào Hải Sản", price: 65000, category: "pho", image: "https://images.unsplash.com/photo-1612929633738-8fe44f7ec841?auto=format&fit=crop&w=600&q=80" },
-      { id: 8, name: "Cơm Chiên Dương Châu", price: 50000, category: "rice", image: "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=600&q=80" },
-      { id: 9, name: "Cà Ri Gà Nước Cốt Dừa", price: 70000, category: "mains", image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" },
-      { id: 10, name: "Sườn Xào Chua Ngọt", price: 75000, category: "mains", image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80" },
-      { id: 11, name: "Combo 2 người - Bún Chả & Gỏi Cuốn", price: 82000, category: "combo", people: 2, description: "Bún chả Hà Nội, gỏi cuốn tôm thịt. Giá lẻ 90.000 ₫.", image: "https://images.unsplash.com/photo-1529042410759-befb1204b468?auto=format&fit=crop&w=600&q=80" },
-      { id: 12, name: "Combo 3 người - Cơm Tấm, Bún Bò & Gỏi Cuốn", price: 145000, category: "combo", people: 3, description: "Cơm tấm sườn bì, bún bò Huế, gỏi cuốn tôm thịt. Giá lẻ 160.000 ₫.", image: "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=600&q=80" },
-      { id: 13, name: "Bò Lúc Lắc", price: 95000, category: "mains", image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80" },
-      { id: 14, name: "Gà Nướng Mật Ong", price: 110000, category: "mains", image: "https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=600&q=80" },
-      { id: 15, name: "Hủ Tiếu Nam Vang", price: 60000, category: "pho", image: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=600&q=80" },
-      { id: 16, name: "Bún Riêu Cua", price: 55000, category: "pho", image: "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=600&q=80" },
-      { id: 17, name: "Cá Kho Tộ", price: 85000, category: "mains", image: "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=600&q=80" },
-      { id: 18, name: "Trà Đào Cam Sả", price: 35000, category: "drinks", bestSeller: true, image: "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=600&q=80" },
-      { id: 19, name: "Trà Tắc Mật Ong", price: 25000, category: "drinks", image: "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=600&q=80" },
-      { id: 20, name: "Cà Phê Sữa Đá", price: 25000, category: "drinks", image: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=600&q=80" },
-      { id: 21, name: "Nước Ép Cam Tươi", price: 35000, category: "drinks", image: "https://images.unsplash.com/photo-1600271886742-f049cd451bba?auto=format&fit=crop&w=600&q=80" },
-      { id: 22, name: "Nước Ép Dưa Hấu", price: 30000, category: "drinks", image: "https://images.unsplash.com/photo-1587049352851-8d4e89133924?auto=format&fit=crop&w=600&q=80" },
-      { id: 23, name: "Nước Ép Ổi", price: 30000, category: "drinks", image: "https://images.unsplash.com/photo-1603569283847-aa295f0d016a?auto=format&fit=crop&w=600&q=80" },
-      { id: 24, name: "Nước Chanh Dây", price: 30000, category: "drinks", image: "https://images.unsplash.com/photo-1513558161293-cdaf765edfd7?auto=format&fit=crop&w=600&q=80" },
-      { id: 25, name: "Soda Chanh", price: 30000, category: "drinks", image: "https://images.unsplash.com/photo-1513558161293-cdaf765edfd7?auto=format&fit=crop&w=600&q=80" },
-      { id: 26, name: "Coca-Cola", price: 20000, category: "drinks", image: "https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=600&q=80" },
-      { id: 27, name: "Nước Suối", price: 15000, category: "drinks", image: "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?auto=format&fit=crop&w=600&q=80" },
-      { id: 28, name: "Lẩu Thái Hải Sản", price: 289000, category: "hotpot", bestSeller: true, description: "Nồi lẩu chua cay hải sản, phù hợp 2–3 người.", image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" },
-      { id: 29, name: "Lẩu Gà Lá É", price: 249000, category: "hotpot", description: "Nồi lẩu gà lá é thơm cay, phù hợp 2–3 người.", image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" },
-      { id: 30, name: "Lẩu Bò Nhúng Dấm", price: 299000, category: "hotpot", description: "Bò nhúng nước dấm thanh vị, phù hợp 2–3 người.", image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80" },
-      { id: 31, name: "Lẩu Riêu Cua Bắp Bò", price: 289000, category: "hotpot", description: "Riêu cua đồng, bắp bò và rau ăn kèm.", image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" },
-      { id: 32, name: "Lẩu Nấm Thập Cẩm", price: 239000, category: "hotpot", description: "Nấm tươi nhiều loại với nước dùng thanh ngọt.", image: "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=600&q=80" },
-      { id: 33, name: "Lẩu Cá Kèo Lá Giang", price: 269000, category: "hotpot", description: "Cá kèo tươi nấu lá giang chua dịu.", image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" },
-      { id: 34, name: "Lẩu Mắm Miền Tây", price: 299000, category: "hotpot", description: "Nước lẩu mắm đậm vị, ăn cùng rau miền Tây.", image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" },
-      { id: 35, name: "Lẩu Gà Ớt Hiểm", price: 269000, category: "hotpot", description: "Gà hầm ớt hiểm cay thơm, phù hợp 2–3 người.", image: "https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=600&q=80" },
-      { id: 36, name: "Lẩu Hải Sản Chua Cay", price: 319000, category: "hotpot", description: "Tôm, mực và cá cùng nước lẩu chua cay.", image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" },
-      { id: 37, name: "Lẩu Chay Rau Nấm", price: 229000, category: "hotpot", description: "Rau củ và nấm tươi trong nước dùng chay.", image: "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=600&q=80" },
-      { id: 38, name: "Rau Muống Xào Tỏi", price: 45000, category: "vegetables", bestSeller: true, image: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80" },
-      { id: 39, name: "Cải Thìa Xào Nấm", price: 55000, category: "vegetables", image: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80" },
-      { id: 40, name: "Bông Cải Xào Dầu Hào", price: 65000, category: "vegetables", image: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80" },
-      { id: 41, name: "Đậu Que Xào Tỏi", price: 50000, category: "vegetables", image: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80" },
-      { id: 42, name: "Rau Củ Xào Thập Cẩm", price: 55000, category: "vegetables", image: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80" }
-    ];
+    let MENU_ITEMS = [];
+    let menuLoadFailed = false;
 
     let activeMenuFilter = 'all';
     let menuSearchQuery = '';
@@ -1265,7 +1226,9 @@
         return matchesFilter && matchesQuery;
       });
 
-      document.getElementById('menuGrid').innerHTML = visibleItems.length === 0
+      document.getElementById('menuGrid').innerHTML = MENU_ITEMS.length === 0
+        ? `<div class="menu-empty">${menuLoadFailed ? 'Không thể tải thực đơn từ máy chủ.' : 'Đang tải thực đơn từ máy chủ...'}</div>`
+        : visibleItems.length === 0
         ? '<div class="menu-empty">Không tìm thấy món phù hợp.</div>'
         : visibleItems.map(item => {
           const qty = cart[item.id] || 0;
@@ -1285,20 +1248,19 @@
               <img src="${item.image}" alt="${item.name}" class="dish-image" />
               <div class="dish-content">
                 <div class="dish-heading"><div class="dish-name">${item.name}</div>${itemTag}</div>
-                <div class="dish-meta"><i data-lucide="${item.people ? 'users-round' : 'clock'}" style="width:12px;height:12px;"></i>${itemMeta}</div>
+                <div class="dish-meta">${itemMeta}</div>
                 ${item.description ? `<p class="dish-description">${item.description}</p>` : ''}
                 <div class="dish-footer">
                   <span class="dish-price">${formatVND(item.price)}</span>
                   <div class="qty-control">
-                    <button class="qty-btn" onclick="updateCartQty(${item.id}, -1)" ${disableMinus ? 'disabled' : ''}><i data-lucide="minus" style="width:14px;height:14px;"></i></button>
+                    <button class="qty-btn" onclick="updateCartQty(${item.id}, -1)" ${disableMinus ? 'disabled' : ''}>-</button>
                     <span class="qty-value">${qty}</span>
-                    <button class="qty-btn" onclick="updateCartQty(${item.id}, 1)" ${disablePlus ? 'disabled' : ''}><i data-lucide="plus" style="width:14px;height:14px;"></i></button>
+                    <button class="qty-btn" onclick="updateCartQty(${item.id}, 1)" ${disablePlus ? 'disabled' : ''}>+</button>
                   </div>
                 </div>
               </div>
             </div>`;
         }).join('');
-      lucide.createIcons();
     }
 
     async function submitOrder() {
@@ -1435,7 +1397,6 @@
       `).join('');
       document.getElementById('invoiceTotalAmount').textContent = formatVND(calcOrdersTotal());
       document.getElementById('paymentModal').classList.remove('hidden');
-      lucide.createIcons();
     }
 
     function closePaymentModal() {
@@ -1679,7 +1640,7 @@
             <button class="btn ${isNext && pendingCount > 0 ? 'btn-primary' : 'btn-secondary'}" type="button"
               onclick='startTableInvoice(${invoice.tableId == null ? 'null' : invoice.tableId}, ${sessionArg})'
               ${disabled ? 'disabled' : ''}>
-              <i data-lucide="play" style="width:15px;height:15px;"></i>${buttonText}
+              ${buttonText}
             </button>
           </article>`;
       }).join('');
@@ -1723,14 +1684,14 @@
 
       const alertBox = document.getElementById('customerAlertContainer');
       if (paymentMessage) {
-        alertBox.innerHTML = `<div class="alert alert-warning"><i data-lucide="triangle-alert" style="width:16px;height:16px;"></i><span data-payment-message></span></div>`;
+        alertBox.innerHTML = `<div class="alert alert-warning"><span data-payment-message></span></div>`;
         alertBox.querySelector('[data-payment-message]').textContent = paymentMessage;
       } else if (paidBanner) {
-        alertBox.innerHTML = `<div class="alert alert-success"><i data-lucide="check-circle-2" style="width:16px;height:16px;"></i><span><strong>Thanh toán thành công!</strong> Bàn đã được trả tự động.</span></div>`;
+        alertBox.innerHTML = `<div class="alert alert-success"><span><strong>Thanh toán thành công!</strong> Bàn đã được trả tự động.</span></div>`;
       } else if (allCompleted) {
-        alertBox.innerHTML = `<div class="alert alert-success"><i data-lucide="check-circle-2" style="width:16px;height:16px;"></i><span>Tất cả món đã hoàn thành. Vui lòng nhấn <strong>Thanh toán</strong> khi dùng bữa xong.</span></div>`;
+        alertBox.innerHTML = `<div class="alert alert-success"><span>Tất cả món đã hoàn thành. Vui lòng nhấn <strong>Thanh toán</strong> khi dùng bữa xong.</span></div>`;
       } else if (sharedKitchenRunning) {
-        alertBox.innerHTML = `<div class="alert alert-info"><i data-lucide="clock" style="width:16px;height:16px;"></i><span>Bếp đang xử lý đơn. Bạn vẫn có thể chọn thêm món, rồi gửi khi bếp sẵn sàng.</span></div>`;
+        alertBox.innerHTML = `<div class="alert alert-info"><span>Bếp đang xử lý đơn. Bạn vẫn có thể chọn thêm món, rồi gửi khi bếp sẵn sàng.</span></div>`;
       } else {
         alertBox.innerHTML = '';
       }
@@ -1763,6 +1724,7 @@
         let total = 0;
         document.getElementById('cartItemsContainer').innerHTML = entries.map(([id, qty]) => {
           const dish = MENU_ITEMS.find(d => d.id === Number(id));
+          if (!dish) return '';
           total += dish.price * qty;
           return `<div class="order-item-row"><div><div style="font-weight:500;">${dish.name}</div><div style="font-size:12px;color:var(--text-secondary);">SL: ${qty}</div></div><div style="font-weight:600;font-size:13px;">${formatVND(dish.price * qty)}</div></div>`;
         }).join('');
@@ -1799,9 +1761,9 @@
             ${o.status === 'cooking' ? `<div class="progress-track"><div class="progress-fill" style="width:${o.progress}%;"></div></div>` : ''}
             <div style="display:flex;justify-content:flex-end;">
               ${!viewOnly && o.status === 'preparing'
-                ? `<button class="btn btn-danger btn-sm" onclick="cancelOrderItem('${o.id}')"><i data-lucide="x" style="width:14px;height:14px;"></i>Hủy món</button>`
+                ? `<button class="btn btn-danger btn-sm" onclick="cancelOrderItem('${o.id}')">Hủy món</button>`
                 : o.status === 'cooking'
-                  ? `<span style="font-size:12px;color:var(--text-secondary);display:inline-flex;align-items:center;gap:4px;"><i data-lucide="lock" style="width:12px;height:12px;"></i>Không thể hủy khi đang nấu</span>`
+                  ? `<span style="font-size:12px;color:var(--text-secondary);">Không thể hủy khi đang nấu</span>`
                   : ''}
             </div>
           </div>
@@ -1858,7 +1820,6 @@
       }
 
       saveOrderState();
-      lucide.createIcons();
     }
 
     function renderLogs() {
@@ -2093,23 +2054,46 @@
     });
     handlePaymentReturn();
     initializeTableAccess();
-    // Sync authoritative prices from backend menu catalog
+    // Load authoritative full menu catalog directly from backend database/service
     fetch('/api/customer/menu', { cache: 'no-store' })
-      .then(res => res.ok ? res.json() : null)
+      .then(res => {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
       .then(catalog => {
         if (!Array.isArray(catalog)) return;
-        const priceByName = new Map(catalog.map(item => [item.name, Number(item.priceVnd)]));
-        let changed = false;
-        MENU_ITEMS.forEach(item => {
-          const serverPrice = priceByName.get(item.name);
-          if (serverPrice && serverPrice !== item.price) {
-            item.price = serverPrice;
-            changed = true;
+        MENU_ITEMS = catalog.map(item => ({
+          id: Number(item.id),
+          name: item.name,
+          price: Number(item.priceVnd),
+          category: item.categoryKey || 'mains',
+          bestSeller: !!item.bestSeller,
+          people: item.people || null,
+          description: item.description || '',
+          image: item.imageUrl || ''
+        }));
+        // Import any pre-selected items from global /menu & /cart storefront
+        try {
+          const globalCart = JSON.parse(localStorage.getItem('restoos-customer-cart-v1') || '{}');
+          if (globalCart && typeof globalCart === 'object') {
+            let imported = false;
+            Object.values(globalCart).forEach(entry => {
+              const id = Number(entry?.id);
+              const qty = Math.min(MAX_QTY_PER_DISH, Number(entry?.qty) || 0);
+              if (id > 0 && qty > 0 && MENU_ITEMS.some(m => m.id === id) && !cart[id]) {
+                cart[id] = qty;
+                imported = true;
+              }
+            });
+            if (imported) localStorage.removeItem('restoos-customer-cart-v1');
           }
-        });
-        if (changed) renderMenuGrid();
+        } catch (e) {}
+        renderAll();
       })
-      .catch(() => {});
+      .catch(() => {
+        menuLoadFailed = true;
+        renderMenuGrid();
+      });
     const historySearchEl = document.getElementById('historySearchInput');
     if (historySearchEl) {
       historySearchEl.addEventListener('keydown', e => {
