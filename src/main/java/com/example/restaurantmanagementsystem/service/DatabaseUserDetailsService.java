@@ -11,6 +11,8 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Locale;
+
 @Service
 public class DatabaseUserDetailsService implements UserDetailsService {
 
@@ -36,12 +38,18 @@ public class DatabaseUserDetailsService implements UserDetailsService {
         AppUserEntity account = appUserRepository.findByUsernameIgnoreCase(username)
             .orElseThrow(() -> new UsernameNotFoundException("Account not found"));
 
-        String role = account.getRole();
+        String role = normalizeRole(account.getRole());
         if (account.getUsername().equalsIgnoreCase(adminUsername)) role = "ADMIN";
         return User.withUsername(account.getUsername())
             .password(account.getPasswordHash())
             .roles(role)
             .disabled(!account.isEnabled())
             .build();
+    }
+
+    private String normalizeRole(String role) {
+        String normalized = role == null ? "USER" : role.trim().toUpperCase(Locale.ROOT);
+        if (normalized.startsWith("ROLE_")) normalized = normalized.substring("ROLE_".length());
+        return normalized.isBlank() ? "USER" : normalized;
     }
 }
