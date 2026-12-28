@@ -83,7 +83,7 @@
       try {
         const data = await apiFetch('/api/status');
         setTopbarKitchenStatus(data);
-        document.getElementById('queueStartBtn').disabled = !!data.isRunning || !!data.isComparing;
+        document.getElementById('queueStartBtn').disabled = !!data.isBusy || !!data.isComparing;
 
         const sig = JSON.stringify((data.dishes || []).map(x => `${x.id}:${x.status}:${x.chefName}`));
         if (sig === lastSig) return;

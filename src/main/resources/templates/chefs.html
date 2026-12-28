@@ -91,7 +91,7 @@
         const data = await apiFetch('/api/status');
         setTopbarKitchenStatus(data);
 
-        const busy = !!data.isRunning || !!data.isComparing;
+        const busy = !!data.isBusy || !!data.isComparing;
         document.getElementById('chefStartBtn').disabled = busy;
         document.querySelectorAll('.btn-preset').forEach(b => b.disabled = busy);
 
