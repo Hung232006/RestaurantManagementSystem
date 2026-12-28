@@ -164,6 +164,9 @@
     if (running) {
       dot.className = 'status-dot warning';
       text.textContent = `Bếp đang nấu (${data.chefCount || 3} đầu bếp)`;
+    } else if (data.hasPendingOrders) {
+      dot.className = 'status-dot warning';
+      text.textContent = 'Bếp có món đang chờ nấu';
     } else if (finished) {
       dot.className = 'status-dot';
       text.textContent = `Bếp sẵn sàng · Đã hoàn tất`;

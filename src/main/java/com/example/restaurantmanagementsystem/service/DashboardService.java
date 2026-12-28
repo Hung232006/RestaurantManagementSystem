@@ -111,7 +111,11 @@ public class DashboardService {
         long simWaiting = simDishes.stream().filter(d -> "WAITING".equals(d.get("status"))).count();
 
         Map<String, Object> kitchen = new LinkedHashMap<>();
-        kitchen.put("isRunning", Boolean.TRUE.equals(kitchenStatus.get("isRunning")));
+        boolean kitchenRunning = Boolean.TRUE.equals(kitchenStatus.get("isRunning")) || cookingOrders > 0;
+        boolean hasPendingOrders = waitingOrders > 0;
+        kitchen.put("isRunning", kitchenRunning);
+        kitchen.put("hasPendingOrders", hasPendingOrders);
+        kitchen.put("isBusy", kitchenRunning || hasPendingOrders);
         kitchen.put("isFinished", Boolean.TRUE.equals(kitchenStatus.get("isFinished")));
         kitchen.put("chefCount", kitchenStatus.getOrDefault("chefCount", 3));
         kitchen.put("elapsedSeconds", kitchenStatus.getOrDefault("elapsedSeconds", 0.0));

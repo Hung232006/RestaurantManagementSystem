@@ -48,7 +48,7 @@ class KitchenApiControllerTest {
     }
 
     @Test
-    void includesQueuedCustomerOrdersAndReportsKitchenBusy() throws Exception {
+    void reportsWaitingCustomerOrdersAsPendingButNotCooking() throws Exception {
         when(kitchenService.getStatus()).thenReturn(Map.of(
                 "state", "PREPARING", "isRunning", false, "chefCount", 3));
         when(customerOrderService.getKitchenItems()).thenReturn(List.of(Map.of(
@@ -56,12 +56,28 @@ class KitchenApiControllerTest {
 
         mockMvc.perform(get("/api/status"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.isRunning").value(true))
+                .andExpect(jsonPath("$.isRunning").value(false))
+                .andExpect(jsonPath("$.hasPendingOrders").value(true))
+                .andExpect(jsonPath("$.isBusy").value(true))
                 .andExpect(jsonPath("$.dishes.length()").value(1))
                 .andExpect(jsonPath("$.dishes[0].id").value("42"))
                 .andExpect(jsonPath("$.dishes[0].status").value("WAITING"));
 
         verify(customerOrderService, times(1)).getKitchenItems();
+    }
+
+    @Test
+    void reportsCookingCustomerOrderAsRunning() throws Exception {
+        when(kitchenService.getStatus()).thenReturn(Map.of(
+                "state", "PREPARING", "isRunning", false, "chefCount", 3));
+        when(customerOrderService.getKitchenItems()).thenReturn(List.of(Map.of(
+                "id", "43", "name", "Bun cha", "status", "COOKING", "chefName", "Chef 1")));
+
+        mockMvc.perform(get("/api/status"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.isRunning").value(true))
+                .andExpect(jsonPath("$.hasPendingOrders").value(false))
+                .andExpect(jsonPath("$.isBusy").value(true));
     }
 
     @Test

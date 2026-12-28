@@ -576,13 +576,15 @@
       document.getElementById('kElapsed').textContent = `${Number(kitchen.elapsedSeconds || 0).toFixed(1)}s`;
       document.getElementById('kitchenStatusSubtitle').textContent = kitchen.isRunning
         ? `Trạng thái: Đang chạy (${kitchen.chefCount || 3} đầu bếp) · Hoàn thành ${kPct}%`
+        : kitchen.hasPendingOrders
+          ? 'Trạng thái: Có món đang chờ nấu'
         : kitchen.isFinished
           ? `Trạng thái: Đã hoàn tất phiên · ${kPct}%`
           : `Trạng thái: Sẵn sàng (${kitchen.chefCount || 3} đầu bếp) · ${kPct}%`;
       const bar = document.getElementById('kitchenProgressBar');
       bar.style.width = `${kPct}%`;
       bar.className = 'progress-bar' + (kTotal > 0 && kDone === kTotal && !kitchen.isRunning ? ' success' : kitchen.isRunning ? ' warning' : '');
-      document.getElementById('dashStartSimBtn').disabled = !!kitchen.isRunning;
+      document.getElementById('dashStartSimBtn').disabled = !!kitchen.isBusy;
 
       const dist = data.orderStatusDistribution || {};
       orderStatusChart.data.datasets[0].data = [

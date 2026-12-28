@@ -98,12 +98,15 @@ public class KitchenApiController {
             logs.addAll(simLogList);
         }
         status.put("logs", logs);
-        status.put("isRunning", Boolean.TRUE.equals(status.get("isRunning"))
-                || customerKitchenItems.stream().anyMatch(item -> {
-                    Object itemStatus = item.get("status");
-                    return "WAITING".equals(itemStatus) || "QUEUED".equals(itemStatus)
-                            || "COOKING".equals(itemStatus);
-                }));
+        boolean hasCookingCustomerOrder = customerKitchenItems.stream()
+                .anyMatch(item -> "COOKING".equals(item.get("status")));
+        boolean hasPendingCustomerOrders = customerKitchenItems.stream()
+                .anyMatch(item -> "WAITING".equals(item.get("status"))
+                        || "QUEUED".equals(item.get("status")));
+        boolean isRunning = Boolean.TRUE.equals(status.get("isRunning")) || hasCookingCustomerOrder;
+        status.put("isRunning", isRunning);
+        status.put("hasPendingOrders", hasPendingCustomerOrders);
+        status.put("isBusy", isRunning || hasPendingCustomerOrders);
         return status;
     }
 
